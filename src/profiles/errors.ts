@@ -27,6 +27,12 @@
  * ```
  */
 export class X12ProfileError extends Error {
+  /**
+   * The stable code every `X12ProfileError` carries, so a consumer can branch
+   * on `err.code` as it does for every other error this package throws.
+   */
+  public readonly code = "X12_PROFILE_INVALID" as const;
+
   public readonly profileName: string | undefined;
 
   /**

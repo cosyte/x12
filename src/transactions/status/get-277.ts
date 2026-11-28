@@ -9,7 +9,7 @@
  * declaring any other guide (a request for additional information, or the
  * 4010 `004010X093A1` or 277U `004010X070`, say) gets no reading from either.
  * One declaring no guide at all is walked by `get277Status`, warned, and
- * labelled `"unrecognized-guide"` rather than either of the two.
+ * labeled `"unrecognized-guide"` rather than either of the two.
  *
  * Lenient on parse: every recoverable deviation surfaces as a warning,
  * never a throw. Monetary fields decode as

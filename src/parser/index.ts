@@ -11,7 +11,7 @@
  * warnings (with optional strict-mode escalation) → return X12Interchange.
  */
 
-import type { Buffer } from "node:buffer";
+import { Buffer } from "node:buffer";
 
 import { getDefaultProfile } from "../profiles/default.js";
 
@@ -23,9 +23,10 @@ import type { Delimiters, X12Interchange, X12ParseOptions } from "./types.js";
 import type { X12Profile } from "../profiles/types.js";
 
 /**
- * Parse a raw X12 healthcare interchange (string or `Buffer`) into an
- * {@link X12Interchange}. The parser is lenient by default: recoverable
- * deviations from 005010 are reported via `ix.warnings` and (optionally)
+ * Parse a raw X12 healthcare interchange (a string, or its bytes as a `Buffer`
+ * or a `Uint8Array`) into an {@link X12Interchange}. The parser is lenient by
+ * default: recoverable deviations from 005010 are reported via `ix.warnings`
+ * and (optionally)
  * `options.onWarning`, never thrown. Four unrecoverable structural errors
  * throw {@link X12ParseError}: `X12_EMPTY_INPUT`, `X12_NO_ISA_HEADER`,
  * `X12_ISA_TOO_SHORT`, `X12_INVALID_DELIMITERS`. Opt into strict mode with
@@ -57,13 +58,17 @@ import type { X12Profile } from "../profiles/types.js";
  * }
  * ```
  */
-export function parseX12(raw: string | Buffer): X12Interchange;
-export function parseX12(raw: string | Buffer, options: X12ParseOptions): X12Interchange;
+export function parseX12(raw: string | Uint8Array): X12Interchange;
+export function parseX12(raw: string | Uint8Array, options: X12ParseOptions): X12Interchange;
 // The implementation signature; the overload signatures above carry the public JSDoc and @example.
-export function parseX12(raw: string | Buffer, options: X12ParseOptions = {}): X12Interchange {
-  // Step 1: Buffer → string (latin1 preserves bytes 1:1; ISA envelope is
-  // ASCII-only by spec, so this is byte-faithful through the parser).
-  const text = typeof raw === "string" ? raw : raw.toString("latin1");
+export function parseX12(raw: string | Uint8Array, options: X12ParseOptions = {}): X12Interchange {
+  // Step 1: bytes → string (latin1 preserves bytes 1:1; ISA envelope is
+  // ASCII-only by spec, so this is byte-faithful through the parser). A
+  // `Buffer` is a `Uint8Array`, so both take this one route, with no copy.
+  const text =
+    typeof raw === "string"
+      ? raw
+      : Buffer.from(raw.buffer, raw.byteOffset, raw.byteLength).toString("latin1");
 
   // Step 2: EMPTY_INPUT fatal check at the top of the pipeline.
   if (text.length === 0) {

@@ -172,7 +172,7 @@ export function declaredGuideWarning(
  * {@link refusesReading} uses it; the warning keeps its exact comparison.
  * @internal
  */
-function normalisedGuide(declared: string): string {
+function normalizedGuide(declared: string): string {
   return declared.trim().toUpperCase();
 }
 
@@ -208,5 +208,5 @@ export function refusesReading(
 ): boolean {
   const declared = declaredGuide(delimiters, tx);
   if (declared === undefined || implemented.has(declared)) return false;
-  return !implemented.has(normalisedGuide(declared));
+  return !implemented.has(normalizedGuide(declared));
 }

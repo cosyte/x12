@@ -28,7 +28,7 @@ export const BCBS_COMMON_SPEC: X12ProfileSpec = {
         "ISA-16 component (sub-element) separator is a backslash `\\`, not the commonly-assumed `:`.",
       fixture: "envelope/bcbs-subelement.edi",
       sourceCategory: "BCBS plan companion guides - non-colon ISA-16 sub-element separator",
-      // Recorded judgement, read against 45 CFR 162.915(a) to (d). ISA-16 is
+      // Recorded judgment, read against 45 CFR 162.915(a) to (d). ISA-16 is
       // the interchange element whose whole job is to DECLARE the component
       // separator, and the sender states its choice there, in band. Using `\`
       // rather than `:` changes no definition, data condition or use of any

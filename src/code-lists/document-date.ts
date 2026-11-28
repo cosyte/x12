@@ -12,7 +12,7 @@
  * would make the answer depend on where the code ran. So a `Date` is refused
  * along with every other value that is not one of the two accepted forms.
  *
- * Nothing here constructs a `Date` either. Both forms normalise to
+ * Nothing here constructs a `Date` either. Both forms normalize to
  * `YYYY-MM-DD`, whose lexicographic order IS calendar order, so every
  * comparison downstream is a string comparison and no timezone can reach it.
  */
@@ -48,7 +48,7 @@ function daysInMonth(year: number, month: number): number {
 }
 
 /**
- * Read a caller-supplied document date as a calendar day, normalised to
+ * Read a caller-supplied document date as a calendar day, normalized to
  * `YYYY-MM-DD`, or THROW {@link "./errors.js".X12CodeListError}.
  *
  * The shape check is not enough on its own: `20260631` and `2026-02-30` are

@@ -20,7 +20,7 @@
  * hide a real disagreement inside the federal corpus. Nothing here asserts
  * which reading a regulator would enforce.
  *
- * **It changes no emit behaviour, and on the read side it decides one thing.**
+ * **It changes no emit behavior, and on the read side it decides one thing.**
  * It is a static description of what the surrounding code does, and the typed
  * readers read it back: the guides each reader checks a transaction set's
  * declared guide against are derived from its rows (`tr3` plus every

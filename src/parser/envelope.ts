@@ -157,7 +157,7 @@ function stripLeadingNewlines(text: string, start: number): number {
 }
 
 /**
- * Find the next UNescaped segment terminator at or after `from`, honouring
+ * Find the next UNescaped segment terminator at or after `from`, honoring
  * the `?`-release-character escape exactly as the element splitter
  * ({@link "./release.js".splitWithRelease}) does: a `?` consumes the byte
  * that follows it (so `?~` is a literal `~`, never a terminator; `??~` is a
@@ -177,7 +177,7 @@ function findUnescapedTerminator(
 ): number {
   // When the terminator IS the release character (a degenerate delimiter
   // set), `?` cannot also escape - fall back to a literal scan so a `?`
-  // terminator still splits, matching the historical behaviour.
+  // terminator still splits, matching the historical behavior.
   if (term.length !== 1 || term === RELEASE_CHAR) return text.indexOf(term, from);
   // Jump between candidates with `indexOf` rather than reading every byte: a
   // terminator is the answer unless a release character comes before it, and
@@ -269,7 +269,7 @@ export function endsAtTerminator(segment: string, delimiters: Delimiters): boole
  * (used by the caller to detect trailing garbage after IEA).
  *
  * Every segment is ended by its first unescaped terminator, except a BDS or
- * BIN whose length element can be honoured: its binary data element is framed
+ * BIN whose length element can be honored: its binary data element is framed
  * by that count instead (see {@link findBinaryTerminator}).
  *
  * @internal
@@ -421,7 +421,7 @@ export function awaitMore(wait: FrameWait, piece: string, length: number): Frame
 
 /**
  * Split a single segment string into its name + element array using the
- * element separator, honouring the `?`-release-character escape exactly as
+ * element separator, honoring the `?`-release-character escape exactly as
  * {@link "./segment.js".decodeSegment} does for body segments and as
  * {@link findUnescapedTerminator} already does for the terminator.
  * `elements[0]` is the segment name; subsequent entries are the elements

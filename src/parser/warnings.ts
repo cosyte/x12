@@ -1229,7 +1229,7 @@ export function missingRequiredLoop(position: X12Position, loop: X12RequiredLoop
  * `submission.implementationConventionReference` is decoded of any `?` release
  * escape, so on a document that escapes a delimiter inside `ST-03` the two
  * differ and the model field can hold an identifier this code just said was
- * not recognised. A pointer stood here and
+ * not recognized. A pointer stood here and
  * in the message text and is DELETED, not reworded.
  *
  * `get837Claims` anchors this at the **ST**, which is `tx.segments[0]` and
@@ -1365,7 +1365,7 @@ export function serviceLineDropped(position: X12Position): X12ParseWarning {
  * option wins first; absent one, and where ST-03 names no known
  * implementation convention, the reader falls back to the first
  * SV1 / SV2 / SV3 in the transaction, and a segment reported here is
- * eligible for that fallback like any other - pre-existing behaviour,
+ * eligible for that fallback like any other - pre-existing behavior,
  * documented in `KNOWN-LIMITATIONS.md` and unchanged. Where that fallback
  * decided the variant and the body names more than one,
  * {@link ambiguous837Variant} reports the resolution as contested; it is

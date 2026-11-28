@@ -141,8 +141,8 @@ import type {
  * fall-back below exactly as it always did, and that fall-back is
  * deliberately unchanged.
  *
- * 🩺 **A recognised ST-03 now beats a disagreeing service segment, and that
- * is a behaviour change on already-published decoding.** Where the
+ * 🩺 **A recognized ST-03 now beats a disagreeing service segment, and that
+ * is a behavior change on already-published decoding.** Where the
  * declaration and the first `SVx` disagree, the declaration decides, so a
  * line whose `SVx` kind does not match it is no longer decoded and raises
  * `X12_837_SERVICE_LINE_NOT_DECODED` at its `LX`. Read that as one
@@ -331,7 +331,7 @@ export function get837Claims(
   //   repetitionSeparator "A"          005010X222?A1     005010X222A1     I -> P
   //
   // Keying on the decoded text would therefore make the DECLARATION decide
-  // where the fall-back decides today, which is the behaviour change
+  // where the fall-back decides today, which is the behavior change
   // `X12-VARIANT-ICR-UNGROUNDED` shipped as one property - and on the P row
   // above the `SV2` line stops decoding and raises
   // `X12_837_SERVICE_LINE_NOT_DECODED`. That is a change to how an already

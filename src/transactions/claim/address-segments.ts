@@ -66,7 +66,7 @@ export function emitsGeographicFields(address: X12ClaimAddressShape): boolean {
  * True exactly when `emitAddress` would write at least one segment for this
  * address, i.e. when the address states something a receiver could act on.
  *
- * Read it as a property of the EMIT, not as a judgement about the document:
+ * Read it as a property of the EMIT, not as a judgment about the document:
  * an `N3~` with no elements and an `N4****~` with four empty ones are both
  * segments the sender really sent, and both leave an address this returns
  * `false` for. What the reader does with that answer is stated where it asks

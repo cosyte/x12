@@ -119,7 +119,7 @@ function boundSegmentId(first: string): string {
 
 /**
  * Decode a raw segment string into an {@link X12Segment}. Splits on the
- * detected element separator (honouring the `?`-release-character escape),
+ * detected element separator (honoring the `?`-release-character escape),
  * preserves the verbatim raw text, and surfaces dangling-release warnings
  * via the supplied emitter with positional context tied to the segment.
  *
@@ -138,7 +138,7 @@ function boundSegmentId(first: string): string {
  * its length element declares** (BDS-02 / BIN-01), not by scanning for
  * delimiters: the data element (BDS-03 / BIN-02) is exactly that many
  * characters of `raw`, whatever delimiter or `?` bytes it holds, and is the
- * last element. Where the count cannot be honoured this raises
+ * last element. Where the count cannot be honored this raises
  * `X12_BINARY_DATA_TRUNCATED`, `X12_BINARY_LENGTH_INVALID`,
  * `X12_BINARY_LENGTH_MISMATCH` or `X12_BINARY_LENGTH_UNVERIFIABLE`, anchored at
  * `position` with the element it concerns. An absent, empty or malformed
@@ -246,7 +246,7 @@ export function decodeSegmentAt(
 }
 
 /**
- * Decode a BDS or BIN whose length element can be honoured. The elements
+ * Decode a BDS or BIN whose length element can be honored. The elements
  * before the data element are the ones `frameBinary` scanned; the data element
  * is the declared span of `raw`, clamped to its end, so a span the input ran
  * out before is never read past. No dangling-release check runs here: a `?`
