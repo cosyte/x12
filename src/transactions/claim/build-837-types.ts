@@ -174,7 +174,7 @@ export interface Build837AddressSpec {
  * const per: Build837ContactSpec = {
  *   contactFunctionCode: "IC",
  *   name: "JANE SUBMITTER",
- *   communications: [{ qualifier: "TE", value: "5555550101" }],
+ *   communications: [{ qualifier: "TE", value: "5551234567" }],
  * };
  * ```
  */

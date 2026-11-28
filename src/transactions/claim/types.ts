@@ -181,7 +181,7 @@ export interface X12ClaimAddress {
  * declare const c: X12ClaimContact;
  * c.contactFunctionCode;                // "IC"
  * c.communications[0]?.qualifier;       // "TE"
- * c.communications[0]?.value;            // "5555550101", synthetic
+ * c.communications[0]?.value;            // "5551234567", synthetic
  * ```
  */
 export interface X12ClaimContact {
