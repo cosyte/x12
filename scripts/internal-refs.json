@@ -49,30 +49,15 @@
     "CCDA-R\\d(?:\\.\\d)?",
     "ASTM-E\\d+"
   ],
-  "surfacePaths": [
-    "README.md",
-    "TRADEMARKS.md",
-    "LICENSE",
-    "KNOWN-LIMITATIONS.md",
-    "docs-content"
-  ],
-  "accountedTarballFiles": [
-    "CHANGELOG.md",
-    "dist"
-  ],
+  "surfacePaths": ["README.md", "TRADEMARKS.md", "LICENSE", "KNOWN-LIMITATIONS.md", "docs-content"],
+  "accountedTarballFiles": ["CHANGELOG.md", "dist"],
   "sourceDocComments": {
     "enabled": true,
-    "paths": [
-      "src/*.ts",
-      "src/**/*.ts"
-    ]
+    "paths": ["src/*.ts", "src/**/*.ts"]
   },
   "sourceStringLiterals": {
     "enabled": true,
-    "paths": [
-      "src/*.ts",
-      "src/**/*.ts"
-    ]
+    "paths": ["src/*.ts", "src/**/*.ts"]
   },
   "extraRules": [
     {

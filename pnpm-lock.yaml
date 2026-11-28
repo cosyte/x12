@@ -47,8 +47,8 @@ importers:
         specifier: ^0.1.2
         version: 0.1.2
       '@cosyte/tsup-config':
-        specifier: ^0.1.3
-        version: 0.1.3(tsup@9.0.0(postcss@8.5.23)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1))
+        specifier: ^0.1.4
+        version: 0.1.4(tsup@9.0.0(postcss@8.5.23)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1))
       '@cosyte/vitest-config':
         specifier: ^0.1.6
         version: 0.1.6(@cosyte/script-utils@0.1.15)(@stryker-mutator/core@10.1.1(@types/node@22.20.0))(@stryker-mutator/vitest-runner@10.1.1(@stryker-mutator/core@10.1.1(@types/node@22.20.0))(vitest@5.1.0))(@vitest/coverage-v8@5.1.0)(typescript@5.9.3)(vite@8.3.6(@types/node@22.20.0)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))(vitest@5.1.0)
@@ -419,8 +419,8 @@ packages:
   '@cosyte/tsconfig@0.1.2':
     resolution: {integrity: sha512-ZTWC9cgdccJwL+EWTEWCtJr/a87TTZWlegTZWHpN7LGW3rALE1glnffOFMVraj4XSUam+DuHVOdGmKF8BhJPlA==}
 
-  '@cosyte/tsup-config@0.1.3':
-    resolution: {integrity: sha512-RddMDbVVbYFwlT2P4Oi1tDRvVF5yNj/fDKOgMSm1jXbZnU09F9vG1WHdtxsCKtprtK7/he97KqRm2GJKMujTXA==}
+  '@cosyte/tsup-config@0.1.4':
+    resolution: {integrity: sha512-TJVVEhKlklau5UeVSxuBPmXakGNat8A5+ZL5xllnPUwDXGIs4a21IPQK1wEclooQWzD+aBeeVPSiF7QgGxCBWA==}
     peerDependencies:
       tsup: ^8.0.0 || ^9.0.0
 
@@ -3301,7 +3301,7 @@ snapshots:
 
   '@cosyte/tsconfig@0.1.2': {}
 
-  '@cosyte/tsup-config@0.1.3(tsup@9.0.0(postcss@8.5.23)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1))':
+  '@cosyte/tsup-config@0.1.4(tsup@9.0.0(postcss@8.5.23)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1))':
     dependencies:
       tsup: 9.0.0(postcss@8.5.23)(tsx@4.23.15)(typescript@5.9.3)(yaml@2.9.1)
 
