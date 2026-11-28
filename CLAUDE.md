@@ -9,8 +9,8 @@ builder that refuses what it cannot write exactly, mirroring the API of `@cosyte
 ## Gate
 
 The gate is `## The gate` in `AGENTS.md`, in CI's order. Run it from the repo root after `git add`,
-with pnpm 10.34.5 (the `packageManager` pin) first on PATH. The required checks are in the ruleset:
-`gh api repos/cosyte/x12/rules/branches/main`.
+with pnpm 10.34.5 (the `packageManager` pin) first on PATH. Which checks block a merge is in the
+ruleset: `gh api repos/cosyte/x12/rules/branches/main`.
 
 ## Hazard
 
