@@ -121,6 +121,11 @@ const VIOLATORS: readonly { label: string; segment: string; expect: string }[] =
     expect: "PER:phone",
   },
   {
+    label: "a 555 phone outside the block set aside for fiction",
+    segment: seg("PER", "IC", "BILLER", "TE", ["555", "123", "4567"].join("")),
+    expect: "PER:phone",
+  },
+  {
     label: "a date of birth",
     segment: seg("DMG", "D8", "19771103", "M"),
     expect: "DMG:birth-date",

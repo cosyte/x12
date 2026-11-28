@@ -188,7 +188,7 @@ export interface Build835ReferenceSpec {
  * const per: Build835ContactSpec = {
  *   contactFunctionCode: "BL",
  *   name: "JANE COORDINATOR",
- *   communications: [{ qualifier: "TE", value: "5551234567" }],
+ *   communications: [{ qualifier: "TE", value: "5555550101" }],
  * };
  * ```
  */

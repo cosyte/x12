@@ -26,7 +26,7 @@
 import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-import { runPhiScan } from "@cosyte/script-utils/phi-scan";
+import { isFictionalPhone, runPhiScan } from "@cosyte/script-utils/phi-scan";
 import type { AllowList, PhiDetector, PhiFinding, PhiRule } from "@cosyte/script-utils/phi-scan";
 
 // ---------------------------------------------------------------------------
@@ -45,7 +45,7 @@ import type { AllowList, PhiDetector, PhiFinding, PhiRule } from "@cosyte/script
  *   `34`), a member id (qualifier `MI`) of no synthetic shape and not declared `ID`, and a
  *   10-digit NPI (qualifier `XX`) of no synthetic shape and not declared `ID`.
  * - `PER`: a contact name (PER-02) not declared `NAME`, and a communication number (PER-04, 06,
- *   08) of ten or more digits with no `555` in it.
+ *   08) of ten or more digits outside the block 555-0100 to 555-0199 set aside for fiction.
  * - `DMG`: a date of birth (DMG-02) not declared `DOB`.
  * - `DTP`, `DTM`, `BHT`, `GS`: a service or transaction date before 2024, the floor every
  *   synthetic fixture here keeps, unless the allow-list declares it (`DATE:<CCYYMMDD>`).
@@ -178,7 +178,7 @@ function checkPer(elems: string[], allow: AllowList, out: Findings, embedded: bo
     const comm = elems[idx];
     if (comm === undefined) continue;
     const digits = comm.replace(/[^0-9]/g, "");
-    if (digits.length >= 10 && !digits.includes("555")) out.add("PER", "phone");
+    if (digits.length >= 10 && !isFictionalPhone(digits)) out.add("PER", "phone");
   }
 }
 
