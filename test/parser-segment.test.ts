@@ -1,9 +1,9 @@
 /**
  * Unit tests for {@link decodeSegment} + the dot-path resolvers
- * {@link getSegmentValue} / {@link getAllSegmentValues}. Phase 2's
+ * {@link getSegmentValue} / {@link getAllSegmentValues}. The
  * structural-model surface - verified against hand-authored segments
  * shaped like real X12 healthcare segments (NM1, HI, BPR, CLP, etc.) so a
- * downstream helper authored in Phases 4+ can rely on these primitives.
+ * downstream typed reader can rely on these primitives.
  */
 
 import { describe, expect, it } from "vitest";

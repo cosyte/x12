@@ -1,5 +1,5 @@
 /**
- * `X12-PRE-005010-RUNTIME-MESSAGE`: `WARNING_MESSAGES.X12_PRE_005010` asserted
+ * #121: `WARNING_MESSAGES.X12_PRE_005010` asserted
  * "ISA-12 declares a version other than the HIPAA baseline `00501`". The guard
  * behind it tests the twelfth element of the ISA split, which is not the same
  * thing: on an interchange whose ISA element area carries an extra element

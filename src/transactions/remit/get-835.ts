@@ -275,7 +275,7 @@ export function get835(delimiters: Delimiters, tx: X12TransactionSet): X12Remitt
           }
           case "82": {
             // Per X221A1: NM1*82 in Loop 2100 is the Service Provider
-            // (rendering / billing). The Phase 4 model exposes
+            // (rendering / billing). The typed model exposes
             // `serviceProvider` directly; if a payer sends a second NM1*82
             // (rare) it is treated as `renderingProvider` so neither value
             // is silently dropped.
@@ -291,7 +291,7 @@ export function get835(delimiters: Delimiters, tx: X12TransactionSet): X12Remitt
             // Other NM1 qualifiers (TT crossover carrier, PR other payer,
             // GB / GR / 77 - service location): verbatim segment stays on
             // tx.segments; the typed v1 surface does not enumerate them
-            // (additive in later phases).
+            // (a later release may add them).
             currentNm1Person = undefined;
             currentNm1Provider = undefined;
             break;

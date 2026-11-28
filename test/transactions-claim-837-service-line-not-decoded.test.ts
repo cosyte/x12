@@ -1,10 +1,10 @@
 /**
- * `X12-837-SV-SILENT-ZERO`: a Loop 2400 service line whose SVx never decoded
+ * #67: a Loop 2400 service line whose SVx never decoded
  * used to ship `charge` / `units` at the accumulator's seeded
  * `X12Decimal.ZERO` with `warnings: []`, indistinguishable from a line the
  * sender really billed at zero. This suite pins the closure.
  *
- * 🩺 **This slice closed the silence; `X12-837-SV-UNDEFINED-DECIMAL` then
+ * 🩺 **This change closed the silence; #83 then
  * closed the zero.** `charge` and `units` are `X12Decimal | undefined` as of
  * `0.0.13` and read `undefined` on such a line, so the model reports the hole
  * in band. `X12_837_SERVICE_LINE_NOT_DECODED` is still what says WHY: an
@@ -90,7 +90,7 @@ const SV2 = "SV2*0300*HC:99213*8500*UN*4~";
 // the oral-cavity designation and SV3-05 the prosthesis/crown/inlay code.
 const SV3 = "SV3*AD:D1110*8500****4~";
 
-describe("X12-837-SV-SILENT-ZERO: a service line whose SVx never decoded warns", () => {
+describe("#67: a service line whose SVx never decoded warns", () => {
   it("🩺 an SV2 on a line the transaction resolved as Professional: undefined, and it says so", () => {
     const { sub } = parse837("005010X222A2", claimBody([SV2]));
     const line = sub.claims[0]?.serviceLines[0];
@@ -141,7 +141,7 @@ describe("X12-837-SV-SILENT-ZERO: a service line whose SVx never decoded warns",
   });
 });
 
-describe("X12-837-SV-SILENT-ZERO: the matching SVx decodes and stays silent", () => {
+describe("#67: the matching SVx decodes and stays silent", () => {
   // The half that makes the half above a defect report rather than noise. A
   // warning that fired on every line would pass the suite above and fail here.
   it("SV1 on a Professional line decodes the charge and the units, silently", () => {
@@ -169,7 +169,7 @@ describe("X12-837-SV-SILENT-ZERO: the matching SVx decodes and stays silent", ()
   });
 });
 
-describe("X12-837-SV-SILENT-ZERO: what the warning says and where it points", () => {
+describe("#67: what the warning says and where it points", () => {
   it("`position.segmentIndex` resolves to the LX that opened the line", () => {
     const { sub, tx } = parse837("005010X222A2", claimBody([SV2]));
     const w = notDecoded(sub)[0];
@@ -206,7 +206,7 @@ describe("X12-837-SV-SILENT-ZERO: what the warning says and where it points", ()
   });
 });
 
-describe("X12-837-SV-SILENT-ZERO: retention and counting are unchanged", () => {
+describe("#67: retention and counting are unchanged", () => {
   it("the ignored segment is still on `tx.segments`, verbatim", () => {
     const { tx } = parse837(
       "005010X222A2",

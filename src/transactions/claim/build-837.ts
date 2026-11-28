@@ -879,8 +879,8 @@ function emitServiceLine(
   // The position is SV3-06, not SV3-05: SV3-05 is the prosthesis/crown/inlay
   // code (see `Build837ServiceLineD.prosthesisCrownInlayCode`). Both this emit
   // and `decodeSv3` have always used 6; three comments said 5 and were
-  // corrected under `X12-837-SV-SILENT-ZERO` rather than left to become the
-  // next `X12-SVC-ELEMENT-MAP-OFF-BY-ONE`.
+  // corrected under #67 rather than left to become the
+  // next #64.
   //
   // No `?? "0"` here any more: `enforceStructuralSpec` has already refused a
   // line with no units, so this is a required value and `decStr` runs the

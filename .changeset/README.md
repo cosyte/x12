@@ -21,5 +21,3 @@ alone. A breaking or narrowing change ships as a patch whose changeset states th
 paragraph that opens `What a caller must change:` and says what to edit. A patch that adds
 something a consumer can call says so in its summary too, because the version number does not say
 which kind of change it is.
-
-The standards every Cosyte repository follows are in `plans/standards.md` in the umbrella repository.

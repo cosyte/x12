@@ -249,7 +249,7 @@ function buildGroup(
   // measured it false 60 lines down: `SegmentSpec` is `[segmentId, ...elements]`
   // supplied wholesale, so `buildTransaction`'s `segment.map(esc)` DOES release
   // a caller-supplied id, and `caller-segment.ts` says so explicitly. That
-  // disagreement with `SegmentSpec`'s own JSDoc predates this slice and is
+  // disagreement with `SegmentSpec`'s own JSDoc predates this change and is
   // unchanged by it.
   const gs = joinSeg(
     gsParts.map((value, index) => (index === 0 ? value : esc(value))),

@@ -96,8 +96,8 @@ export function parseX12(raw: string | Buffer, options: X12ParseOptions = {}): X
       // codes) at compile time; at runtime under strict mode it also
       // carries any `X12WarningCode`. Lenient-mode callers still get
       // exhaustive-switch checks on `X12FatalCode`; strict-mode
-      // consumers narrow on the runtime string. Mirrors the hl7
-      // strict-escalation pattern (Plan 06 decision (b)).
+      // consumers narrow on the runtime string. Mirrors the strict
+      // escalation in `@cosyte/hl7`.
       // The escalated error carries NO snippet. `snippet` is the library's
       // one deliberate PHI exception and it exists for the Tier-3 structural
       // fatals, which are raised before the envelope is readable and are

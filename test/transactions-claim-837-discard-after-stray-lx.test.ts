@@ -1,5 +1,5 @@
 /**
- * `X12-DISCARD-AFTER-STRAY-LX`: the warning the `#72` trade owed.
+ * #73: the warning the `#72` trade owed.
  *
  * 🩺 **What `#72` traded.** An `LX` arriving with no `CLM` open drops its
  * whole Loop 2400, and now also closes the entity loop that was current at it,
@@ -129,11 +129,11 @@ const strayInsideEntityLoop = (trailing: readonly string[]): readonly string[] =
 // The code fires, and it names the segment that was lost.
 // ---------------------------------------------------------------------------
 
-describe("X12-DISCARD-AFTER-STRAY-LX: the discard is reported", () => {
+describe("#73: the discard is reported", () => {
   it("🩺 all four discarded entity segments are reported, one warning each", () => {
     const sub = parse837(strayInsideEntityLoop([PAYER_N3, PAYER_N4, PAYER_REF, PAYER_PER]));
-    // The loss itself is UNCHANGED - this slice reports it, it does not undo
-    // it. If a later slice decides the trade the other way, these three go red
+    // The loss itself is UNCHANGED - this change reports it, it does not undo
+    // it. If a later change decides the trade the other way, these three go red
     // together with the codes below, which is the point of asserting both.
     expect(sub.claims[0]?.payer?.address).toBeUndefined();
     expect(sub.claims[0]?.payer?.references).toEqual([]);
@@ -227,7 +227,7 @@ describe("X12-DISCARD-AFTER-STRAY-LX: the discard is reported", () => {
 // The bound. Every case here was silent before this code and must stay silent.
 // ---------------------------------------------------------------------------
 
-describe("X12-DISCARD-AFTER-STRAY-LX: the silences this code must NOT break", () => {
+describe("#73: the silences this code must NOT break", () => {
   it("🩺 CONTROL: with NO entity loop open at the stray LX, the trailing N3 stays silent", () => {
     // Nothing was lost by this library's doing: with no `NM1` since the `HL`,
     // an `N3` here reached no party at base either. Hard-coding the flag to

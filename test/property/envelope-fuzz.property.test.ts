@@ -1,5 +1,5 @@
 /**
- * Envelope-decoder fuzz target - Phase 1 acceptance gate.
+ * Envelope-decoder fuzz target - the envelope acceptance gate.
  *
  * Starts from a spec-clean interchange, flips a single byte at a uniformly
  * random position to one of a small set of printable chars, and feeds the
@@ -10,8 +10,7 @@
  *   `X12_NO_ISA_HEADER`, `X12_ISA_TOO_SHORT`, `X12_INVALID_DELIMITERS`).
  *
  * It must NEVER throw an unsanctioned error. This is fast-check's
- * shrinking dialect of the nightly byte-flip fuzz target the roadmap
- * lists for §6 (conformance & accuracy strategy).
+ * shrinking dialect of the nightly byte-flip fuzz target.
  */
 
 import { describe, it, expect } from "vitest";

@@ -1,5 +1,5 @@
 /**
- * Unit tests for `X12Decimal` - the Phase 4 string-backed decimal type.
+ * Unit tests for `X12Decimal` - the string-backed decimal type.
  * Covers:
  *
  * - Parsing valid and invalid lexical forms (incl. empty → undefined).

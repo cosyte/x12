@@ -1,5 +1,5 @@
 /**
- * Unit tests for the bundled Phase 4 code-list snapshots
+ * Unit tests for the bundled code-list snapshots
  * (`CARC` / `RARC` / `CLP_STATUS` / Claim Adjustment Group Codes).
  * Covers:
  *

@@ -1,5 +1,5 @@
 /**
- * `X12-837-LOOP-RESIDUALS`: an `SVx` arriving with no Loop 2400 open was
+ * #71: an `SVx` arriving with no Loop 2400 open was
  * dropped in SILENCE. The two service-line codes the walker already had are
  * both anchored at an `LX` - `X12_837_SERVICE_LINE_DROPPED` at one that
  * opened no Loop 2400, `X12_837_SERVICE_LINE_NOT_DECODED` at one whose line
@@ -7,7 +7,7 @@
  * anchor to warn at and reported on no channel at all.
  *
  * **Read the condition literally, because a draft of every surface in this
- * slice got it wrong: it is "no line open", NOT "the file contains no
+ * change got it wrong: it is "no line open", NOT "the file contains no
  * `LX`".** An `LX` in an earlier claim is still an `LX`, and a committed
  * case below pins a document where one claim keeps its decoded line while
  * the next raises this code.
@@ -34,7 +34,7 @@
  * the service segment that follows it. A guard that over-fired would pass
  * the first half of this suite and red the controls.
  *
- * What this slice deliberately does NOT do: it does not decode the orphan
+ * What this change deliberately does NOT do: it does not decode the orphan
  * service segment into any line. The charge is `SV1-02` / `SV2-03` and the
  * units `SV1-04` / `SV2-05` / `SV3-06`, so reading a service segment into a
  * line the walker never opened is how a mis-read charge is minted. Refusing
@@ -44,8 +44,8 @@
  * walk; a caller-supplied `type` wins first, and absent one it scans every
  * `SVx` in the body. A case below pins that, and its control measures what
  * it costs. `charge` and `units` became `X12Decimal | undefined` in
- * `X12-837-SV-UNDEFINED-DECIMAL`, so an absent `SV1-02` on a line that DID
- * open now reads `undefined` rather than a confident `0`; that slice is
+ * #83, so an absent `SV1-02` on a line that DID
+ * open now reads `undefined` rather than a confident `0`; that change is
  * pinned in `transactions-undefined-decimal.test.ts` and nothing here
  * depends on it beyond the two readings updated below.
  *
@@ -153,7 +153,7 @@ function only(sub: X12_837Submission): X12ParseWarning {
 // 1. The headline: the silence, and that it has ended.
 // ---------------------------------------------------------------------------
 
-describe("X12-837-LOOP-RESIDUALS: a service segment with no LX is reported", () => {
+describe("#71: a service segment with no LX is reported", () => {
   it("🩺 an SV1 inside an open CLM with no LX takes the whole line off the model, and says so", () => {
     // At `0.0.10`: `serviceLines: []` AND `warnings: []`. The claim read as
     // one that had no service lines at all.
@@ -211,7 +211,7 @@ describe("X12-837-LOOP-RESIDUALS: a service segment with no LX is reported", () 
 // 2. It must not fire where an LX already reported the same loss.
 // ---------------------------------------------------------------------------
 
-describe("X12-837-LOOP-RESIDUALS: one loss is never reported twice under two codes", () => {
+describe("#71: one loss is never reported twice under two codes", () => {
   it("🩺 an LX that opened no Loop 2400 still reports ONCE, at the LX", () => {
     // Route 1 of `X12_837_SERVICE_LINE_DROPPED`: no CLM is open. The SV1
     // that follows finds no line either, and must stay quiet - the loss is
@@ -275,7 +275,7 @@ describe("X12-837-LOOP-RESIDUALS: one loss is never reported twice under two cod
 // 3. What the code says, where it points, and what it does not touch.
 // ---------------------------------------------------------------------------
 
-describe("X12-837-LOOP-RESIDUALS: what X12_837_SERVICE_SEGMENT_WITHOUT_LX carries", () => {
+describe("#71: what X12_837_SERVICE_SEGMENT_WITHOUT_LX carries", () => {
   it("anchors at the service segment itself, which is the only one the case has", () => {
     // Resolved against the segment stream rather than computed: an index
     // arithmetic here would assert the test's own model of the walk, and the
@@ -378,10 +378,10 @@ describe("X12-837-LOOP-RESIDUALS: what X12_837_SERVICE_SEGMENT_WITHOUT_LX carrie
     // The body is still self-contradictory, so the resolution is still a
     // guess and still reported - even though first-wins happened to land on
     // the conformant segment here. The SV2 reaches a line the SV1 already
-    // decoded, and THAT is no longer silent either: `X12-837-SV1-OVERWRITE`
+    // decoded, and THAT is no longer silent either: #88
     // added `X12_837_SERVICE_SEGMENT_REPEATED` at the second service segment
     // in an open Loop 2400, whether or not it decoded. This assertion read
-    // `[AMBIGUOUS]` alone until that slice, and its going red is the finding
+    // `[AMBIGUOUS]` alone until that change, and its going red is the finding
     // rather than a regression: it was the pin ON that silence.
     expect(channel(trailing)).toEqual([
       WARNING_CODES.X12_837_AMBIGUOUS_VARIANT,
@@ -391,7 +391,7 @@ describe("X12-837-LOOP-RESIDUALS: what X12_837_SERVICE_SEGMENT_WITHOUT_LX carrie
 
   it("🩺 the condition is NO LINE OPEN, not 'the file contains no LX'", () => {
     // An LX in an earlier claim is still an LX. A draft of every surface in
-    // this slice said "not preceded by an LX", which this document refutes:
+    // this change said "not preceded by an LX", which this document refutes:
     // the first claim keeps its decoded line and the second still reports.
     const sub = parse837([...HEADER, CLM, "LX*1~", SV1, CLM, SV1]);
     expect(sub.claims[0]?.serviceLines).toHaveLength(1);

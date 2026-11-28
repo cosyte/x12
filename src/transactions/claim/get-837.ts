@@ -314,7 +314,7 @@ export function get837Claims(
   // `implementationConventionReferenceRaw` is the element text as framed:
   // post-element-split, PRE-`?`-unescape. `implementationConventionReference`
   // is that text decoded, and it is what this reader PUBLISHES - the same
-  // correction `X12-TA1-RESIDUALS` made to `parseTA1`'s five fields, on the
+  // correction #108 made to `parseTA1`'s five fields, on the
   // ground that every dot-path read in this package already unescapes and so
   // does `parse999` on AK2-03, the identically-named field in a sibling
   // reader. A sender that escapes a delimiter inside ST-03 got the escape
@@ -332,7 +332,7 @@ export function get837Claims(
   //
   // Keying on the decoded text would therefore make the DECLARATION decide
   // where the fall-back decides today, which is the behaviour change
-  // `X12-VARIANT-ICR-UNGROUNDED` shipped as one property - and on the P row
+  // #89 shipped as one property - and on the P row
   // above the `SV2` line stops decoding and raises
   // `X12_837_SERVICE_LINE_NOT_DECODED`. That is a change to how an already
   // published document decodes a service line, not a decode fix, so it is
@@ -392,7 +392,7 @@ export function get837Claims(
       if (variantFromSegment === undefined) {
         // FIRST WINS, exactly as it did through `0.0.13`. Nothing here
         // re-orders or narrows the fall-back: an orphan service segment is
-        // eligible for it like any other, and this slice reports that it
+        // eligible for it like any other, and this change reports that it
         // was contested rather than changing which one is taken.
         variantFromSegment = fromSv;
       } else if (fromSv !== variantFromSegment) {
@@ -662,7 +662,7 @@ export function get837Claims(
     },
     setPayToAddress: (next) => {
       pendingPayToAddress = next;
-      // The commit rule, and the whole reason this slice had to scope the
+      // The commit rule, and the whole reason this change had to scope the
       // emit side in from the start. `build837P/I/D` gates Loop 2010AB on
       // `payToAddress !== undefined` and `emitAddress` writes N3 only for
       // non-empty lines and N4 only for a defined field, so on this slot an
@@ -1065,7 +1065,7 @@ export function get837Claims(
           // per segment and the segment is what a consumer resolves back
           // through `tx.segments`. The flag set below is what scopes it.
           //
-          // Do NOT cite `X12-SEGMENT-OUTSIDE-TRANSACTION-DROPPED` here even
+          // Do NOT cite #48 here even
           // now that both warn: that item warns and RETAINS on the model
           // through `recordOrphan`, so its warning and its retained segment
           // can never disagree, and nothing in this route puts the discarded
@@ -2022,14 +2022,14 @@ function attachContact(
     case "payer":
       withCurrent(mut.getCurrentPayer(), apply, mut.setPayer);
       break;
-    /* v8 ignore start */
+    /* v8 ignore start -- no PER routes to these entities, so the cases exist only to keep the switch exhaustive */
     case "patient":
     case "payToAddress":
     case "payToPlan":
     case "otherSubscriber":
     case "otherPayer":
     case "lineProvider":
-      // PER is not surfaced on these entities in Phase 5 - verbatim
+      // PER is not surfaced on these entities: the verbatim
       // segment is preserved on tx.segments for callers who need it.
       // (v8-ignored: structurally unreachable in v1; exists for switch
       // exhaustiveness on ActiveEntity.)
@@ -2064,7 +2064,7 @@ function attachReference(
     case "patient":
       withCurrent(mut.getCurrentPatient(), apply, mut.setPatient);
       break;
-    /* v8 ignore start */
+    /* v8 ignore start -- a REF lands on the claim or service line before this routing runs, so these cases only keep the switch exhaustive */
     case "payToAddress":
     case "payToPlan":
     case "otherSubscriber":

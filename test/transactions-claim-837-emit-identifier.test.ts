@@ -1,5 +1,5 @@
 /**
- * `X12-837-EMIT-IDENTIFIER-FIXED`: the caller override for the ST-03 / GS-08
+ * #95: the caller override for the ST-03 / GS-08
  * implementation convention reference on `build837P` / `build837I` /
  * `build837D`.
  *
@@ -23,7 +23,7 @@
  * Two of the three defaults are not what CMS and several state Medicaid
  * companion guides require, so a partner asking for `005010X222A1` or
  * `005010X223A2` rejected the file. **The read side was already grounded by
- * `X12-VARIANT-ICR-UNGROUNDED` and this is the emit side of the same fact.**
+ * #89 and this is the emit side of the same fact.**
  *
  * ## Why an override and not a re-stamp
  *
@@ -234,7 +234,7 @@ function onlyLine(sub: X12_837Submission): { charge: X12Decimal | undefined } {
 //    rather than a re-stamp.
 // ---------------------------------------------------------------------------
 
-describe("X12-837-EMIT-IDENTIFIER-FIXED: the default is untouched", () => {
+describe("#95: the default is untouched", () => {
   it.each([
     ["P", "005010X222A2"],
     ["I", "005010X223A3"],
@@ -259,7 +259,7 @@ describe("X12-837-EMIT-IDENTIFIER-FIXED: the default is untouched", () => {
 //    case is an identifier a real companion guide asks for.
 // ---------------------------------------------------------------------------
 
-describe("X12-837-EMIT-IDENTIFIER-FIXED: a stated reference reaches ST-03 and GS-08", () => {
+describe("#95: a stated reference reaches ST-03 and GS-08", () => {
   it.each([
     ["P", "005010X222A1"],
     ["I", "005010X223A2"],
@@ -305,7 +305,7 @@ describe("X12-837-EMIT-IDENTIFIER-FIXED: a stated reference reaches ST-03 and GS
 // 3. What is deliberately NOT refused, and its honest cost.
 // ---------------------------------------------------------------------------
 
-describe("X12-837-EMIT-IDENTIFIER-FIXED: an uncited reference is emitted, not refused", () => {
+describe("#95: an uncited reference is emitted, not refused", () => {
   it("CONTROL: a reference this library does not carry is still emitted", () => {
     // Nothing makes the published-errata set provably exhaustive, so a partner
     // may require an identifier nobody here cited. Refusing on absence would
@@ -342,7 +342,7 @@ describe("X12-837-EMIT-IDENTIFIER-FIXED: an uncited reference is emitted, not re
 //    refusal, and four of six cases in an earlier slice were vacuous that way.
 // ---------------------------------------------------------------------------
 
-describe("X12-837-EMIT-IDENTIFIER-FIXED: refusals", () => {
+describe("#95: refusals", () => {
   /** Run the build and return the refusal it threw. */
   function refusalOf(variant: "P" | "I" | "D", reference: unknown): Claim837BuildError {
     try {
@@ -446,7 +446,7 @@ describe("X12-837-EMIT-IDENTIFIER-FIXED: refusals", () => {
 //    and the reason is measured here rather than asserted.
 // ---------------------------------------------------------------------------
 
-describe("X12-837-EMIT-IDENTIFIER-FIXED: a reference carrying a delimiter is refused", () => {
+describe("#95: a reference carrying a delimiter is refused", () => {
   it.each([
     ["the element separator", "005010*X222A1"],
     ["the segment terminator", "005010~X222A1"],
@@ -483,7 +483,7 @@ describe("X12-837-EMIT-IDENTIFIER-FIXED: a reference carrying a delimiter is ref
     ).toThrow("carries an active delimiter or the release character");
   });
 
-  it("🩺 CLOSED by X12-ENVELOPE-SPLITTER-NOT-RELEASE-AWARE: a delimiter in ANOTHER envelope field no longer shifts these two", () => {
+  it("🩺 CLOSED by #96: a delimiter in ANOTHER envelope field no longer shifts these two", () => {
     // This test used to pin the opposite, and it was a DISCLOSURE rather than a
     // guarantee: the envelope splitter was a plain `split`, so a released
     // separator in a control number shifted every element after it and GS-08
@@ -514,7 +514,7 @@ describe("X12-837-EMIT-IDENTIFIER-FIXED: a reference carrying a delimiter is ref
   it("🩺 THE ORIGINAL REASON IS RETRACTED: escaping DOES now protect ST-03 and GS-08", () => {
     // The refusal above was justified, when it shipped, by "escaping does not
     // help here - the envelope splitter is not release-aware". That sentence is
-    // FALSE as of `X12-ENVELOPE-SPLITTER-NOT-RELEASE-AWARE`, so it is retracted
+    // FALSE as of #96, so it is retracted
     // rather than reworded. Straight through `parseX12`, so it measures the
     // reader and not the builder that refuses.
     const isa =

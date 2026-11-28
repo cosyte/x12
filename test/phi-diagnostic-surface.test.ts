@@ -174,7 +174,7 @@ describe("PHI: leaks the text sweep cannot see", () => {
         "N1*PR*SYNTHETIC PAYER",
         "N1*PE*SYNTHETIC PAYEE",
         "LX*1",
-        `CLP*SYNTH-ACCT-1*1*${huge}*1.00*0.00*MC*SYNTH-CLAIM-1*11*1`,
+        `CLP*SYNTHACCT1*1*${huge}*1.00*0.00*MC*SYNTHCLAIM1*11*1`,
       ],
     });
     const balance = phiParse(raw).diagnostics.filter(
@@ -221,12 +221,12 @@ describe("PHI: the 834 enrollment stream", () => {
       transactionSetId: "834",
       versionRelease: "005010X220A1",
       transactionBody: [
-        "BGN*00*SYNTH-ENR-1*20260601*1200****2",
+        "BGN*00*SYNTHENR1*20260601*1200****2",
         "N1*P5*SYNTHETIC SPONSOR*FI*000000000",
         "N1*IN*SYNTHETIC PAYER*FI*000000001",
         `INS*Y*18*${ins03}*EC*A***FT`,
-        "REF*0F*SYNTH-MBR-1",
-        "NM1*IL*1*SYNTHLAST*SYNTHFIRST****MI*SYNTH-MBR-1",
+        "REF*0F*SYNTHMBR1",
+        "NM1*IL*1*SYNTHLAST*SYNTHFIRST****MI*SYNTHMBR1",
         "DMG*D8*19800101*F",
         `HD*${hd01}**HLT*SYNTHETIC PLAN*FAM`,
         "DTP*348*D8*20260101",

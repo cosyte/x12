@@ -1,5 +1,5 @@
 /**
- * `X12-ENVELOPE-SPLITTER-NOT-RELEASE-AWARE`: the envelope segments' element
+ * #96: the envelope segments' element
  * splitter now honours the `?`-release-character escape, as the body splitter
  * and the segment-terminator scanner already did.
  *
@@ -36,13 +36,13 @@
  * is pinned below and is what makes that a fact.
  *
  * 🛑 AND THE EXPOSURE IS NOT INBOUND BYTES ONLY - a second draft of this file
- * said it was, and pass two measured that false too. At this slice `buildTA1`
+ * said it was, and pass two measured that false too. At this change `buildTA1`
  * escaped nothing and `buildInterchange` did not escape GS-04 / GS-05 / GS-07,
  * so this library's own emit reached the regression direction, including the
  * sharpest instance found in three passes: an Accept acknowledgment this
- * library emitted read back as a Reject. **`X12-TA1-EMIT-NOT-RELEASE-AWARE`
+ * library emitted read back as a Reject. **#97
  * closed the `buildTA1` half** and `test/transactions-ack-ta1-escape.test.ts`
- * owns it; **`X12-INTERCHANGE-GS-EMIT-NOT-RELEASE-AWARE` closed the
+ * owns it; **#99 closed the
  * `buildInterchange` GS-04 / GS-05 / GS-07 half** and
  * `test/builder-interchange-gs-escape.test.ts` owns it. Both disclosures below
  * were rewritten into closure pins rather than left saying something this tree
@@ -60,7 +60,7 @@
  * `?`-release-character escape on emit so any active delimiter inside a value
  * survives") was true of the emit and false of the read.
  *
- * ## The two things this slice deliberately does NOT do
+ * ## The two things this change deliberately does NOT do
  *
  * 1. **It does not unescape.** Tokens stay RAW, exactly as
  *    `X12Segment.elements` has always documented, so `elements.join(sep)` still
@@ -95,7 +95,7 @@ function ix(gs: string, st: string, se = "SE*3*0001", ge = "GE*1*1"): string {
 const GS_PLAIN = "GS*HC*S*R*20260601*1200*1*X*005010X222A1";
 const ST_PLAIN = "ST*837*0001*005010X222A1";
 
-describe("X12-ENVELOPE-SPLITTER-NOT-RELEASE-AWARE: a released separator no longer splits an envelope segment", () => {
+describe("#96: a released separator no longer splits an envelope segment", () => {
   it("🩺 GS-02 carrying a released separator no longer shifts GS-08 out of GS-07's slot", () => {
     const parsed = parseX12(ix("GS*HC*SEND?*ER*RECV*20260601*1200*1*X*005010X222A1", ST_PLAIN));
     const gs = parsed.groups[0]?.gs;
@@ -150,7 +150,7 @@ describe("X12-ENVELOPE-SPLITTER-NOT-RELEASE-AWARE: a released separator no longe
   });
 });
 
-describe("X12-ENVELOPE-SPLITTER-NOT-RELEASE-AWARE: the ISA is deliberately NOT release-split", () => {
+describe("#96: the ISA is deliberately NOT release-split", () => {
   it("🩺 a `?` one byte before an ISA separator is CONTENT, and the ISA still reads 17 entries", () => {
     // ISA-06 is fixed at 15 bytes, so `SENDER?` padded to 15 puts a `?` inside
     // the element, not adjacent to the separator. `SENDER12345678?` puts it
@@ -189,7 +189,7 @@ describe("X12-ENVELOPE-SPLITTER-NOT-RELEASE-AWARE: the ISA is deliberately NOT r
   });
 });
 
-describe("X12-ENVELOPE-SPLITTER-NOT-RELEASE-AWARE: what does NOT change", () => {
+describe("#96: what does NOT change", () => {
   // Only `?` + the ELEMENT SEPARATOR frames differently. Every other release
   // sequence inside an envelope element framed identically before and after,
   // because a plain split and a release-aware split agree on all of them.
@@ -214,7 +214,7 @@ describe("X12-ENVELOPE-SPLITTER-NOT-RELEASE-AWARE: what does NOT change", () => 
   it("🛑 NO case moves onto a NEW warning code, and `X12_CONTROL_NUMBER_MISMATCH` moves BOTH WAYS", () => {
     // The rule this lineage was built on: a widening that moves a case onto a
     // NEW code blinds every consumer predicate written against the old one. This
-    // slice mints no code, and that part stands.
+    // change mints no code, and that part stands.
     //
     // What a first draft of this test claimed and a refuter measured FALSE: that
     // the channel change is only SUBTRACTIVE. `X12_CONTROL_NUMBER_MISMATCH`
@@ -240,8 +240,8 @@ describe("X12-ENVELOPE-SPLITTER-NOT-RELEASE-AWARE: what does NOT change", () => 
   });
 });
 
-describe("X12-ENVELOPE-SPLITTER-NOT-RELEASE-AWARE: what reads DIFFERENTLY, both directions", () => {
-  // 🛑 THE CLASS IS SYMMETRIC AND SAYING OTHERWISE WAS THIS SLICE'S REFUTED
+describe("#96: what reads DIFFERENTLY, both directions", () => {
+  // 🛑 THE CLASS IS SYMMETRIC AND SAYING OTHERWISE WAS THIS CHANGE'S REFUTED
   // CLAIM. A `?` immediately before the element separator has two readings and
   // 005010 does not transmit which the sender meant:
   //
@@ -256,7 +256,7 @@ describe("X12-ENVELOPE-SPLITTER-NOT-RELEASE-AWARE: what reads DIFFERENTLY, both 
   // emit. The control below is what makes that a fact rather than a preference.
 
   it("🩺 the BODY splitter has ALWAYS done this, on every released version", () => {
-    // Unchanged by this slice - the reason the envelope rule is now the
+    // Unchanged by this change - the reason the envelope rule is now the
     // package's ONE rule rather than a new one.
     const parsed = parseX12(
       ix(GS_PLAIN, ST_PLAIN).replace("CLM*PT?*ACCT*150.00", "REF*EA*RCV?*NEXT"),
@@ -292,7 +292,7 @@ describe("X12-ENVELOPE-SPLITTER-NOT-RELEASE-AWARE: what reads DIFFERENTLY, both 
   });
 
   it("🩺 REGRESSION DIRECTION, the sharpest: a literal trailing `?` in ST-02 destroys ST-03, and a WARNED non-decode becomes a DECODED charge", () => {
-    // ST-03 is what `X12-VARIANT-ICR-UNGROUNDED` made authoritative for the 837
+    // ST-03 is what #89 made authoritative for the 837
     // variant, so losing it re-enters the `SVx` fallback, which the same
     // lineage documents as able to re-type a whole submission. Measured at base
     // `1b71733`: variant "P", charge undefined, and
@@ -316,7 +316,7 @@ describe("X12-ENVELOPE-SPLITTER-NOT-RELEASE-AWARE: what reads DIFFERENTLY, both 
     expect(submission?.variant).toBe("I"); // "P" at base, from the declaration
     expect(submission?.claims[0]?.serviceLines[0]?.charge?.toString()).toBe("150.00"); // undefined at base
     // 🩺 WHOLE ARRAY, never a `.not.toContain`. This repo's own
-    // `X12-VARIANT-LOOKUP-PROTOTYPE` trap: `#67`'s residual pinned a value plus
+    // #69 trap: `#67`'s residual pinned a value plus
     // the absence of a DIFFERENT code and stayed green. Base is
     // ["X12_MISSING_REQUIRED_LOOP", "X12_837_SERVICE_LINE_NOT_DECODED"].
     expect(submission?.warnings.map((w) => w.code)).toEqual(["X12_MISSING_REQUIRED_LOOP"]);
@@ -342,29 +342,29 @@ describe("X12-ENVELOPE-SPLITTER-NOT-RELEASE-AWARE: what reads DIFFERENTLY, both 
   });
 });
 
-describe("X12-ENVELOPE-SPLITTER-NOT-RELEASE-AWARE: 🛑 the exposure is NOT inbound bytes only", () => {
+describe("#96: 🛑 the exposure is NOT inbound bytes only", () => {
   // A second draft of this file claimed it was, and pass two measured it false.
   // Every envelope slot routed through the builders' release escaper is safe;
   // these two emit routes were NOT routed through it and both reached the
   // regression direction.
   //
   // **The `buildTA1` half was DISCLOSED here and is now CLOSED** by
-  // `X12-TA1-EMIT-NOT-RELEASE-AWARE`, which took the byte change this slice
+  // #97, which took the byte change this change
   // would not: `test/transactions-ack-ta1-escape.test.ts` owns the case and
   // pins what it cost. **The `buildInterchange` GS-04 / GS-05 / GS-07 half was
   // disclosed here too and is now CLOSED** by
-  // `X12-INTERCHANGE-GS-EMIT-NOT-RELEASE-AWARE`;
+  // #99;
   // `test/builder-interchange-gs-escape.test.ts` owns that case. Both cases
   // below now pin the CLOSURE, because a committed test that asserts what a
   // tree no longer does is a false disclosure with a green tick beside it.
 
-  it("🩺 the emit route this slice disclosed: an Accept acknowledgment now survives its own read", () => {
+  it("🩺 the emit route this change disclosed: an Accept acknowledgment now survives its own read", () => {
     // At base `e8f34b9` `buildTA1` joined its five caller-supplied elements
     // directly - no `seg`, no `joinSeg`, no `esc` - so these SAME bytes came
     // out on either release and the read answered `R` for an Accept, with
     // TA1-01 merged into TA1-02 and nothing raised on any channel. TA1-01
     // echoes the acknowledged interchange's ISA-13, and ISA-13 is fixed-width,
-    // so a `?` there is CONTENT by this slice's own ISA exemption.
+    // so a `?` there is CONTENT by this change's own ISA exemption.
     const ta1 = buildTA1({
       interchangeControlNumber: "00000001?",
       interchangeDate: "260601",
@@ -379,7 +379,7 @@ describe("X12-ENVELOPE-SPLITTER-NOT-RELEASE-AWARE: 🛑 the exposure is NOT inbo
     const parsed = parseX12(`${ISA}${ta1.raw}~IEA*0*000000001~`);
     const read = parseTA1(parsed);
     expect(read?.ackCode).toBe("A"); // "R" at base
-    // The decoded field is post-unescape as of `X12-TA1-RESIDUALS`, so the key
+    // The decoded field is post-unescape as of #108, so the key
     // the caller stated is what comes back: "00000001?*260601" at `e8f34b9`,
     // "00000001??" at `67f1831`, and the caller's own string here. `raw` is
     // still the verbatim byte surface and still carries the escape.
@@ -392,7 +392,7 @@ describe("X12-ENVELOPE-SPLITTER-NOT-RELEASE-AWARE: 🛑 the exposure is NOT inbo
 
   it("🩺 `buildInterchange` releases GS-04 / GS-05 / GS-07, so its own return value keeps GS-08", () => {
     // At base `837d4bc` the same call emitted `…*2026060?*1200*…`, which THIS
-    // slice's own release-aware splitter then read as EIGHT elements with GS-08
+    // change's own release-aware splitter then read as EIGHT elements with GS-08
     // gone and `X12_CONTROL_NUMBER_MISMATCH` raised, because GS-04 merged with
     // GS-05 and everything after it shifted left. The bytes are what moved: a
     // trailing `?` is now released to `??`.
@@ -432,7 +432,7 @@ describe("X12-ENVELOPE-SPLITTER-NOT-RELEASE-AWARE: 🛑 the exposure is NOT inbo
   });
 });
 
-describe("X12-ENVELOPE-SPLITTER-NOT-RELEASE-AWARE: the package's own emit half agrees with its read half", () => {
+describe("#96: the package's own emit half agrees with its read half", () => {
   const spec = {
     senderId: "SENDER",
     receiverId: "RECEIVER",

@@ -1,5 +1,5 @@
 /**
- * The liveness gate for `@cosyte/x12`'s builders (`X12-CALLER-VALUE-RESIDUALS`,
+ * The liveness gate for `@cosyte/x12`'s builders (#53,
  * part 2).
  *
  * ## The defect, and why it is sharper than the message bound
@@ -308,7 +308,7 @@ describe("requireCallerArray", () => {
   });
 
   it("treats null as ABSENT, not forged, because `?? []` did", () => {
-    // A regression the first draft of this slice caused and adversarial review
+    // A regression the first draft of this change caused and adversarial review
     // caught. Every site this chokepoint replaced read its optional field as
     // `x.dates ?? []`, and `??` treats null and undefined alike. Refusing only
     // `undefined` broke specs that built cleanly at base - and did it
@@ -463,7 +463,7 @@ describe("requireCallerArray", () => {
 // SIXTEEN of these seventeen HUNG at base commit `55ebc66`. The exception is
 // `build835 spec.traces`, which threw an untyped `TypeError` at base because it
 // is read with `for...of` and its guard only compared `.length` - it is an
-// instance of the residual below that this slice happens to close, and an
+// instance of the residual below that this change happens to close, and an
 // earlier draft of this comment wrongly claimed every case here hung.
 //
 // If one regresses, this file does not fail fast - a synchronous infinite loop

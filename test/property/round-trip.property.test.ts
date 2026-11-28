@@ -1,6 +1,6 @@
 /**
- * Property tests for round-trip byte-exact ISA preservation. The Phase 1
- * roadmap acceptance requires that the ISA segment is preserved verbatim
+ * Property tests for round-trip byte-exact ISA preservation. The envelope
+ * acceptance criterion is that the ISA segment is preserved verbatim
  * regardless of any lenient normalization elsewhere in the parser. The
  * arbitrary varies delimiters + control numbers + trailing-CRLF behavior;
  * for every generated input, `parse(raw).isa.raw === raw.slice(0, 106)`.

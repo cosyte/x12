@@ -440,7 +440,7 @@ describe("AC-22: one warning per unrecognised code occurrence", () => {
 });
 
 /**
- * 🩺 `X12-VARIANT-LOOKUP-PROTOTYPE`, on the level table this surface reads.
+ * 🩺 #69, on the level table this surface reads.
  *
  * HL-03 reaches `AAA_LEVEL_BY_HL_CODE` verbatim off the wire. While that table
  * was a plain object literal it inherited `Object.prototype`, so an HL-03
