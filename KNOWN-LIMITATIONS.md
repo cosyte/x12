@@ -1670,8 +1670,8 @@ library implements, so agreement there is agreement between two revisions of one
 **Agreement with either reader is not conformance to a Technical Report Type 3, and it is not a
 compliance statement.** Two parsers can agree and both be wrong about the same clause; neither
 reader is the standard, and each transaction here is compared against one of them, never both. No
-report produced here says anything about HIPAA compliance, which is a property of a deployment and
-never of a library. Conformance still rests on the three-tier synthetic corpus (spec-clean,
+report produced here makes a regulatory claim: whether a system meets HIPAA is a question about a
+deployment, never about a library, and the determination is always the consumer's. Conformance still rests on the three-tier synthetic corpus (spec-clean,
 vendor-quirk, round-trip goldens), property and round-trip tests, and a nightly amplified byte-flip
 fuzz job. Do not assume byte-for-byte agreement with any specific vendor parser.
 
