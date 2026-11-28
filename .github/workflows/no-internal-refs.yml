@@ -4,10 +4,10 @@ name: Public-surface gate
 # rows, phase, plan and wave names, decision numbers, private repository names and paths, and
 # session ids point at records an outside reader cannot open. The gate is the shared
 # implementation in @cosyte/script-utils (`cosyte-internal-refs`), and this repository keeps only
-# its configuration, in scripts/internal-refs.json: the surface it reads (README.md, TRADEMARKS.md,
-# LICENSE, KNOWN-LIMITATIONS.md, docs-content/, CLAUDE.md, AGENTS.md, .changeset/ and
-# .github/workflows/, the npm description and keywords, and the doc comments and string literals
-# under src/) and two rules of its own. X12 is both the standard's name and one of our own
+# its configuration, in scripts/internal-refs.json: the surface it adds to the gate's own (README.md,
+# TRADEMARKS.md, LICENSE, KNOWN-LIMITATIONS.md, docs-content/, and the npm description and
+# keywords) and two rules of its own. The gate itself always reads .changeset/, CLAUDE.md,
+# AGENTS.md, .github/workflows/, and every comment and string literal under src/ and test/. X12 is both the standard's name and one of our own
 # prefixes, so it is a project prefix there and no X12 designation is excluded (#120).
 #
 # THE JOB ID IS LOAD-BEARING: it publishes `no-internal-refs / public-surface`, which a ruleset may
