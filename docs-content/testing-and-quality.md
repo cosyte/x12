@@ -91,6 +91,9 @@ COSYTE_PROPERTY_SEED=<seed> COSYTE_PROPERTY_PATH=<path> pnpm exec vitest run <te
 pnpm mutate changed --base origin/main && pnpm quality:mutation --base origin/main
 pnpm mutate:full && pnpm quality:mutation
 
+# Raise a floor after a full run, then open a pull request with the new quality-floor.json.
+pnpm quality:raise
+
 # Differential testing fetches its two pinned Python readers through uv:
 pnpm differential:check
 ```

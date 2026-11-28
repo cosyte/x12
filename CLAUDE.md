@@ -8,22 +8,9 @@ builder that refuses what it cannot write exactly, mirroring the API of `@cosyte
 
 ## Gate
 
-Required checks: `ci / verify (22)`, `ci / verify (24)`, `ci / actionlint` and
-`no-emdash / tracked-files`. Run from the repo root after `git add`, with pnpm 10.34.5 (the
-`packageManager` pin) first on PATH: pnpm 12 refuses the frozen install, and tests run `pnpm`.
-
-```sh
-pnpm install --frozen-lockfile
-pnpm typecheck && pnpm lint && pnpm format:check && pnpm phi-scan
-pnpm test && pnpm test:coverage && pnpm quality:check --base origin/main && pnpm build && pnpm attw
-pnpm typecheck:examples && pnpm lint:examples && pnpm examples && pnpm phi-scan:examples
-pnpm check:no-emdash && pnpm check:no-internal-refs
-pnpm check:documents && pnpm check:process && pnpm check:docs-reference && pnpm check:version-bump
-pnpm differential:check
-```
-
-The shared `ci` job runs lines 1 to 3 on Node 22, 24 and 26 and the rest are jobs of their own;
-`differential:check` fetches its two pinned Python oracles through `uv`, so it needs the network.
+The gate is `## The gate` in `AGENTS.md`, in CI's order. Run it from the repo root after `git add`,
+with pnpm 10.34.5 (the `packageManager` pin) first on PATH. The required checks are in the ruleset:
+`gh api repos/cosyte/x12/rules/branches/main`.
 
 ## Hazard
 
@@ -57,4 +44,5 @@ document bytes out of errors, warnings and logs.
 - Changesets are patches, a break too, stating the change and what a caller must do; no internal
   id, first sentence for a consumer: 0.0.14 and 0.0.16 were refused (#93, #114). No CHANGELOG edits.
 - `release.yml` grants every scope the shared release pipeline declares (#27, #129, #133).
-- In `docs-content/`, link outside files by GitHub URL and keep the sidebar spine (#125, #159).
+- In `docs-content/`, link outside files by GitHub URL, and add no top-level sidebar category the
+  docs site does not accept: one stopped its deploy (#125, #159).
