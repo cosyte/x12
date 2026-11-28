@@ -11,7 +11,7 @@
  */
 
 import { buildDescribe } from "./describe.js";
-import { mergeDescription, mergeLineage, mergeQuirks, normaliseParents } from "./merge.js";
+import { mergeDescription, mergeLineage, mergeQuirks, normalizeParents } from "./merge.js";
 import type { X12Profile, X12ProfileSpec } from "./types.js";
 import { validateOptionKeys, validateProfileName, validateQuirks } from "./validate.js";
 
@@ -77,7 +77,7 @@ function assembleProfile(opts: X12ProfileSpec, check: boolean): X12Profile {
   if (check) validateQuirks(selfQuirks, opts.name);
 
   // Compose `extends`.
-  const parents = normaliseParents(opts.extends);
+  const parents = normalizeParents(opts.extends);
   const lineage = mergeLineage(parents, opts.name);
   const quirks = mergeQuirks(parents, selfQuirks);
   const description = mergeDescription(parents, opts.description);
@@ -98,8 +98,8 @@ function assembleProfile(opts: X12ProfileSpec, check: boolean): X12Profile {
 
   // `describe()` closes over the assembled profile so it always reflects the
   // fully-merged state.
-  const finalised = profile as X12Profile;
-  profile.describe = () => buildDescribe(finalised);
+  const finalized = profile as X12Profile;
+  profile.describe = () => buildDescribe(finalized);
 
   return Object.freeze(profile) as X12Profile;
 }

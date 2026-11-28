@@ -59,21 +59,21 @@ export type X12ProfileEffect = "relaxes" | "adds" | "requires";
  *
  * The three states, and what each one does and does not claim:
  *
- * - `permitted` - a recorded judgement that none of 162.915(a) to (d) is
+ * - `permitted` - a recorded judgment that none of 162.915(a) to (d) is
  *   engaged, so a partner may lawfully require the deviation. It is a
  *   statement about the RULE, never a promise that your partner's guide is
  *   correct in any other respect.
- * - `not-permitted` - a recorded judgement that the deviation is one 162.915
+ * - `not-permitted` - a recorded judgment that the deviation is one 162.915
  *   forbids a partner from requiring. The profile still describes it, because
  *   describing what a partner SENDS is exactly what a profile is for; the
  *   classification says the partner is deviating from the adopted standard
  *   rather than that the standard supports the requirement.
- * - `undetermined` - NO judgement was recorded, or the recorded value was not
+ * - `undetermined` - NO judgment was recorded, or the recorded value was not
  *   one of the two above. This is the fail-safe default, and it is the value
  *   you get for any quirk that says nothing. Read it as "this library makes no
  *   claim", never as "permitted".
  *
- * **Every one of these is a recorded human judgement, not a check this library
+ * **Every one of these is a recorded human judgment, not a check this library
  * performed.** In particular, whether an element is marked "not used" in an
  * adopted implementation specification is not machine-checkable here: 45 CFR
  * 162.920(a) states a fee is charged for those specifications, and none is
@@ -135,7 +135,7 @@ export interface X12ProfileQuirk {
    */
   readonly expectedWarnings?: readonly X12WarningCode[];
   /**
-   * OPTIONAL recorded judgement of whether a trading partner may lawfully
+   * OPTIONAL recorded judgment of whether a trading partner may lawfully
    * require this deviation under 45 CFR 162.915. Omit it and the quirk
    * renders as {@link X12ProfileConformance} `"undetermined"` - the fail-safe
    * default - so a profile written before this field existed keeps defining
@@ -148,7 +148,7 @@ export interface X12ProfileQuirk {
  * A quirk as {@link X12Profile.describe} RENDERS it: the authored quirk plus
  * the conformance state it resolved to. `conformance` is required here and
  * optional on {@link X12ProfileQuirk}, which is the whole difference - an
- * unrecorded judgement is rendered as `"undetermined"` rather than left
+ * unrecorded judgment is rendered as `"undetermined"` rather than left
  * absent, so a reader never has to distinguish "no field" from "no claim".
  *
  * @example
@@ -182,7 +182,7 @@ export interface X12ProfileConformancePartition {
   readonly permitted: readonly X12ClassifiedQuirk[];
   /** Quirks recorded as partner deviations 162.915 forbids requiring. */
   readonly notPermitted: readonly X12ClassifiedQuirk[];
-  /** Quirks with no recorded judgement. NOT a claim in either direction. */
+  /** Quirks with no recorded judgment. NOT a claim in either direction. */
   readonly undetermined: readonly X12ClassifiedQuirk[];
 }
 

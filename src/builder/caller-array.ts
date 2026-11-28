@@ -135,7 +135,7 @@ function describeShape(value: unknown): string {
  * `references: null`, because that field is read with `for…of` and never moved
  * onto this chokepoint. `null` is the shape a `JSON.parse`d payload most often
  * carries for an absent list, from the exact caller class this module exists
- * for, so both are answered with the frozen empty array and the behaviour is
+ * for, so both are answered with the frozen empty array and the behavior is
  * unchanged from base.
  *
  * On a REQUIRED array that turns `null` into the site's own "at least one X is

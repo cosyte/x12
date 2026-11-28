@@ -135,7 +135,7 @@ function requireSlot<T>(
  * renders an omitted object as `null` far more often than as `undefined`, and
  * without this a `procedure: null` read as PRESENT and the emitter dereferenced
  * it for an untyped `TypeError`. A missing optional is not a defect, so this
- * normalises rather than refuses. @internal
+ * normalizes rather than refuses. @internal
  */
 function absentIfNull<T>(value: T | null | undefined): T | undefined {
   return value ?? undefined;

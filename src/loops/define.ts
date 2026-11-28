@@ -82,6 +82,12 @@ function isSegmentId(id: unknown): boolean {
  * ```
  */
 export class LoopSpecDefinitionError extends Error {
+  /**
+   * The stable code every `LoopSpecDefinitionError` carries, so a consumer can
+   * branch on `err.code` as it does for every other error this package throws.
+   */
+  public readonly code = "X12_LOOP_SPEC_INVALID" as const;
+
   public readonly path: string;
   /**
    * Construct a new `LoopSpecDefinitionError` with the offending path.

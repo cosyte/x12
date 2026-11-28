@@ -3,16 +3,17 @@
  * codes cover every unrecoverable structural failure; anything
  * less severe is a Tier-2 warning (see `./warnings.ts`). `X12ParseError` is
  * thrown directly; consumers narrow via the `code` discriminant. The set is
- * locked at 4 and is additions-only thereafter - adding a code is a
- * breaking-change tripwire (see `test/warning-codes.snapshot.test.ts`).
+ * open: a later release may add a code, so a consumer keeps a default branch.
+ * A code is never renamed or removed without a changeset that says so
+ * (`test/warning-codes.snapshot.test.ts` holds the set).
  */
 
 import type { X12Position } from "./types.js";
 
 /**
- * Stable string codes for every Tier-3 fatal `parseX12` may throw. The
- * registry is locked at four codes: anything else MUST be a Tier-2 warning.
- * Consumers narrow on `err.code` to react to specific structural failures.
+ * Stable string codes for every Tier-3 fatal `parseX12` may throw. There are
+ * four today, and the set is open: a later release may add one, so a consumer
+ * that narrows on `err.code` keeps a default branch.
  *
  * @example
  * ```ts

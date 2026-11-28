@@ -13,7 +13,7 @@
  * **Every description in a snapshot here carries a FOUR-part provenance
  * record, in the artifact rather than in prose kept elsewhere:** the source
  * the entries were captured from, the capture date, the maintaining
- * organisation of the list, and the redistribution terms under which those
+ * organization of the list, and the redistribution terms under which those
  * descriptions may ship inside the published package. That record is
  * ENFORCED, not documented: {@link bundleAaaCodes} refuses to bundle a single
  * description while any of the four is unestablished or while the terms do not
@@ -26,7 +26,7 @@
  *   ELEMENT LAYOUT this snapshot is keyed on names each element and its data
  *   element number and publishes no code values, so there is nothing captured
  *   to describe.
- * - The maintaining organisation is ASC X12, whose published terms require
+ * - The maintaining organization is ASC X12, whose published terms require
  *   permission for the use of its work products, so the terms as recorded do
  *   NOT permit bundling descriptions inside this package.
  *

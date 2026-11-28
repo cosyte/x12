@@ -50,7 +50,7 @@ const SINGLE_DAY_FORMAT = "D8";
 
 /**
  * DTP-02 `RD8`: a date RANGE written `CCYYMMDD-CCYYMMDD`. Decoded here only so
- * far as recognising that it is an interval; see the module doc for why it
+ * far as recognizing that it is an interval; see the module doc for why it
  * converts to `undefined` rather than to either endpoint.
  *
  * @internal
@@ -190,14 +190,14 @@ interface DecodedDay {
  * agree by construction instead of by a second copy of the month lengths that
  * could drift away from the first. Its throw is the answer being read; the
  * value it returns is discarded, because the rendering rule here comes from the
- * shared conversion shape rather than from that function's normalisation.
+ * shared conversion shape rather than from that function's normalization.
  *
  * @internal
  */
 function decodeDay(value: X12DateValue | null | undefined): DecodedDay | undefined {
   if (value === undefined || value === null) return undefined;
   const { formatQualifier, value: text } = value;
-  // `RD8` is recognised and refused for a REASON, not merely by falling off the
+  // `RD8` is recognized and refused for a REASON, not merely by falling off the
   // end of the handled set: an interval has no single instant, and the comment
   // has to survive someone later "fixing" this by returning the low endpoint.
   // The line after it refuses `RD8` too, so the check failing changes no

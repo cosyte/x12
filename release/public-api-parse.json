@@ -501,7 +501,7 @@
     {
       "name": "parseX12",
       "kind": "function",
-      "type": "{ (raw: string | Buffer): X12Interchange; (raw: string | Buffer, options: X12ParseOptions): X12Interchange; }",
+      "type": "{ (raw: string | Uint8Array): X12Interchange; (raw: string | Uint8Array, options: X12ParseOptions): X12Interchange; }",
       "members": []
     },
     {

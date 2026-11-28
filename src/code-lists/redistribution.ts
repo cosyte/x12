@@ -1,8 +1,8 @@
 /**
- * **Per-list redistribution terms and maintaining organisation for the bundled
+ * **Per-list redistribution terms and maintaining organization for the bundled
  * code-list snapshots.** Every bundled list gets its OWN record here, because
  * the lists do not share an answer: the Claim Adjustment Reason Codes are
- * maintained by X12 and their descriptions require a purchased licence, while
+ * maintained by X12 and their descriptions require a purchased license, while
  * the Remittance Advice Remark Codes are maintained by CMS and require none.
  * Answering both with one sentence hides a permission this package already has
  * and hides a restriction it must respect.
@@ -18,7 +18,7 @@
  * package names them or states whether their descriptions may be redistributed.
  * Their status is `"not-established"`, and
  * {@link "./meta.js".codeListRedistributionIsPermitted} answers `false` for it
- * exactly as it does for a licence-restricted list: an unsettled question is
+ * exactly as it does for a license-restricted list: an unsettled question is
  * never read as a permission.
  *
  * **A list the index publishes is never "not established" on the ground that
@@ -38,9 +38,9 @@
  * What the recorded evidence says about redistributing a bundled list's
  * descriptions.
  *
- * - `"permitted"` - the maintainer publishes the list without a licence
+ * - `"permitted"` - the maintainer publishes the list without a license
  *   requirement, so the descriptions may be redistributed.
- * - `"licence-required"` - the maintainer requires a purchased licence or
+ * - `"licence-required"` - the maintainer requires a purchased license or
  *   express permission before the descriptions may be reproduced.
  * - `"not-established"` - the sources obtained for this package do not settle
  *   it. This is a real answer and is treated as NOT redistributable.
@@ -122,7 +122,7 @@ const X12_COPYRIGHT =
  * Terms for the **Claim Adjustment Reason Codes**. Two independent sources
  * agree: the maintainer's own index records the list as X12-maintained, and
  * HL7's CARIN terminology licensure page puts it among the code systems a
- * licence must be purchased for.
+ * license must be purchased for.
  *
  * @internal
  */
@@ -136,7 +136,7 @@ export const CARC_REDISTRIBUTION: CodeListRedistribution = Object.freeze({
  * Terms for the **Remittance Advice Remark Codes**. The one bundled list whose
  * descriptions the evidence says may be redistributed: X12's own index records
  * the maintainer as CMS rather than X12, and CARIN lists it under the code
- * systems that need no licence.
+ * systems that need no license.
  *
  * @internal
  */

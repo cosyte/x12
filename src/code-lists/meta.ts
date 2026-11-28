@@ -24,7 +24,7 @@
  * Per-code validity is a SEPARATE question from freshness, and the snapshots
  * that carry the maintainer's per-code dates answer it through
  * {@link makeValidityCheck}: 45 CFR 162.1011 scopes a code set's validity to
- * the dates its maintaining organisation publishes, so "the code is in this
+ * the dates its maintaining organization publishes, so "the code is in this
  * snapshot" was never the same statement as "the code was valid on the day
  * that document was produced".
  */
@@ -36,7 +36,7 @@ import type { CodeListCompleteness, CodeListRedistribution } from "./redistribut
  * Metadata header attached to every bundled code-list snapshot. Surfaces
  * the snapshot's identity + provenance + freshness so consumers can
  * decide whether a stale description matters for their use case, and its
- * maintaining organisation + redistribution record so they can decide
+ * maintaining organization + redistribution record so they can decide
  * whether displaying, caching or re-publishing a description is theirs to
  * do. Those last two are SEPARATE readings: who keeps the list and what
  * may be done with its text are different questions with different
@@ -85,7 +85,7 @@ export interface CodeListMeta {
 /**
  * Whether this list's descriptions may be regenerated and redistributed, read
  * off its own record and nothing else. Only a recorded `"permitted"` answers
- * `true`: a licence requirement, an unsettled status and a missing record all
+ * `true`: a license requirement, an unsettled status and a missing record all
  * answer `false`, so a permission is never inferred from an absence.
  *
  * Exported so a consumer applies the same bar this package applies to itself,
@@ -94,8 +94,8 @@ export interface CodeListMeta {
  * @example
  * ```ts
  * import { CARC, RARC, codeListRedistributionIsPermitted } from "@cosyte/x12";
- * codeListRedistributionIsPermitted(RARC.meta); // true  (CMS, no licence)
- * codeListRedistributionIsPermitted(CARC.meta); // false (X12, licence required)
+ * codeListRedistributionIsPermitted(RARC.meta); // true  (CMS, no license)
+ * codeListRedistributionIsPermitted(CARC.meta); // false (X12, license required)
  * ```
  */
 export function codeListRedistributionIsPermitted(meta: CodeListMeta): boolean {
@@ -175,7 +175,7 @@ export interface CodeListEntry {
  * `descriptions` is your own table of code descriptions, keyed by code. Most
  * bundled lists ship no description text, because their own redistribution
  * record does not say `"permitted"`; a caller that holds descriptions it may
- * use (for example under its own licence with the list's maintainer) supplies
+ * use (for example under its own license with the list's maintainer) supplies
  * them here. The lookup reads the table and never changes it:
  *
  * - a bundled code your table describes comes back with your text, and keeps
@@ -441,7 +441,7 @@ export type CodeValidityReason = (typeof CODE_VALIDITY_REASONS)[keyof typeof COD
  * import { checkRarcValidity } from "@cosyte/x12";
  * const answer = checkRarcValidity("N4", "20260627");
  * answer.code;         // "N4"
- * answer.documentDate; // "2026-06-27" (normalised from the wire form)
+ * answer.documentDate; // "2026-06-27" (normalized from the wire form)
  * answer.validity;     // "valid"
  * answer.reason;       // undefined
  * ```
@@ -451,7 +451,7 @@ export interface CodeValidityResult {
   readonly code: string;
   /** The bundled description, or `undefined` where none ships or outside the subset. */
   readonly description: string | undefined;
-  /** The supplied document date, normalised to `YYYY-MM-DD`. */
+  /** The supplied document date, normalized to `YYYY-MM-DD`. */
   readonly documentDate: string;
   /** `valid`, `not-valid` or `indeterminate`. */
   readonly validity: CodeValidity;

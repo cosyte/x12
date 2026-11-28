@@ -3580,6 +3580,7 @@
       "type": "",
       "members": [
         "cause?: unknown",
+        "code: \"X12_LOOP_SPEC_INVALID\"",
         "message: string",
         "name: string",
         "path: string",
@@ -6150,6 +6151,7 @@
       "type": "",
       "members": [
         "cause?: unknown",
+        "code: \"X12_PROFILE_INVALID\"",
         "message: string",
         "name: string",
         "profileName: string | undefined",
@@ -7752,25 +7754,25 @@
     {
       "name": "parse270Inquiries",
       "kind": "function",
-      "type": "(raw: string | Buffer, options?: X12ParseOptions) => readonly X12Inquiry[]",
+      "type": "(raw: string | Uint8Array, options?: X12ParseOptions) => readonly X12Inquiry[]",
       "members": []
     },
     {
       "name": "parse276StatusInquiries",
       "kind": "function",
-      "type": "(raw: string | Buffer, options?: X12ParseOptions) => readonly X12StatusInquiry[]",
+      "type": "(raw: string | Uint8Array, options?: X12ParseOptions) => readonly X12StatusInquiry[]",
       "members": []
     },
     {
       "name": "parse997",
       "kind": "function",
-      "type": "(raw: string | Buffer$1, options?: X12ParseOptions) => X12Ack997 | undefined",
+      "type": "(raw: string | Uint8Array, options?: X12ParseOptions) => X12Ack997 | undefined",
       "members": []
     },
     {
       "name": "parse999",
       "kind": "function",
-      "type": "(raw: string | Buffer$1, options?: X12ParseOptions) => X12Ack999 | undefined",
+      "type": "(raw: string | Uint8Array, options?: X12ParseOptions) => X12Ack999 | undefined",
       "members": []
     },
     {
@@ -7782,7 +7784,7 @@
     {
       "name": "parseX12",
       "kind": "function",
-      "type": "{ (raw: string | Buffer): X12Interchange; (raw: string | Buffer, options: X12ParseOptions): X12Interchange; }",
+      "type": "{ (raw: string | Uint8Array): X12Interchange; (raw: string | Uint8Array, options: X12ParseOptions): X12Interchange; }",
       "members": []
     },
     {

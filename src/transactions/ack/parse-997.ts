@@ -16,8 +16,6 @@
  * `undefined` rather than throwing.
  */
 
-import type { Buffer } from "node:buffer";
-
 import { parseX12 } from "../../parser/index.js";
 import type { X12Segment } from "../../parser/segment.js";
 import type {
@@ -77,7 +75,8 @@ const SET_DISPOSITIONS: Readonly<Record<string, X12Ack997SetDispositionCode>> = 
 );
 
 /**
- * Decode a 997 Functional Acknowledgment from a raw `string` or `Buffer`.
+ * Decode a 997 Functional Acknowledgment from a raw `string` or its bytes
+ * (`Buffer` or `Uint8Array`).
  * Returns the typed {@link X12Ack997} for the first 997 transaction set in
  * the input, or `undefined` when there is none. Lenient on parse: every
  * recoverable deviation is a warning (see {@link X12Ack997.warnings}).
@@ -93,7 +92,7 @@ const SET_DISPOSITIONS: Readonly<Record<string, X12Ack997SetDispositionCode>> = 
  * ```
  */
 export function parse997(
-  raw: string | Buffer,
+  raw: string | Uint8Array,
   options: X12ParseOptions = {},
 ): X12Ack997 | undefined {
   const interchange = parseX12(raw, options);

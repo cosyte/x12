@@ -18,7 +18,7 @@
  *    target. It is NOT the paid ASC X12 Technical Report Type 3, which was not
  *    purchased.
  * 2. **Capture date.** `2026-08-28`.
- * 3. **Maintaining organisation.** ASC X12.
+ * 3. **Maintaining organization.** ASC X12.
  * 4. **Redistribution terms.** As recorded in `./aaa.js`: ASC X12 requires
  *    permission for use of its work products and none has been obtained.
  *
