@@ -2022,7 +2022,7 @@ function attachContact(
     case "payer":
       withCurrent(mut.getCurrentPayer(), apply, mut.setPayer);
       break;
-    /* v8 ignore start */
+    /* v8 ignore start -- no PER routes to these entities, so the cases exist only to keep the switch exhaustive */
     case "patient":
     case "payToAddress":
     case "payToPlan":
@@ -2064,7 +2064,7 @@ function attachReference(
     case "patient":
       withCurrent(mut.getCurrentPatient(), apply, mut.setPatient);
       break;
-    /* v8 ignore start */
+    /* v8 ignore start -- a REF lands on the claim or service line before this routing runs, so these cases only keep the switch exhaustive */
     case "payToAddress":
     case "payToPlan":
     case "otherSubscriber":
