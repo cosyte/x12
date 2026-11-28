@@ -11,6 +11,7 @@
  *   - a dashed-SSN violator
  *   - a non-test email violator
  *   - a plain-text (.txt) dashed-SSN violator (text-mode pass)
+ *   - a report that names each hit's segment and rule, and never the text that matched
  *   - the --allow-fixture override-log gate
  *   - the equivalence of the two runners, which is the premise the rest rests on
  *
@@ -216,6 +217,34 @@ function write(name: string, content: string): string {
   return p;
 }
 
+/** Rules the cases below count hits for, worded as `scripts/phi-scan.ts` prints them. */
+const PERSON_NAME_RULE = "person-name token not in synthetic allow-list";
+const CONTACT_NAME_RULE = "contact-name token not in synthetic allow-list";
+const MEMBER_ID_RULE = "member-id shape not recognized as synthetic";
+const DASHED_SSN_RULE = "dashed SSN pattern";
+
+/**
+ * How many hits a run reported for one segment and one rule.
+ *
+ * A hit prints as its segment and its rule and nothing else, and the comparison is on the whole
+ * line, so a line carrying anything more (the text that matched, say) is not counted. The report
+ * never names a token, so a case that needs to know WHICH tokens were flagged plants a known
+ * number of violators per rule and counts the lines.
+ */
+function hitCount(stderr: string, segment: string, reason: string): number {
+  const line = `  segment=${segment} (${reason})`;
+  return stderr.split("\n").filter((l) => l === line).length;
+}
+
+/** The files a run reported hits in, in the order it named them. */
+function hitFiles(stderr: string): string[] {
+  const prefix = "[phi-scan] HIT: ";
+  return stderr
+    .split("\n")
+    .filter((l) => l.startsWith(prefix))
+    .map((l) => l.slice(prefix.length));
+}
+
 beforeAll(() => {
   dir = mkdtempSync(join(tmpdir(), "x12-phi-scan-"));
 });
@@ -304,7 +333,8 @@ describe("phi-scan: PHI-shape violators each exit 1", () => {
     const p = write("name.edi", interchange(NAME_VIOLATOR));
     const r = runScanner([p]);
     expect(r.code).toBe(1);
-    expect(r.stderr).toMatch(/SMITH/);
+    // Two hits: the surname and the given name.
+    expect(hitCount(r.stderr, "NM1", PERSON_NAME_RULE), `stderr: ${r.stderr}`).toBe(2);
   });
 
   it("pre-2024 service date", () => {
@@ -354,6 +384,85 @@ describe("phi-scan: PHI-shape violators each exit 1", () => {
     const r = runScanner([p]);
     expect(r.code).toBe(1);
     expect(r.stderr).toMatch(/email/);
+  });
+});
+
+describe("phi-scan: a finding names the place and the rule, never the matched text", () => {
+  /**
+   * The report goes to stderr, and in CI stderr is the log of a public repository. A token this
+   * scan flags may be a real patient's, so a report that quoted it would be a second copy of the
+   * leak in a worse place.
+   *
+   * One token is planted per rule, each where its own detector looks. The hit lines are asserted
+   * beside the absence, so a detector that stopped firing reds here instead of leaving the absence
+   * check with nothing to find.
+   *
+   * Every token is plainly invented: coined words, patterned digits, a date of birth in 1800, and
+   * a mailbox under the reserved `.invalid` domain. Each still has the shape its detector looks
+   * for.
+   */
+  it("prints a segment and a rule for each hit, and no planted token on either stream", () => {
+    const surname = "PLANTEDLAST";
+    const qualifiedSsn = "000001111";
+    const memberId = "PLANTED-ID";
+    const npi = "9876543210";
+    const contact = "PLANTEDDESK";
+    const phone = "0002223333";
+    const email = ["planted", "mail.invalid"].join("@");
+    const dob = "18000101";
+    const serviceDate = "19990101";
+    const refSsn = "000004444";
+    const planted = [
+      surname,
+      qualifiedSsn,
+      memberId,
+      npi,
+      contact,
+      phone,
+      email,
+      dob,
+      serviceDate,
+      refSsn,
+      DASHED_SSN,
+    ];
+
+    const p = write(
+      "no-matched-text.edi",
+      interchange(
+        seg("NM1", "IL", "1", surname, "JANE", "", "", "", "34", qualifiedSsn),
+        seg("NM1", "IL", "1", "TEST", "PATIENT", "", "", "", "MI", memberId),
+        seg("NM1", "82", "1", "RENDERING", "DOCTOR", "", "", "", "XX", npi),
+        seg("PER", "IC", contact, "TE", phone, "EM", email),
+        seg("DMG", "D8", dob, "M"),
+        seg("DTP", "472", "D8", serviceDate),
+        seg("REF", "SY", refSsn),
+        seg("NTE", "ADD", `SSN ${DASHED_SSN}`),
+      ),
+    );
+    const r = runScanner([p]);
+    expect(r.code, `stderr: ${r.stderr}`).toBe(1);
+
+    const output = r.stdout + r.stderr;
+    for (const token of planted) expect(output, `the planted token ${token}`).not.toContain(token);
+
+    // Every planted token was flagged, by its own rule, and each hit line is its segment and its
+    // rule with nothing else on it.
+    const hitLines = r.stderr.split("\n").filter((l) => l.startsWith("  segment="));
+    expect(hitLines.sort()).toEqual(
+      [
+        "  segment=NM1 (SSN (NM1 qualifier 34) in fixture)",
+        `  segment=NM1 (${PERSON_NAME_RULE})`,
+        `  segment=NM1 (${MEMBER_ID_RULE})`,
+        "  segment=NM1 (NPI shape not recognized as synthetic)",
+        `  segment=PER (${CONTACT_NAME_RULE})`,
+        "  segment=PER (phone/fax without the 555 fake-exchange convention)",
+        "  segment=DMG (date of birth not in synthetic allow-list)",
+        "  segment=DTP (service/transaction date before 2024)",
+        `  segment=(ssn) (${DASHED_SSN_RULE})`,
+        "  segment=REF (SSN (REF qualifier SY) not in synthetic allow-list)",
+        "  segment=(email) (email with non-test domain)",
+      ].sort(),
+    );
   });
 });
 
@@ -512,8 +621,9 @@ describe("phi-scan: the synthetic payload is genuinely detectable", () => {
     const r = runIn(root, []);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
     expect(r.stderr).toContain("person-name token not in synthetic allow-list");
-    expect(r.stderr).toContain("RIVERA");
-    expect(r.stderr).toContain(DASHED_SSN);
+    // Both NM1 name tokens, and the dashed SSN in the NTE.
+    expect(hitCount(r.stderr, "NM1", PERSON_NAME_RULE)).toBe(2);
+    expect(hitCount(r.stderr, "(ssn)", DASHED_SSN_RULE)).toBe(1);
   });
 
   it("a repo with no link and no violator scans clean (exit 0)", () => {
@@ -684,7 +794,7 @@ describe("phi-scan: the --staged route refuses a staged non-regular entry", () =
 
     const r = runIn(root, ["--staged"]);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
-    expect(r.stderr).toContain("RIVERA");
+    expect(hitCount(r.stderr, "NM1", PERSON_NAME_RULE)).toBe(2);
   });
 
   it("refuses a staged gitlink under a scanned prefix by KIND, not by a read failure", () => {
@@ -717,7 +827,7 @@ describe("phi-scan: the --staged route refuses a staged non-regular entry", () =
     const r = runIn(root, ["--staged"]);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
     expect(r.stderr).toContain("test/fixtures/violator.edi");
-    expect(r.stderr).toContain("RIVERA");
+    expect(hitCount(r.stderr, "NM1", PERSON_NAME_RULE)).toBe(2);
   });
 
   it("passes a staged ordinary clean file, and one with a space in its name (exit 0)", () => {
@@ -759,7 +869,7 @@ describe("phi-scan: paths mode was never blind and is unchanged", () => {
 
     const r = runIn(root, ["test/fixtures/leak.edi"]);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
-    expect(r.stderr).toContain("RIVERA");
+    expect(hitCount(r.stderr, "NM1", PERSON_NAME_RULE)).toBe(2);
   });
 });
 
@@ -881,7 +991,7 @@ describe("phi-scan: --staged enumerates a staged RENAME and COPY", () => {
     const r = runIn(root, ["--staged"]);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
     expect(r.stderr).toContain("test/fixtures/copied.edi");
-    expect(r.stderr).toContain("RIVERA");
+    expect(hitCount(r.stderr, "NM1", PERSON_NAME_RULE)).toBe(2);
   });
 
   it("is INDEPENDENT of `diff.renames` and `diff.renameLimit`, not merely correct by default", () => {
@@ -1258,7 +1368,7 @@ describe("phi-scan: a declared walk root must be a directory", () => {
 
     const r = runIn(root, []);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
-    expect(r.stderr).toContain("RIVERA");
+    expect(hitCount(r.stderr, "NM1", PERSON_NAME_RULE)).toBe(2);
     expect(r.stderr).not.toContain("not opened by the sweep");
   });
 
@@ -1423,7 +1533,7 @@ describe("phi-scan: the sweep is reconciled against the index, not merely counte
 
     const r = runIn(root, []);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
-    expect(r.stderr).toContain("RIVERA");
+    expect(hitCount(r.stderr, "NM1", PERSON_NAME_RULE)).toBe(2);
     expect(r.stderr).not.toContain("not opened by the sweep");
   });
 
@@ -1514,7 +1624,7 @@ describe("phi-scan: the sweep is reconciled against the index, not merely counte
     // Half one: the walk scans it, so the payload is a hit.
     const present = runIn(root, []);
     expect(present.code, `stderr: ${present.stderr}`).toBe(1);
-    expect(present.stderr).toContain("RIVERA");
+    expect(hitCount(present.stderr, "NM1", PERSON_NAME_RULE)).toBe(2);
 
     // Half two: removed from disk, the sweep never opened it, so it refuses.
     rmSync(join(root, "test", "fixtures", "ignored.edi"));
@@ -1641,7 +1751,8 @@ describe("phi-scan: the recogniser reaches segment text a string literal is hold
     const hit = runIn(root, ["test/inline-leak.ts"]);
     expect(hit.code, `stderr: ${hit.stderr}`).toBe(1);
     expect(hit.stderr).toContain("person-name token not in synthetic allow-list");
-    expect(hit.stderr).toContain("SMITH");
+    // Two hits: the surname and the given name.
+    expect(hitCount(hit.stderr, "NM1", PERSON_NAME_RULE)).toBe(2);
 
     // The negative control, same shape, allow-listed tokens. Without it a green
     // here could mean the detector never ran.
@@ -1704,8 +1815,10 @@ describe("phi-scan: the recogniser reaches segment text a string literal is hold
     writeFileSync(join(root, "test", "fixtures", "violator.edi"), SYNTHETIC_PHI);
     const r = runIn(root, ["test/fixtures/violator.edi"]);
     expect(r.code).toBe(1);
-    const rivera = r.stderr.split("\n").filter((l) => l.includes('value="RIVERA"'));
-    expect(rivera.length, `stderr: ${r.stderr}`).toBe(2); // one NM1, one PER
+    // The payload names its two name tokens once in the NM1 and once in the PER, so each
+    // segment owes two hits. A second pass over the same bytes would make each count four.
+    expect(hitCount(r.stderr, "NM1", PERSON_NAME_RULE), `stderr: ${r.stderr}`).toBe(2);
+    expect(hitCount(r.stderr, "PER", CONTACT_NAME_RULE), `stderr: ${r.stderr}`).toBe(2);
   });
 
   it("all three routes get the embedded pass, not just the sweep", () => {
@@ -1740,7 +1853,8 @@ describe("phi-scan: the recogniser reaches segment text a string literal is hold
     );
     const r = runIn(root, ["test/fixtures/same-bytes.edi"]);
     expect(r.code, `whole-file is NOT narrowed: ${r.stderr}`).toBe(1);
-    expect(r.stderr).toContain("DOE?");
+    // The file holds one name element, the one the embedded pass skipped.
+    expect(hitCount(r.stderr, "NM1", PERSON_NAME_RULE)).toBe(1);
   });
 
   it("DISCLOSED COST: the embedded pass skips an id element carrying whitespace", () => {
@@ -1789,8 +1903,14 @@ describe("phi-scan: the recogniser reaches segment text a string literal is hold
     );
     const name = runIn(root, ["test/apostrophe.ts"]);
     expect(name.code, `stderr: ${name.stderr}`).toBe(1);
-    expect(name.stderr, "the surname").toContain("BRIEN");
-    expect(name.stderr, "and the element AFTER the apostrophe").toContain("W123456789");
+    // Two name hits: the surname's token after the apostrophe, and the given name. A run cut at
+    // the apostrophe has no name token left at all, and a name class without it skips the surname
+    // and leaves one.
+    expect(hitCount(name.stderr, "NM1", PERSON_NAME_RULE), "the surname").toBe(2);
+    expect(
+      hitCount(name.stderr, "NM1", MEMBER_ID_RULE),
+      "and the element AFTER the apostrophe",
+    ).toBe(1);
 
     writeFileSync(
       p,
@@ -1852,8 +1972,16 @@ describe("phi-scan: the recogniser reaches segment text a string literal is hold
     );
     const r = runIn(root, ["test/interp.ts"]);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
-    expect(r.stderr, "the literal element IS checked").toContain("BRENDAN");
-    expect(r.stderr, "the interpolated one is NOT: disclosed").not.toContain("MCALLISTER");
+    // Two name elements, one hit.
+    expect(hitCount(r.stderr, "NM1", PERSON_NAME_RULE), "one element is checked, not both").toBe(1);
+
+    // The hit is the literal element's. With an allow-listed token in its place, the surname
+    // inside the placeholder is all that is left to find, and the file reads clean.
+    writeFileSync(
+      join(root, "test", "interp.ts"),
+      ["export const S = `", interpolated.replace("BRENDAN", "JANE"), "`;\n"].join(""),
+    );
+    expect(runIn(root, ["test/interp.ts"]).code, "the interpolated one is NOT: disclosed").toBe(0);
   });
 
   it("DISCLOSED PRICE: a run inside a SINGLE-QUOTED literal overruns that literal's own delimiter", () => {
@@ -1989,7 +2117,9 @@ describe("phi-scan: an allow-list entry is GLOBAL and ROUTE-BLIND, and that is i
     git(root, ["add", "test/fixtures/undeclared.edi"]);
     const r = runIn(root, ["--staged"]);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
-    expect(r.stderr).toContain("NEW-MEM");
+    // Two files staged, one of them reported, for the one member id nobody declared.
+    expect(hitFiles(r.stderr)).toEqual(["test/fixtures/undeclared.edi"]);
+    expect(hitCount(r.stderr, "NM1", MEMBER_ID_RULE)).toBe(1);
   });
 
   it("a declared NAME token clears on `--staged` too, and an undeclared one does not", () => {
@@ -2008,7 +2138,10 @@ describe("phi-scan: an allow-list entry is GLOBAL and ROUTE-BLIND, and that is i
     git(root, ["add", "test/fixtures/undeclared.edi"]);
     const r = runIn(root, ["--staged"]);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
-    expect(r.stderr).toContain("MARGUERITE");
+    // Two files staged, one of them reported, for the one name token nobody declared. The
+    // declared surname beside it stays clear.
+    expect(hitFiles(r.stderr)).toEqual(["test/fixtures/undeclared.edi"]);
+    expect(hitCount(r.stderr, "NM1", PERSON_NAME_RULE)).toBe(1);
   });
 
   it("declaring an id does NOT clear it as a person NAME: the tags are disjoint", () => {
@@ -2039,7 +2172,8 @@ describe("phi-scan: this file's own controls are assembled, and the gate reads i
     appendFileSync(copy, `\nconst LITERAL = ${JSON.stringify(NAME_VIOLATOR)};\n`);
     const r = runIn(root, ["test/self-copy.ts"]);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
-    expect(r.stderr).toContain("SMITH");
+    // The appended literal's surname and given name, over a copy that was clean without it.
+    expect(hitCount(r.stderr, "NM1", PERSON_NAME_RULE)).toBe(2);
   });
 });
 
@@ -2095,7 +2229,7 @@ describe("phi-scan: a DECLARED directory is a wider list than the walk roots", (
 // only its HITS code, in both cases attesting over a file nobody opened.
 //
 // THE ORDER IS HALF THE PROPERTY. The hits are reported FIRST and the refusal comes after, so a run
-// that found a real violator still prints its locus and its value before it declines to vouch for
+// that found a real violator still prints its locus and its rule before it declines to vouch for
 // the target it did not read.
 //
 // 🛑 EVERY VIOLATOR BELOW IS ASSEMBLED WITH `seg(...)`, as the whole file's rule requires.
@@ -2128,7 +2262,7 @@ function withOverrideLogEntries(paths: string[], body: () => void): void {
 }
 
 describe("phi-scan: an enumerated-and-unread target refuses, AFTER the hits are reported", () => {
-  it("refuses (exit 2) over a withdrawn decoy and still prints the violator's value", () => {
+  it("refuses (exit 2) over a withdrawn decoy and still prints the violator's place and rule", () => {
     const violator = write("completeness-violator.edi", interchange(DASHED_SSN_VIOLATOR));
     const decoy = write("completeness-decoy.txt", CLEAN_DECOY);
     const violatorRel = relative(REPO_ROOT, violator).split(sep).join("/");
@@ -2142,14 +2276,14 @@ describe("phi-scan: an enumerated-and-unread target refuses, AFTER the hits are 
     withOverrideLogEntries([decoyRel], () => {
       const r = runScanner([violator, decoy, "--allow-fixture", decoy]);
       expect(r.code, `stderr: ${r.stderr}`).toBe(2);
-      // The hit detail comes FIRST, with the offending value, or a caller is handed a refusal it
-      // can learn nothing from.
+      // The hit detail comes FIRST, with its place and its rule, or a caller is handed a refusal
+      // it can learn nothing from.
       expect(r.stderr).toContain(violatorRel);
-      expect(r.stderr).toContain(DASHED_SSN);
+      expect(hitCount(r.stderr, "(ssn)", DASHED_SSN_RULE)).toBe(1);
       // Then the refusal, naming the target that was never opened.
       expect(r.stderr).toContain("enumerated and never read");
       expect(r.stderr).toContain(decoyRel);
-      expect(r.stderr.indexOf(DASHED_SSN)).toBeLessThan(
+      expect(r.stderr.indexOf(DASHED_SSN_RULE)).toBeLessThan(
         r.stderr.indexOf("enumerated and never read"),
       );
       expect(r.stdout).not.toMatch(/OK - no hits/);
@@ -2193,7 +2327,7 @@ describe("phi-scan: an enumerated-and-unread target refuses, AFTER the hits are 
 
     const r = runScanner([violator, decoy]);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
-    expect(r.stderr).toContain(DASHED_SSN);
+    expect(hitCount(r.stderr, "(ssn)", DASHED_SSN_RULE)).toBe(1);
     expect(r.stderr).not.toContain("enumerated and never read");
   });
 
@@ -2267,6 +2401,6 @@ describe("phi-scan: an enumerated-and-unread target refuses, AFTER the hits are 
     const weakened = runScript(root, join(root, "scripts", "phi-scan-mutant.ts"), argv);
     expect(weakened.code, `stderr: ${weakened.stderr}`).toBe(1);
     expect(weakened.stderr).not.toContain("enumerated and never read");
-    expect(weakened.stderr).toContain(DASHED_SSN);
+    expect(hitCount(weakened.stderr, "(ssn)", DASHED_SSN_RULE)).toBe(1);
   });
 });
