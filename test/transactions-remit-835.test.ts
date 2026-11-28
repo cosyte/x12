@@ -391,7 +391,7 @@ describe("get835 - residual branches of the walk", () => {
 
   it("files a PER after the payee N1 on the payee", () => {
     const remit = readEdited((raw) =>
-      raw.replace("REF*TJ*123456789~", "REF*TJ*123456789~PER*IC*TEST CONTACT*TE*5550000000~"),
+      raw.replace("REF*TJ*123456789~", "REF*TJ*123456789~PER*IC*TEST CONTACT*TE*5555550107~"),
     );
     expect(remit.payee?.contacts.map((c) => c.contactFunctionCode)).toEqual(["IC"]);
     expect(remit.payer?.contacts.map((c) => c.contactFunctionCode)).toEqual(["BL"]);

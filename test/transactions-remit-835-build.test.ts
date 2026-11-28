@@ -127,7 +127,7 @@ const BALANCED_SPEC: Build835Spec = {
       {
         contactFunctionCode: "BL",
         name: "JANE COORDINATOR",
-        communications: [{ qualifier: "TE", value: "5551234567" }],
+        communications: [{ qualifier: "TE", value: "5555550101" }],
       },
     ],
   },
@@ -177,7 +177,7 @@ describe("build835 → get835 round-trip", () => {
     expect(remit.payer?.address?.lines).toEqual(["123 PAYER WAY"]);
     expect(remit.payer?.address?.city).toBe("BALTIMORE");
     expect(remit.payer?.additionalIdentifiers[0]?.value).toBe("MEDI-A");
-    expect(remit.payer?.contacts[0]?.communications[0]?.value).toBe("5551234567");
+    expect(remit.payer?.contacts[0]?.communications[0]?.value).toBe("5555550101");
     expect(remit.payee?.name).toBe("RENDERING CLINIC");
     expect(remit.payee?.idCode).toBe("1234567890");
   });
