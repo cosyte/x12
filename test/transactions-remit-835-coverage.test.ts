@@ -1,5 +1,5 @@
 /**
- * Coverage-focused tests for the Phase 4 835 walker - pins down the
+ * Coverage-focused tests for the 835 walker - pins down the
  * branches that the six narrative fixtures do not exercise:
  *
  * - MIA (inpatient adjudication info) carrying RARC codes at MIA-05 / MIA-20.

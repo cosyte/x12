@@ -1,5 +1,5 @@
 /**
- * `X12-INTERCHANGE-GS-EMIT-NOT-RELEASE-AWARE`: `buildInterchange` releases
+ * #99: `buildInterchange` releases
  * GS-04, GS-05 and GS-07, so the interchange it hands back reports the values
  * the caller passed.
  *
@@ -28,12 +28,12 @@
  * channel.** GS-06 kept its own slot, so GS-06 and GE-02 still reconciled and
  * no control-number warning fired; what moved was GS-08, the version /
  * release / industry identifier code, which is the slot
- * `X12-837-EMIT-IDENTIFIER-FIXED` made the caller state.
+ * #95 made the caller state.
  *
  * ## The grounding is inside the package, not in a spec clause
  *
- * The same tiebreak `X12-ENVELOPE-SPLITTER-NOT-RELEASE-AWARE` and
- * `X12-TA1-EMIT-NOT-RELEASE-AWARE` recorded, and it is NOT re-derived here as a
+ * The same tiebreak #96 and
+ * #97 recorded, and it is NOT re-derived here as a
  * spec fact: **one function disagreed with itself** - it returns `parseX12` of
  * bytes it wrote and then answers a slot out of its neighbour's. `SegmentSpec`'s
  * documented contract says the builder applies the release escape so an active
@@ -65,7 +65,7 @@
  * changed, so an inbound document from a trading partner decodes exactly as it
  * did at `0.0.15`; what changed is the bytes this library emits and therefore
  * how its own output reads back. **Say it that way and not "the parser is
- * untouched"** - this slice's own graded review forced a JSDoc correction in
+ * untouched"** - this change's own graded review forced a JSDoc correction in
  * `src/parser/envelope.ts`, where a stale census of the released GS/ST slots
  * had been published, so the file-level form is false and the claim that
  * matters is not.
@@ -144,7 +144,7 @@ function gsOf(ix: X12Interchange): X12Segment {
 
 const D = { element: "*", repetition: "^", component: ":", segment: "~" } as const;
 
-describe("X12-INTERCHANGE-GS-EMIT-NOT-RELEASE-AWARE: the three raw GS slots", () => {
+describe("#99: the three raw GS slots", () => {
   it("🩺 GS-07 was the SILENT one: an agency code carrying a separator took GS-08's slot", () => {
     // At base this emitted `…*1*X*Y*005010X222A2` - ten entries - and the
     // returned interchange answered GS-08 as "Y" with an EMPTY warning array,
@@ -187,7 +187,7 @@ describe("X12-INTERCHANGE-GS-EMIT-NOT-RELEASE-AWARE: the three raw GS slots", ()
   });
 
   it("a `?` immediately before the separator: this arc's own shape, on the emit side", () => {
-    // `X12-ENVELOPE-SPLITTER-NOT-RELEASE-AWARE` made `?*` frame as ONE element
+    // #96 made `?*` frame as ONE element
     // on the read side, which is what turned a trailing literal `?` in one of
     // these three slots into a merged element. Releasing it restores the
     // framing AND makes the dot-path read answer the caller's value.
@@ -200,7 +200,7 @@ describe("X12-INTERCHANGE-GS-EMIT-NOT-RELEASE-AWARE: the three raw GS slots", ()
   });
 });
 
-describe("X12-INTERCHANGE-GS-EMIT-NOT-RELEASE-AWARE: what it costs and what it gains", () => {
+describe("#99: what it costs and what it gains", () => {
   it("a conformant GS is byte-identical, which is the bound on the byte change", () => {
     // Nothing in this row carries a delimiter or a `?`, so nothing is released.
     // This is the control that keeps the cost bullet honest: the change is
@@ -259,7 +259,7 @@ describe("X12-INTERCHANGE-GS-EMIT-NOT-RELEASE-AWARE: what it costs and what it g
   });
 
   it("a caller who was pre-releasing the value themselves is now escaping twice", () => {
-    // The same regression `X12-TA1-EMIT-NOT-RELEASE-AWARE` recorded on its own
+    // The same regression #97 recorded on its own
     // half, stated rather than argued away: drop the hand-rolled escape. At
     // base the dot-path read of this value answered "2026*0601", which is what
     // such a caller intended.
@@ -269,9 +269,9 @@ describe("X12-INTERCHANGE-GS-EMIT-NOT-RELEASE-AWARE: what it costs and what it g
   });
 });
 
-describe("X12-INTERCHANGE-GS-EMIT-NOT-RELEASE-AWARE: the segment id is never escaped", () => {
+describe("#99: the segment id is never escaped", () => {
   it('🩺 a delimiter that occurs inside the literal `"GS"` must not mangle the segment id', () => {
-    // A draft of this slice mapped `esc` over the WHOLE parts array, index 0
+    // A draft of this change mapped `esc` over the WHOLE parts array, index 0
     // included, and a refuter measured what that cost. `esc` releases against
     // the delimiter set the CALLER declared, and `InterchangeSpec` exposes all
     // four screened only for whitespace, control characters, emptiness and
@@ -282,7 +282,7 @@ describe("X12-INTERCHANGE-GS-EMIT-NOT-RELEASE-AWARE: the segment id is never esc
     // a spec that built clean at `0.0.15`. A LITERAL segment id this library
     // writes is a structural byte and is never escaped. Read "literal"
     // strictly: a `SegmentSpec` body segment carries a CALLER-supplied id and
-    // `buildTransaction` has released it since before this slice.
+    // `buildTransaction` has released it since before this change.
     const ix = build({}, { componentSeparator: "S" });
     expect(ix.groups).toHaveLength(1);
     expect(ix.orphanSegments).toEqual([]);
@@ -306,7 +306,7 @@ describe("X12-INTERCHANGE-GS-EMIT-NOT-RELEASE-AWARE: the segment id is never esc
   });
 });
 
-describe("X12-INTERCHANGE-GS-EMIT-NOT-RELEASE-AWARE: negative controls", () => {
+describe("#99: negative controls", () => {
   it("a GENUINE control-number mismatch still raises, so silencing the code would fail here", () => {
     // Every closure pin above asserts an EMPTY warning array, so a change that
     // simply stopped raising X12_CONTROL_NUMBER_MISMATCH would pass all of
@@ -327,7 +327,7 @@ describe("X12-INTERCHANGE-GS-EMIT-NOT-RELEASE-AWARE: negative controls", () => {
   });
 });
 
-describe("X12-INTERCHANGE-GS-EMIT-NOT-RELEASE-AWARE: the refusal still names the slot", () => {
+describe("#99: the refusal still names the slot", () => {
   // `esc` names the BUILDER and nothing else, so escaping these three without
   // moving the type check would have degraded `"GS"-04 must be a string` into
   // `every element value must be a string`. `buildGroup` runs
@@ -358,7 +358,7 @@ describe("X12-INTERCHANGE-GS-EMIT-NOT-RELEASE-AWARE: the refusal still names the
     // at base, so a wrong-typed one refused with the BUILDER-named message and
     // now refuses with the slot-named one. Strictly better, still redacted,
     // still the same class and code - but it is a message change on slots this
-    // slice was not about, so it is pinned rather than left to be discovered.
+    // change was not about, so it is pinned rather than left to be discovered.
     const message = messageOf({ applicationSenderCode: 1234 });
     expect(message).toContain('buildInterchange: "GS"-02 must be a string, but received a number.');
     expect(message).not.toContain("1234"); // "every element value must be a string" at base

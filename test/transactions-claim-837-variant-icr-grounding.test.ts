@@ -1,5 +1,5 @@
 /**
- * `X12-VARIANT-ICR-UNGROUNDED`: `VARIANT_BY_ICR`, the ST-03 to 837-variant
+ * #89: `VARIANT_BY_ICR`, the ST-03 to 837-variant
  * table, held three keys that were grounded against nothing.
  *
  * 🩺 **What that cost, measured at `668afea`, which is `main` at published `0.0.13`.** The
@@ -209,7 +209,7 @@ function expectDeclarationWins(icr: string, variant: X12Claim837Variant): void {
   expect(channel(sub)).toEqual([WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED]);
 }
 
-describe("X12-VARIANT-ICR-UNGROUNDED: the references production 837s carry", () => {
+describe("#89: the references production 837s carry", () => {
   for (const { icr, variant, why } of REQUIRED_BY_COMPANION_GUIDES) {
     it(`🩺 ST-03 ${icr} resolves to ${variant} (${why})`, () => {
       expectDeclarationWins(icr, variant);
@@ -298,9 +298,9 @@ describe("X12-VARIANT-ICR-UNGROUNDED: the references production 837s carry", () 
 // 2. The behaviour change, pinned AS a change rather than left to be found.
 // ---------------------------------------------------------------------------
 
-describe("X12-VARIANT-ICR-UNGROUNDED: what decodes differently from 0.0.13", () => {
+describe("#89: what decodes differently from 0.0.13", () => {
   /**
-   * The exact document `X12-837-AMBIGUOUS-VARIANT` shipped as its headline,
+   * The exact document #87 shipped as its headline,
    * under the ST-03 a real 837P carries. At `0.0.13` `variant` read `"I"`,
    * the conformant `SV1` line decoded nothing, and the channel held
    * `X12_837_AMBIGUOUS_VARIANT` beside the line-level codes.
@@ -312,7 +312,7 @@ describe("X12-VARIANT-ICR-UNGROUNDED: what decodes differently from 0.0.13", () 
     expect(sub.claims[0]?.serviceLines[0]?.charge?.toString()).toBe("8500");
     expect(sub.claims[0]?.serviceLines[0]?.units?.toString()).toBe("4");
     expect(sub.claims[0]?.serviceLines[0]?.procedureCode).toBe("99213");
-    // The orphan SV2 is still reported at itself, unchanged: this slice
+    // The orphan SV2 is still reported at itself, unchanged: this change
     // touched the ICR table and nothing else on the walk.
     expect(channel(sub)).toEqual([WARNING_CODES.X12_837_SERVICE_SEGMENT_WITHOUT_LX]);
   });
@@ -331,7 +331,7 @@ describe("X12-VARIANT-ICR-UNGROUNDED: what decodes differently from 0.0.13", () 
 // 3. Controls. The widening is a LIST, never a pattern.
 // ---------------------------------------------------------------------------
 
-describe("X12-VARIANT-ICR-UNGROUNDED: what still does NOT resolve", () => {
+describe("#89: what still does NOT resolve", () => {
   /**
    * Each is a value a pattern-matching implementation would have swallowed.
    * The table is an enumeration of cited identifiers on purpose: a reader
@@ -397,9 +397,9 @@ describe("X12-VARIANT-ICR-UNGROUNDED: what still does NOT resolve", () => {
 // 4. The fall-back itself, and the precedence around it, are untouched.
 // ---------------------------------------------------------------------------
 
-describe("X12-VARIANT-ICR-UNGROUNDED: the SVx fall-back is not narrowed", () => {
+describe("#89: the SVx fall-back is not narrowed", () => {
   it("🩺 first-wins still takes an ORPHAN SVx ahead of a conformant one", () => {
-    // The residual `X12-837-AMBIGUOUS-VARIANT` disclosed and deliberately
+    // The residual #87 disclosed and deliberately
     // did not close. It is unchanged for every document that still reaches
     // the fall-back: a widening of the ICR table is not a narrowing of this.
     const sub = parse837("", [...HEADER, SV2, CLM, "HI*ABK:J20.9~", "LX*1~", SV1]);
@@ -435,7 +435,7 @@ describe("X12-VARIANT-ICR-UNGROUNDED: the SVx fall-back is not narrowed", () => 
 // 5. The tripwire: no frozen message may carry a census of the table again.
 // ---------------------------------------------------------------------------
 
-describe("X12-VARIANT-ICR-UNGROUNDED: no warning message enumerates the table", () => {
+describe("#89: no warning message enumerates the table", () => {
   /**
    * Both variant-resolution messages named the three keys literally through
    * `0.0.13`, so every one of them was wrong the moment the table was

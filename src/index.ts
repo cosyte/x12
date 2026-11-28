@@ -28,7 +28,7 @@ export const VERSION: string = "0.1.17";
 export { X12_TR3_CONFORMANCE } from "./conformance/index.js";
 export type { X12Tr3Adoption, X12Tr3Conformance, X12Tr3Direction } from "./conformance/index.js";
 
-// Phase 1 - envelope parser surface.
+// Envelope parser surface.
 export { parseX12 } from "./parser/index.js";
 export { readTransactionSets } from "./parser/stream.js";
 export type { X12StreamOptions, X12StreamSource, X12StreamTransaction } from "./parser/stream.js";
@@ -143,7 +143,7 @@ export type {
   X12TransactionSet,
 } from "./parser/types.js";
 
-// Phase 2 - segment / element / composite / repetition decode surface.
+// Segment / element / composite / repetition decode surface.
 export { escapeRelease, RELEASE_CHAR, unescapeRelease } from "./parser/release.js";
 export {
   NON_SPEC_SEGMENT_ID,
@@ -165,13 +165,13 @@ export type {
   X12Segment,
 } from "./parser/segment.js";
 
-// Phase 2 - loop-spec authoring surface (dogfooded by built-in transaction
-// specs in Phases 3+).
+// Loop-spec authoring surface (dogfooded by the built-in transaction
+// specs).
 export { defineLoopSpec, LoopSpecDefinitionError } from "./loops/define.js";
 export type { DefineLoopSpecInput } from "./loops/define.js";
 export type { LoopMax, LoopSegmentSpec, LoopSpec, LoopUsage } from "./loops/types.js";
 
-// Phase 4 - money + bundled code-list snapshots used by 835.
+// Money + bundled code-list snapshots used by 835.
 export { X12Decimal } from "./decimal.js";
 export {
   AAA_FOLLOW_UP_ACTION_CODES,
@@ -229,7 +229,7 @@ export {
   type X12HiQualifier,
 } from "./code-lists/index.js";
 
-// Phase 4 - 835 Healthcare Claim Payment/Advice (ERA) surface (TR3 005010X221A1).
+// 835 Healthcare Claim Payment/Advice (ERA) surface (TR3 005010X221A1).
 export {
   CORE_BUSINESS_SCENARIOS,
   CORE_CODE_COMBINATION_ERROR_CODES,
@@ -292,7 +292,7 @@ export {
   type X12Remittance,
 } from "./transactions/remit/index.js";
 
-// Phase 5 - 837 Healthcare Claim surface (the 005010X222 / X223 / X224 TR3
+// 837 Healthcare Claim surface (the 005010X222 / X223 / X224 TR3
 // families and their published errata).
 export {
   CLAIM_837D_LOOP_2000A,
@@ -417,7 +417,7 @@ export {
   type X12InquiryTrace,
 } from "./transactions/eligibility/index.js";
 
-// Phase 6 - 271 Health Care Eligibility Benefit Response surface (TR3 005010X279A1).
+// 271 Health Care Eligibility Benefit Response surface (TR3 005010X279A1).
 export {
   AAA_CONDITION_LEVELS,
   ELIGIBILITY_271_BUILD_ERROR_CODES,
@@ -515,7 +515,7 @@ export {
   type X12StatusInquiryTrace,
 } from "./transactions/status/index.js";
 
-// Phase 6 - 277 / 277CA Claim Status surface (TR3s 005010X212 / X214).
+// 277 / 277CA Claim Status surface (TR3s 005010X212 / X214).
 export {
   CLAIM_STATUS_277_BUILD_ERROR_CODES,
   ClaimStatus277BuildError,
@@ -628,7 +628,7 @@ export {
   type X12AttachmentTrace,
 } from "./transactions/attachments/index.js";
 
-// Phase 7 - 820 Premium Payment surface (TR3 005010X218).
+// 820 Premium Payment surface (TR3 005010X218).
 export {
   PREMIUM_820_LOOP_1000A,
   PREMIUM_820_LOOP_1000B,
@@ -668,7 +668,7 @@ export {
   type X12PremiumTrace,
 } from "./transactions/premium/index.js";
 
-// Phase 7 - 834 Benefit Enrollment and Maintenance surface (TR3 005010X220A1).
+// 834 Benefit Enrollment and Maintenance surface (TR3 005010X220A1).
 export {
   ENROLLMENT_834_LOOP_1000A,
   ENROLLMENT_834_LOOP_1000B,
@@ -706,7 +706,7 @@ export {
   type X12HealthCoverage,
 } from "./transactions/enrollment/index.js";
 
-// Phase 7 - 278 Health Care Services Review surface (TR3 005010X217, which
+// 278 Health Care Services Review surface (TR3 005010X217, which
 // covers both the request and the response direction). Both builders write
 // that identifier into GS-08 and ST-03.
 export {
@@ -748,7 +748,7 @@ export {
   type X12ServicesReview,
 } from "./transactions/auth/index.js";
 
-// Phase 6 - shared HL hierarchy primitive (271 / 277 / 277CA walkers).
+// Shared HL hierarchy primitive (271 / 277 / 277CA walkers).
 export type { X12Hl } from "./transactions/shared/hl.js";
 
 // The shared date conversion surface, over every `X12*Date` carrier the typed
@@ -762,7 +762,7 @@ export type {
   X12DateValue,
 } from "./transactions/shared/date-conversion.js";
 
-// Phase 3 - acknowledgments surface: parse / build 999 (005010X231A1), 997
+// Acknowledgments surface: parse / build 999 (005010X231A1), 997
 // (base standard) and envelope-level TA1 as pure functions, and the TA1 and 999
 // specs derived from a parse. See `src/transactions/ack/index.ts` for the full barrel.
 export {
@@ -828,11 +828,11 @@ export {
   type X12DerivedAck,
 } from "./transactions/ack/index.js";
 
-// Phase 8 - spec-clean serializer (the emit half of the parser).
+// Spec-clean serializer (the emit half of the parser).
 export { serializeX12 } from "./serialize/index.js";
 export type { SerializeOptions } from "./serialize/index.js";
 
-// Phase 8 - general-purpose, segment-level interchange builder. The
+// General-purpose, segment-level interchange builder. The
 // domain-specific builders (build835, build837P, …) layer on top of this.
 export { buildInterchange, X12_BUILD_ERROR_CODES, X12BuildError } from "./builder/index.js";
 // The single sanctioned route a caller-supplied value takes into a `build*`
@@ -852,7 +852,7 @@ export type {
   X12BuildErrorCode,
 } from "./builder/index.js";
 
-// Phase 9 - trading-partner / companion-guide profile system. Built-ins are
+// Trading-partner / companion-guide profile system. Built-ins are
 // reached via the `profiles` namespace (not top-level), each grounded in a
 // real Tier-2 fixture per the locked hard rule.
 export {

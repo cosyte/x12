@@ -64,8 +64,8 @@ export type X12FatalCode = (typeof FATAL_CODES)[keyof typeof FATAL_CODES];
  * PHI/PII when parsing real interchanges - keeping it bounded limits the
  * blast radius and pairs with the documented consumer-redaction boundary
  * (see the `@remarks` on {@link X12ParseError}: Tier-3 fatals only).
- * Roadmap §7 (PHI posture) sets the upper bound at ~64 chars; we cap at 63
- * + the 1-char Unicode ellipsis = 64 total.
+ * The upper bound is about 64 chars: we cap at 63 plus the 1-char Unicode
+ * ellipsis, 64 in total.
  *
  * @internal
  */

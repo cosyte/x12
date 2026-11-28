@@ -5,8 +5,7 @@ name: Weekly mutation
 # below its floor turns the run red. The run never commits: to raise the floor, run
 # `pnpm mutate:full` and `pnpm quality:raise --skip coverage`, and open a pull request. The merged
 # report is kept in the `mutation-report` artifact. The shared job is cosyte/.github's
-# weekly-mutation.yml; the standard is cosyte/config's
-# documentation/decisions/0004-the-testing-standard.md.
+# weekly-mutation.yml.
 #
 # Twice a week: GitHub evicts a cache entry nobody has read for 7 days, and each shard keeps
 # StrykerJS's incremental results there, so a run every three or four days retests only what
@@ -29,7 +28,7 @@ permissions:
 
 jobs:
   weekly:
-    uses: cosyte/.github/.github/workflows/weekly-mutation.yml@398cd4ded647dddd9f2e220ceb042840f59e1426 # the release of 398cd4ded647
+    uses: cosyte/.github/.github/workflows/weekly-mutation.yml@993cd5ea41380cb12dbeb463662527ab7ad1effc # workflows-2026-11-28-993cd5ea4138
     with:
       mutate-cmd: "pnpm mutate:full"
       # Every reader and builder of every transaction set is mutated, the largest source of any of

@@ -1,6 +1,6 @@
 /**
  * The numeric-emit gate for `@cosyte/x12`'s builders
- * (`X12-DECIMAL-BYPASSES-THE-GUARD`).
+ * (#63).
  *
  * ## The defect
  *
@@ -28,7 +28,7 @@
  * refuses it, and it publishes 17 significant digits into a monetary element.
  *
  * ## This is NOT the harm `#60` fixed, and the difference is why it shipped
- * disclosed rather than stopping that slice
+ * disclosed rather than stopping that change
  *
  * `#60` existed because a required identifier **vanished** - CLP-01, the
  * reassociation key back to the 837's CLM-01, gone with no warning. Nothing

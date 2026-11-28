@@ -1,5 +1,5 @@
 /**
- * `X12-837-RESIDUALS`: an `AMT` / `ADX` row that decodes no amount no longer
+ * #84: an `AMT` / `ADX` row that decodes no amount no longer
  * leaves the model in silence.
  *
  * The defect, in one line: `decodeAmt` (835, 837, 834) and `decodeAdx` (820)
@@ -475,12 +475,12 @@ describe("🩺 the published predicate: gate on BOTH codes, and the old one stil
   it("the old one-code gate still fires on exactly the documents it fired on", () => {
     // The additions-only half. `X12_UNPARSEABLE_DECIMAL` is raised at the same
     // element on the same document as before, so a predicate written against
-    // it is not silently narrowed by this slice. This is the assertion whose
-    // absence cost the preceding slice a pass.
+    // it is not silently narrowed by this change. This is the assertion whose
+    // absence cost the preceding change a pass.
     const unparseableAmt = parse835([BPR, TRN, "LX*1~", CLP, "AMT*B6*1,234.56~", SVC, CAS]);
     expect(codes(unparseableAmt.warnings)).toContain(WARNING_CODES.X12_UNPARSEABLE_DECIMAL);
 
-    // And on a decimal that is NOT an AMT / ADX row, where this slice changes
+    // And on a decimal that is NOT an AMT / ADX row, where this change changes
     // nothing at all: an unparseable CLP-04 warns and raises no dropped-row
     // report, because no row was dropped.
     const unparseableClp = parse835([

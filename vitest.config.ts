@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import { cosyteVitest } from "@cosyte/vitest-config";
@@ -7,10 +8,10 @@ import { cosyteVitest } from "@cosyte/vitest-config";
  * coverage provider, reporters, include and exclude sets and a 90% gate. What follows is only what
  * this repository adds.
  *
- * This repository is at 100% lines, branches, functions and statements, so `coverageThresholds`
- * raises the shared 90% gate to 100 for the whole of `src/` and for each directory below. A floor
- * only rises: a line no input can reach takes an inline `v8 ignore` comment naming its reason, never
- * a lower number here.
+ * `coverageThresholds` raises the shared 90% gate to the coverage floor in `quality-floor.json`, the
+ * one place the numbers are written, for the whole of `src/` and for each directory below. A floor
+ * only rises (`pnpm quality:raise`): a line no input can reach takes an inline `v8 ignore` comment
+ * naming its reason, never a lower number there.
  *
  * `coverageDirs` holds each of these `src/` directories to that gate (lines, branches, functions,
  * statements) on its own, so a well-covered directory cannot carry a poorly covered one:
@@ -34,8 +35,19 @@ const COVERAGE_DIRS = [
   "arbitraries",
 ];
 
-/** The floor for every metric, globally and per directory. */
-const FLOOR = { lines: 100, branches: 100, functions: 100, statements: 100 };
+/** The coverage floor in `quality-floor.json`, for every metric, globally and per directory. */
+interface CoverageFloor {
+  readonly lines: number;
+  readonly branches: number;
+  readonly functions: number;
+  readonly statements: number;
+}
+
+const qualityFloor = JSON.parse(
+  readFileSync(new URL("quality-floor.json", import.meta.url), "utf8"),
+) as { packages: { ".": { coverage: CoverageFloor } } };
+const { lines, branches, functions, statements } = qualityFloor.packages["."].coverage;
+const FLOOR = { lines, branches, functions, statements };
 
 const config = cosyteVitest({
   coverageDirs: COVERAGE_DIRS,

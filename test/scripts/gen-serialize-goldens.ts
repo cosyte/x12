@@ -1,5 +1,5 @@
 /**
- * Regenerate the Phase 8 serializer golden files. For each canonical fixture
+ * Regenerate the serializer golden files. For each canonical fixture
  * this writes `serializeX12(parseX12(fixture))` - the byte-faithful,
  * newline-free spec-clean emit - to `test/fixtures/golden/<name>.edi`. The
  * committed goldens are the LOCK: `test/serialize.test.ts` asserts the

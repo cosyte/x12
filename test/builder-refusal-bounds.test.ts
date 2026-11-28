@@ -1,9 +1,9 @@
 /**
  * The bound gate for `@cosyte/x12`'s refusal messages: every `build*` refusal
- * (`X12-BUILDER-BOUNDS`) and every `defineProfile()` refusal
- * (`X12-CALLER-VALUE-RESIDUALS`).
+ * (#51) and every `defineProfile()` refusal
+ * (#53).
  *
- * **The profile half was filed by `X12-BUILDER-BOUNDS` and deliberately not
+ * **The profile half was filed by #51 and deliberately not
  * fixed by it**, because it sat outside that item's `build*` scope. The gate
  * was widened rather than copied: `src/profiles/validate.ts` joins the scanned
  * modules and `X12ProfileError` joins the matched constructors, so one
@@ -239,22 +239,22 @@ describe("refusal messages: the source gate", () => {
     // refusal across NINETY-THREE `throw` sites - ten builder modules with 81
     // sites (59 several slices ago, plus the nine one-line `refuseSpec` /
     // `refuseHierarchy` throwers that `requireCallerArray` calls back into,
-    // plus the FOUR added by `X12-NUMERIC-VALUE-EMITS-EMPTY` so that
+    // plus the FOUR added by #60 so that
     // `buildInterchange`, `build999`, `build271` and `build278` each own a
     // `refuseSpec` for `makeCallerEscaper` to call back into, plus the ONE
-    // added by `X12-277-SVC07-NOT-DECODED` in `build-277.ts` for a service
+    // added by #70 in `build-277.ts` for a service
     // line with no SVC-07 under 005010X212, plus the ONE added by
     // `REFUSAL-MESSAGE-PHI-ECHO` in `build-278.ts` for a review HL-03 level
     // code outside `EV` / `SS`, plus the FOUR added by
-    // `X12-837-SV-UNDEFINED-DECIMAL`: one in `build-837.ts` for a service line
+    // #83: one in `build-837.ts` for a service line
     // with no `units`, and three in `build-835.ts` where each balance check
     // now refuses a term that did not decode with `X12_835_BUILD_INVALID_SPEC`
     // rather than reporting an inequality it never computed, plus the THREE
-    // added by `X12-837-EMIT-IDENTIFIER-FIXED` in `build-837.ts`, where the new
+    // added by #95 in `build-837.ts`, where the new
     // `envelope.implementationConventionReference` override refuses an empty
     // reference, one carrying an active delimiter or the release character, and
     // one this library's own reader resolves to a different 837 variant), plus
-    // the ONE added by `X12-TA1-EMIT-NOT-RELEASE-AWARE` in `build-ta1.ts`,
+    // the ONE added by #97 in `build-ta1.ts`,
     // where routing the five caller elements through `makeCallerEscaper` needs
     // a `refuse` callback of this module's own, and
     // `src/profiles/validate.ts` with 12. The
@@ -336,7 +336,7 @@ describe("refusal messages: the source gate", () => {
     // review HL-03 level code. It is a caller value on purpose and belongs
     // here - an X12 code source 0735 level code is a control code, the same
     // footing as `build834`'s INS-03 maintenance type, and naming it is how a
-    // caller finds which of several reviews they mis-typed. **That slice moved
+    // caller finds which of several reviews they mis-typed. **That change moved
     // the count the OTHER way everywhere else**: the four shared caller guards
     // stopped echoing entirely, so they render no value at all now. They never
     // appeared in this census, because they refuse through a callback rather
@@ -369,7 +369,7 @@ describe("refusal messages: the source gate", () => {
   });
 
   it("counts the profile subsystem's twelve refusal sites and twenty-three holes", () => {
-    // `X12-BUILDER-BOUNDS` filed this half as PRE-EXISTING and measured it at
+    // #51 filed this half as PRE-EXISTING and measured it at
     // 120,093 characters. **That figure did not reproduce**, the same way its
     // own filed figures did not. Re-derived by driving PROFILE_REFUSALS below
     // against base `55ebc66`, the largest `X12ProfileError.message` is 360,181
@@ -380,7 +380,7 @@ describe("refusal messages: the source gate", () => {
     // `JSON.stringify`d value. A 120,000-digit quirk id reaches them because
     // `QUIRK_ID_RE` carries no length bound, whatever its comment used to say.
     //
-    // **The first draft of this slice published 240,092 here, and that is the
+    // **The first draft of this change published 240,092 here, and that is the
     // sourceCategory site, not the maximum.** It was measured with a weaker
     // probe set than the one this file ships, which is the same error class the
     // item was filed to correct. Drive the shipped table, not a side probe.
@@ -608,7 +608,7 @@ describe("renderCallerJson", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Behavioural: `defineProfile`, the half `X12-BUILDER-BOUNDS` filed and left.
+// Behavioural: `defineProfile`, the half #51 filed and left.
 // ---------------------------------------------------------------------------
 
 /**
@@ -701,7 +701,7 @@ describe("defineProfile: caller values in X12ProfileError", () => {
     // Each site is its own fixed template plus at most three bounded
     // fragments. Asserted against a per-message ceiling, never against
     // BUILD_REFUSAL_VALUE_MAX_RENDERED, which bounds the FRAGMENT - the
-    // category error `X12-BUILDER-BOUNDS` shipped and had to correct. Measured
+    // category error #51 shipped and had to correct. Measured
     // on this tree the longest of the thirteen is the fixture refusal at 431
     // characters, whose fixed template is the longest in the module and which
     // names three caller values; the same case measured 360,181 at base.

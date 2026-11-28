@@ -1,8 +1,8 @@
 /**
- * `X12-ENVELOPE-VALUE-ROUTES`: what a caller actually does to read the logical
+ * #111: what a caller actually does to read the logical
  * value of an ENVELOPE element, and what no doc may tell them to do.
  *
- * ## The defect, and the filed line was a floor for the EIGHTH slice running
+ * ## The defect, and the filed line was a floor for the EIGHTH change running
  *
  * `getSegmentValue` takes an {@link X12Segment}, which requires `id`.
  * `IsaSegment`, `IeaSegment`, `GsSegment`, `GeSegment`, `Ta1Segment` and the
@@ -76,7 +76,7 @@ const MIXED =
   "GS*HC*S*R*2026?*0601*1200*1*A^B*005010X222A1~ST*837*0001~SE*2*0001~GE*1*1~" +
   "TA1*0000?^0001*260809*1200*A*000~IEA*1*000000001~";
 
-describe("X12-ENVELOPE-VALUE-ROUTES: no envelope type is an X12Segment", () => {
+describe("#111: no envelope type is an X12Segment", () => {
   it("🛑 all SEVEN envelope-level types are TS2345 (this REDS if the signature is widened)", () => {
     const ix = parseX12(MIXED);
     // 🛑 EVERY RECEIVER BELOW IS NARROWED TO A NON-OPTIONAL VALUE FIRST, AND
@@ -124,7 +124,7 @@ describe("X12-ENVELOPE-VALUE-ROUTES: no envelope type is an X12Segment", () => {
   });
 });
 
-describe("X12-ENVELOPE-VALUE-ROUTES: the two routes, and they are NOT interchangeable", () => {
+describe("#111: the two routes, and they are NOT interchangeable", () => {
   it("both routes decode a released delimiter, and agree", () => {
     const ix = parseX12(MIXED);
     const gs = ix.groups[0]?.gs;
@@ -158,7 +158,7 @@ describe("X12-ENVELOPE-VALUE-ROUTES: the two routes, and they are NOT interchang
   });
 });
 
-describe("X12-ENVELOPE-VALUE-ROUTES: the ISA cells, published as cells", () => {
+describe("#111: the ISA cells, published as cells", () => {
   // 🛑 NO STORY ABOUT WHICH MEMBER IS SPECIAL. "The ISA is positional so raw IS
   // the value" was falsified in `#110` by the re-indexing row below, and "a
   // raw-vs-unescapeRelease cell on the ISA is a TAUTOLOGY that detects nothing"
@@ -186,7 +186,7 @@ describe("X12-ENVELOPE-VALUE-ROUTES: the ISA cells, published as cells", () => {
     // Row 2: `decodeIsa` split on the element separator, so `elements[13]` is a
     //        PREFIX and ISA-16 re-indexed off `":"`. All three routes are wrong.
     // Row 3: all three agree.
-    // That is the measurement. It is why this slice prescribes NO route for the
+    // That is the measurement. It is why this change prescribes NO route for the
     // ISA rather than naming one, and why the signature was not widened.
     const reindexed = parseX12(isaWith("0000?*001"));
     expect(reindexed.isa.elements.length).toBe(18); // 17 documented
@@ -195,6 +195,6 @@ describe("X12-ENVELOPE-VALUE-ROUTES: the ISA cells, published as cells", () => {
     expect(clean.isa.elements[13]).toBe("000000??1");
     expect(unescapeRelease(clean.isa.elements[13] ?? "", D, sink, POS)).not.toBe("000000??1");
     // `X12_CONTROL_NUMBER_MISMATCH` on both is the FIXTURE (IEA-02 is the plain
-    // number), not a finding of this slice.
+    // number), not a finding of this change.
   });
 });

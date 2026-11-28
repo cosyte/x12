@@ -1,5 +1,5 @@
 /**
- * `X12-837-AMBIGUOUS-VARIANT`: an 837 whose variant was decided by the SVx
+ * #87: an 837 whose variant was decided by the SVx
  * fall-back, in a body that carries service segments for more than one
  * variant, said nothing about it on any channel.
  *
@@ -15,7 +15,7 @@
  * -level typing that caused them was not, and `submission.variant` carried no
  * hint that it had been contested.
  *
- * **▶ THIS SLICE CLOSES ONLY THE SILENCE.** The fall-back is NOT narrowed and
+ * **▶ THIS CHANGE CLOSES ONLY THE SILENCE.** The fall-back is NOT narrowed and
  * first-wins is unchanged: which variant is resolved, which lines decode and
  * which warnings the walk raises are byte-for-byte what they were at
  * `0.0.13`. Narrowing the fall-back would change how already-published
@@ -69,7 +69,7 @@ const SV3 = "SV3*AD:D1110*6100**11*1*1~";
  * `undefined` and never reaches the fall-back.
  *
  * **🩺 Through `0.0.13` this file used `005010X222A1` for this job, and
- * that was the defect `X12-VARIANT-ICR-UNGROUNDED` closed.** `005010X222A1`
+ * that was the defect #89 closed.** `005010X222A1`
  * is the June 2010 errata that CMS and state Medicaid companion guides
  * require in ST-03 on a production 837P, so the fall-back below was the
  * NORMAL path on real professional traffic rather than the exception. It
@@ -149,7 +149,7 @@ const UNKNOWN_VARIANT = WARNING_CODES.X12_837_UNKNOWN_VARIANT;
  * claim below is measured against. The claim is that a consumer's predicate on
  * a code that EXISTED at `0.0.13` reads exactly the documents it read then, so
  * the filter has to drop each later addition rather than only this suite's own
- * - otherwise the next additive slice reds this suite for being additive,
+ * - otherwise the next additive change reds this suite for being additive,
  * which is the opposite of what it asserts. Additions only; never remove one.
  */
 const ADDED_SINCE_0_0_13: ReadonlySet<string> = new Set<string>([
@@ -163,7 +163,7 @@ const ADDED_SINCE_0_0_13: ReadonlySet<string> = new Set<string>([
 // 1. The headline: a stray SVx that re-types the submission now says so.
 // ---------------------------------------------------------------------------
 
-describe("X12-837-AMBIGUOUS-VARIANT: a contested SVx fall-back is reported", () => {
+describe("#87: a contested SVx fall-back is reported", () => {
   /**
    * The item's own case. An orphan `SV2` sits ahead of the claim, so the
    * fall-back takes `"I"`, and the conformant Professional line that follows
@@ -185,7 +185,7 @@ describe("X12-837-AMBIGUOUS-VARIANT: a contested SVx fall-back is reported", () 
       "LX*1~",
       SV1,
     ]);
-    // Unchanged by this slice, and that is the point: the fall-back is not
+    // Unchanged by this change, and that is the point: the fall-back is not
     // narrowed, so the whole submission still reads Institutional.
     expect(sub.variant).toBe("I");
     const line = sub.claims[0]?.serviceLines[0];
@@ -276,7 +276,7 @@ describe("X12-837-AMBIGUOUS-VARIANT: a contested SVx fall-back is reported", () 
     //
     // 🩺 THIS IS WHY NO SURFACE HERE MAY SAY "a service segment with no line
     // open still raises `X12_837_SERVICE_SEGMENT_WITHOUT_LX`". The registry
-    // message said exactly that in this slice's first draft and a refuter
+    // message said exactly that in this change's first draft and a refuter
     // measured it false on this document. The additivity claim is INVARIANCE -
     // whatever was raised before is still raised, in the same place - never a
     // list of what else a reader will see.
@@ -309,7 +309,7 @@ describe("X12-837-AMBIGUOUS-VARIANT: a contested SVx fall-back is reported", () 
 // 2. The honest controls. Each must stay exactly as silent as it was.
 // ---------------------------------------------------------------------------
 
-describe("X12-837-AMBIGUOUS-VARIANT: controls, where the fall-back was not contested", () => {
+describe("#87: controls, where the fall-back was not contested", () => {
   it("CONTROL: an unresolvable ST-03 whose body names ONE variant is silent", () => {
     const { sub } = parse837(UNRESOLVED_ICR, claimBody(["LX*1~", SV1, "LX*2~", SV1]));
     expect(sub.variant).toBe("P");
@@ -368,7 +368,7 @@ describe("X12-837-AMBIGUOUS-VARIANT: controls, where the fall-back was not conte
 // 3. The warning itself: anchor, PHI boundary, registry membership.
 // ---------------------------------------------------------------------------
 
-describe("X12-837-AMBIGUOUS-VARIANT: the warning's shape", () => {
+describe("#87: the warning's shape", () => {
   it("🩺 anchors at the ST (segmentIndex 0) with NO elementIndex", () => {
     const { sub, tx } = parse837(UNRESOLVED_ICR, claimBody(["LX*1~", SV1, "LX*2~", SV2]));
     const w = sub.warnings.find((x) => x.code === AMBIGUOUS);
@@ -419,7 +419,7 @@ describe("X12-837-AMBIGUOUS-VARIANT: the warning's shape", () => {
 // 4. Additivity. The rule three slices in this lineage were decided on.
 // ---------------------------------------------------------------------------
 
-describe("X12-837-AMBIGUOUS-VARIANT: additive, with nothing moved onto it", () => {
+describe("#87: additive, with nothing moved onto it", () => {
   /**
    * 🛑 A widening that moves a case onto a NEW code silently breaks every
    * consumer predicate written against the OLD one. These pin that no case
@@ -434,7 +434,7 @@ describe("X12-837-AMBIGUOUS-VARIANT: additive, with nothing moved onto it", () =
       // already decoded, so `decodeSv2` returns on the variant check and no
       // LINE code reports it. That was a separate `PRE-EXISTING` silence when
       // this suite was written and it is now closed by its own slice
-      // (`X12-837-SV1-OVERWRITE`, `X12_837_SERVICE_SEGMENT_REPEATED` at the
+      // (#88, `X12_837_SERVICE_SEGMENT_REPEATED` at the
       // repeated segment). The LEGACY channel below is still genuinely empty,
       // which is what this case exists to pin, and which is why the filter
       // must drop every code added since `0.0.13` rather than just this

@@ -1,5 +1,5 @@
 /**
- * Property-based tests for the X12 acknowledgment surface (Phase 3).
+ * Property-based tests for the X12 acknowledgment surface.
  *
  * Two invariants locked here:
  *
@@ -10,7 +10,7 @@
  *    disposition is `"A"` (Accept) and any transaction response is
  *    non-`"A"` (or any error payload is supplied anywhere), `build999`
  *    throws {@link AckBuildError} with code
- *    `X12_ACK_ACCEPT_WITH_ERRORS`. The Phase 3 safety guarantee.
+ *    `X12_ACK_ACCEPT_WITH_ERRORS`. The acknowledgment safety guarantee.
  */
 
 import * as fc from "fast-check";

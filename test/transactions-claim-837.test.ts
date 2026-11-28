@@ -1,5 +1,5 @@
 /**
- * Unit tests for the Phase 5 837 claim surface (`get837Claims`). Covers:
+ * Unit tests for the 837 claim surface (`get837Claims`). Covers:
  *
  * - All three Tier-1 spec-clean variants (837P / 837I / 837D): end-to-end
  *   extraction including envelope-derived variant resolution from the
@@ -61,7 +61,7 @@ describe("get837Claims - Professional Tier-1 (X222A2)", () => {
     expect(sub.implementationConventionReference).toBe("005010X222A2");
     expect(sub.submitter?.entityIdentifierCode).toBe("41");
     expect(sub.submitter?.name).toBe("SUBMITTER ONE");
-    expect(sub.submitter?.contacts[0]?.communications[0]?.value).toBe("5551234567");
+    expect(sub.submitter?.contacts[0]?.communications[0]?.value).toBe("5555550101");
     expect(sub.receiver?.entityIdentifierCode).toBe("40");
 
     expect(sub.hierarchies).toHaveLength(2);

@@ -105,8 +105,8 @@ export function parse999(
   for (const group of interchange.groups) {
     for (const tx of group.transactions) {
       // Element 1 (1-indexed) carries the ST transaction set identifier
-      // code; for a 999, it is the literal `"999"`. Phase 1 already
-      // decoded ST/SE elements so reading the raw string here is safe
+      // code; for a 999, it is the literal `"999"`. The envelope parser
+      // already decoded ST/SE elements so reading the raw string here is safe
       // and zero-allocation.
       const stId = tx.st.elements[1];
       if (stId === "999") {

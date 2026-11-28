@@ -47,7 +47,7 @@
  * **A third case, and the one a reviewer should distrust most.** The six
  * monetary slots (`CLP-03`, `CLP-04`, `SVC-02`, `SVC-03`, `CAS-03`, `BPR-02`)
  * are marked own, and they do reach the balance branch. What they reach
- * CHANGED with `X12-837-SV-UNDEFINED-DECIMAL`: through `0.0.12` an
+ * CHANGED with #83: through `0.0.12` an
  * unparseable amount collapsed to zero and the invariant then FAILED
  * (`X12_835_REMIT_BALANCE_MISMATCH`); it now leaves the term `undefined` and
  * the invariant reports that it could not be evaluated
@@ -422,7 +422,7 @@ export function phiParseStrict(raw: string): PhiParsed {
  *   whose other three are argued above. Same reasoning: the HL spine is
  *   preserved byte-verbatim end to end rather than partly bounded.
  * - `X12Ack999Ik4.copyOfBadDataElement`. Literally a copy of the offending
- *   bytes, documented since Phase 3 as a caller-supplied surface that
+ *   bytes, documented since the 999 reader shipped as a caller-supplied surface that
  *   senders SHOULD omit when the bytes are PHI. It is data, not a locator,
  *   and the library never auto-populates it.
  */
@@ -749,7 +749,7 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
   },
   {
     name: "PER-04 contact communication number",
-    plant: (m) => swap(IMBALANCED_835, "*TE*5551234567~", `*TE*${m}~`),
+    plant: (m) => swap(IMBALANCED_835, "*TE*5555550101~", `*TE*${m}~`),
     expectCode: WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
   },
 

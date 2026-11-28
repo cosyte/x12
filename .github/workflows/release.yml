@@ -1,7 +1,7 @@
 name: Release
 
 # Thin caller of the shared release pipeline: Changesets -> npm publish through trusted publishing
-# (OIDC, with provenance) -> docs artifacts -> GitHub release -> repository_dispatch to cosyte/docs.
+# (OIDC, with provenance) -> docs artifacts -> GitHub release -> a dispatch that rebuilds the docs site.
 # No npm token exists: the package's trusted publisher on npmjs.com names this repository and this
 # file, and npm exchanges the job's `id-token: write` grant for a short-lived publish token.
 # `secrets: inherit` passes DOCS_REPO_DISPATCH_TOKEN, and RELEASE_PR_TOKEN when one is set.
@@ -48,7 +48,10 @@ jobs:
       contents: write # create tags / the GitHub release
       id-token: write # npm provenance
       pull-requests: write # open the "Version Packages" PR
-    uses: cosyte/.github/.github/workflows/release.yml@0be6757a773885cbd5165dbfa0f93772d907b3e8 # workflows-2026-11-10-0be6757a7738
+    uses: cosyte/.github/.github/workflows/release.yml@993cd5ea41380cb12dbeb463662527ab7ad1effc # workflows-2026-11-28-993cd5ea4138
     with:
       package-name: "@cosyte/x12"
+      # Before the publish, pack the package, install the tarball into a clean directory, and load
+      # each entry point by name.
+      run-package-checks: true
     secrets: inherit

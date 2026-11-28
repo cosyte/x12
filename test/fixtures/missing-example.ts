@@ -5,12 +5,11 @@
 // `eslint.config.js` (matches `test/fixtures` glob).
 //
 // To prove jsdoc/require-example still fires on real source code, copy this
-// shape into `src/` and run `pnpm exec eslint <path>`. During Plan 01-03
-// verification the fire-test was performed by writing this file's content to
+// shape into `src/` and run `pnpm exec eslint <path>`. When the rule was
+// added, the fire-test was performed by writing this file's content to
 // a transient path inside `src/`, asserting the lint exit code was non-zero
 // and the error message included "Missing JSDoc @example declaration", and
-// then deleting the transient file. See 01-03-SUMMARY.md for the exact
-// commands and captured output.
+// then deleting the transient file.
 //
 // Note: linting THIS file directly will NOT trigger the rule, because the
 // test glob in eslint.config.js turns off the JSDoc gate for test files

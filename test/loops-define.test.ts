@@ -1,8 +1,8 @@
 /**
- * Unit tests for `defineLoopSpec()` - Phase 2's public loop-authoring API.
- * The DOGFOODING gate: built-in transaction loop specs in Phases 3+ are
+ * Unit tests for `defineLoopSpec()` - the public loop-authoring API.
+ * The DOGFOODING gate: the built-in transaction loop specs are
  * authored through this same API. Misbehaving validation here surfaces as
- * Phase 3+ work being unable to declare its own loops, so the surface is
+ * a transaction reader being unable to declare its own loops, so the surface is
  * exercised end-to-end (well-formed + adversarial) at the bottom of the
  * stack before any consumer touches it.
  */

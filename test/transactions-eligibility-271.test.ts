@@ -1,5 +1,5 @@
 /**
- * Unit tests for the Phase 6 271 eligibility surface
+ * Unit tests for the 271 eligibility surface
  * (`get271Eligibility`). Covers:
  *
  * - Tier-1 canonical 271 (X279A1): full HL spine (Information Source →

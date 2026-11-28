@@ -1,5 +1,5 @@
 /**
- * Unit tests for the Phase 4 835 surface (`get835`). Covers:
+ * Unit tests for the 835 surface (`get835`). Covers:
  *
  * - All six 835 Tier-1 + Tier-2 fixtures: end-to-end extraction.
  * - Money discipline: every monetary field decodes as `X12Decimal`, never
@@ -311,7 +311,7 @@ describe("835 loop spec - dogfooded via defineLoopSpec", () => {
   });
 });
 
-describe("get835 - the remit-total warning is anchored at the BPR (X12-BUILDER-BOUNDS part 2)", () => {
+describe("get835 - the remit-total warning is anchored at the BPR (#51 part 2)", () => {
   const REMIT_TOTAL_MESSAGE =
     "835 balance invariant violated [Σ(CLP-04) - Σ(PLB amounts) == BPR-02]:" +
     " the remittance total does not balance." +
@@ -391,7 +391,7 @@ describe("get835 - residual branches of the walk", () => {
 
   it("files a PER after the payee N1 on the payee", () => {
     const remit = readEdited((raw) =>
-      raw.replace("REF*TJ*123456789~", "REF*TJ*123456789~PER*IC*TEST CONTACT*TE*5550000000~"),
+      raw.replace("REF*TJ*123456789~", "REF*TJ*123456789~PER*IC*TEST CONTACT*TE*5555550107~"),
     );
     expect(remit.payee?.contacts.map((c) => c.contactFunctionCode)).toEqual(["IC"]);
     expect(remit.payer?.contacts.map((c) => c.contactFunctionCode)).toEqual(["BL"]);

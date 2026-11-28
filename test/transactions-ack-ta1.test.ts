@@ -1,6 +1,6 @@
 /**
- * Unit tests for the envelope-level TA1 Interchange Acknowledgment Phase
- * 3 surface - `parseTA1` + `buildTA1`. Covers:
+ * Unit tests for the envelope-level TA1 Interchange Acknowledgment
+ * surface - `parseTA1` + `buildTA1`. Covers:
  *
  * - Three Tier-1 fixtures (accept; accept-with-errors; reject-on-control-
  *   number-mismatch). Each fixture is a TA1-only interchange (ISA → TA1

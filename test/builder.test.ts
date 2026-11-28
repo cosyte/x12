@@ -1,5 +1,5 @@
 /**
- * Unit tests for the Phase 8 general-purpose interchange builder
+ * Unit tests for the general-purpose interchange builder
  * (`buildInterchange`). The builder owns every envelope mechanic - ISA layout,
  * GS/GE/SE/IEA control segments, and the SE-01 / GE-01 / IEA-01 counts - so a
  * caller supplies only identity + body segments. These tests lock that the
@@ -128,7 +128,7 @@ describe("buildInterchange: refusals", () => {
     }
   });
 
-  // X12-BUILDER-BOUNDS. The branch fires BECAUSE the value is over-long, so
+  // #51. The branch fires BECAUSE the value is over-long, so
   // this site echoed the whole thing: measured at 120,066 bytes on the base
   // commit. Every caller value now goes through `renderCallerValue`, whose
   // rendered fragment is capped at BUILD_REFUSAL_VALUE_MAX_RENDERED; 500

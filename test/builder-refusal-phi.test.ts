@@ -362,7 +362,7 @@ describe("the other shared caller guards redact too, which is what makes it a pr
     // `buildGroup` emitted GS-04 / GS-05 / GS-07 RAW at `0.0.15`, so this used
     // to be the one route where `requireCallerSegment` ran as the FIRST guard
     // rather than the backstop under `esc`.
-    // `X12-INTERCHANGE-GS-EMIT-NOT-RELEASE-AWARE` released those three, and
+    // #99 released those three, and
     // kept this diagnostic by running the segment guard over the UNESCAPED GS
     // parts one step earlier instead of letting the unary escaper refuse first
     // with only the builder named. So the guard that fires here moved and the

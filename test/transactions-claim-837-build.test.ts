@@ -337,7 +337,7 @@ describe("build837P - maximal optional coverage", () => {
         {
           contactFunctionCode: "IC",
           name: "HELP DESK",
-          communications: [{ qualifier: "TE", value: "5551234567" }],
+          communications: [{ qualifier: "TE", value: "5555550101" }],
         },
       ],
     },
@@ -792,7 +792,7 @@ describe("build837 - structural refusals", () => {
     ).toThrow(Claim837BuildError);
   });
 
-  // X12-BUILDER-BOUNDS. The branch fires BECAUSE the value is over-long, so
+  // #51. The branch fires BECAUSE the value is over-long, so
   // this site echoed the whole thing: measured at 120,066 bytes on the base
   // commit. Every caller value now goes through `renderCallerValue`, whose
   // rendered fragment is capped at BUILD_REFUSAL_VALUE_MAX_RENDERED; 500
@@ -881,7 +881,7 @@ describe("build837 - a composite is escaped once (the envelope is written inline
   });
 });
 
-describe("build837 - refusal-message bounds (X12-BUILDER-BOUNDS)", () => {
+describe("build837 - refusal-message bounds (#51)", () => {
   // The service-line variant is one of the SEVEN slots with no length gate.
   // Note the asymmetry the source gate encodes: the builder-fixed `variant`
   // ("P" here, chosen by the entry point) is library-computed and stays
@@ -911,7 +911,7 @@ describe("build837 - refusal-message bounds (X12-BUILDER-BOUNDS)", () => {
 });
 
 // ---------------------------------------------------------------------------
-// X12-EMPTY-CONTROL-NUMBER-FABRICATED: the three envelope control-number pairs.
+// #101: the three envelope control-number pairs.
 // ---------------------------------------------------------------------------
 
 describe("build837 - an empty envelope control number is refused", () => {
@@ -970,7 +970,7 @@ describe("build837 - an empty envelope control number is refused", () => {
   });
 });
 
-describe("X12-CONTROL-NUMBER-GUARD-NOT-TYPE-CHECKED: build837", () => {
+describe("#102: build837", () => {
   // One red case per slot this builder routes through `requireControlNumber`,
   // with an ARRAY - the shape that, at base commit `a226595`, walked past the
   // byte-strict `=== ""` test and reached `padControl`, which took the pad
@@ -1027,7 +1027,7 @@ describe("X12-CONTROL-NUMBER-GUARD-NOT-TYPE-CHECKED: build837", () => {
   });
 });
 
-describe("build837P - X12-EMIT-DEGENERATE-RELEASE-DELIMITER", () => {
+describe("build837P - #106", () => {
   it('🩺 refuses a delimiter set whose component separator is the release character "?"', () => {
     // The guard is in `makeCallerEscaper`, so it reaches this builder without
     // naming it - but a source gate establishes nothing about behaviour, so the

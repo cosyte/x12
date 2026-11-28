@@ -1,5 +1,5 @@
 /**
- * `X12-EMIT-DELIMITER-SHAPE-UNCHECKED`: a builder refuses a delimiter set whose
+ * #107: a builder refuses a delimiter set whose
  * roles are not SHAPED like delimiters - each must be a string of exactly one
  * visible character, and the four must be mutually distinct.
  *
@@ -9,7 +9,7 @@
  * delimiter is for this package, and it decides it as a **Tier-3 fatal**: one
  * character at each of four fixed ISA positions, each satisfying
  * `isVisibleDelimiterChar`, the four distinct, else `X12_INVALID_DELIMITERS`
- * thrown even in lenient mode. This slice imports that predicate rather than
+ * thrown even in lenient mode. This change imports that predicate rather than
  * restating it and applies it to the set a CALLER declares. **A builder that
  * composes a document its own parser refuses to read is disagreeing with
  * itself.** Nothing is trimmed, coerced, substituted or padded - no
@@ -61,7 +61,7 @@
  *   buildTA1 with { elementSeparator: "||" } RETURNED
  *     TA1||000000001||260601||1200||A||000, which inside an ISA - which can
  *     declare only "|" - reads back with TA1-01 EMPTY and ackCode "R".
- *     🩺 An Accept emitted as a Reject: X12-TA1-EMIT-NOT-RELEASE-AWARE's
+ *     🩺 An Accept emitted as a Reject: #97's
  *     safety class, reached by the LENGTH mechanism.
  * ```
  *
@@ -88,7 +88,7 @@
  * a run of CR/LF between segments, so the model recorded `segment: "~"` and
  * `serializeX12` re-emitted without line breaks. The caller did not get what
  * they declared; the library silently substituted. Head refuses, which is the
- * same call `X12-EMIT-DEGENERATE-RELEASE-DELIMITER` made about specs that built
+ * same call #106 made about specs that built
  * at `0.0.15` - what this library happens to read back was never the bar.
  *
  * ## Where it sits
@@ -101,7 +101,7 @@
  * builder has its own behavioural case here.
  *
  * It runs AFTER the release-character check, so nothing
- * `X12-EMIT-DEGENERATE-RELEASE-DELIMITER` pinned moves: a set with `?` in two
+ * #106 pinned moves: a set with `?` in two
  * roles is both degenerate AND non-distinct, and the message that names the
  * sharper defect wins. Pinned below.
  */
@@ -697,7 +697,7 @@ describe("the sets that must still build", () => {
   it("still accepts the unusual-but-valid sets real companion guides ask for", () => {
     // Each of these is one visible character, all four distinct. A letter is
     // admissible: ASC X12 constrains a delimiter by POSITION, not by class, and
-    // `X12-INTERCHANGE-GS-EMIT-NOT-RELEASE-AWARE` already pinned
+    // #99 already pinned
     // `componentSeparator: "S"` as a case this library must handle.
     for (const set of [
       { elementSeparator: "|", segmentTerminator: "'" },
@@ -886,7 +886,7 @@ describe("🩺 mechanism 3 - buildTA1 had NO net, not even the accidental one", 
     // so read against that set TA1-01 (data element I12, the reassociation key)
     // is EMPTY and TA1-04 has shifted, which `parseTA1` narrows out of enum to
     // `R`. An Accept this library emitted read back as a Reject, and nobody
-    // resubmits against an Accept: `X12-TA1-EMIT-NOT-RELEASE-AWARE`'s safety
+    // resubmits against an Accept: #97's safety
     // class, reached by the LENGTH mechanism at a role no PARSING builder was
     // ever silent at. So the bound is about the nine builders that end in
     // `parseX12`, never about the role.
@@ -1055,15 +1055,15 @@ describe("🛑 the cost: a spec that built with warnings: [] is now refused", ()
 });
 
 // ---------------------------------------------------------------------------
-// Precedence, so nothing the previous slice pinned moves.
+// Precedence, so nothing the previous change pinned moves.
 // ---------------------------------------------------------------------------
 
 describe("⚖️ precedence with the release-character guard", () => {
   it("a set that is BOTH degenerate and non-distinct still reports the `?` refusal", () => {
     // `elementSeparator: "?"` + `componentSeparator: "?"` is two roles on `?`
-    // AND a collision. `X12-EMIT-DEGENERATE-RELEASE-DELIMITER` names the
+    // AND a collision. #106 names the
     // sharper defect, so it runs first and its message is what a caller sees.
-    // Without this ordering, that slice's pinned message would have moved.
+    // Without this ordering, that change's pinned message would have moved.
     expect(() => build837PWith({ elementSeparator: "?", componentSeparator: "?" })).toThrow(
       '"?" is the X12 release character and cannot also be the element separator',
     );
@@ -1076,9 +1076,9 @@ describe("⚖️ precedence with the release-character guard", () => {
   });
 
   it('🛑 `"??"` is refused now, and by the SHAPE guard - it is not equal to `?`', () => {
-    // This is the disclosure `X12-EMIT-DEGENERATE-RELEASE-DELIMITER` shipped as
+    // This is the disclosure #106 shipped as
     // `PRE-EXISTING` and explicitly left open. It is closed here, by the length
-    // arm rather than by growing the equality test, which is why that slice's
+    // arm rather than by growing the equality test, which is why that change's
     // guard is byte-for-byte unchanged.
     expect(() => build837PWith({ segmentTerminator: "??" })).toThrow(
       "the segment terminator must be exactly one character",

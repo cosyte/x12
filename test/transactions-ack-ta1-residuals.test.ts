@@ -1,5 +1,5 @@
 /**
- * `X12-TA1-RESIDUALS`: the two acknowledgment-path residuals the TA1 arc left
+ * #108: the two acknowledgment-path residuals the TA1 arc left
  * open, closed as one slice because they are the same disagreement seen from
  * each end.
  *
@@ -10,8 +10,7 @@
  * mechanism: `escapeRelease` early-returns on `""` and `buildTA1` carried a
  * required-field guard for TA1-01 alone. Every cell `warnings: []`.
  *
- * The read half is the other end of the same arc. `X12-TA1-EMIT-NOT-RELEASE-
- * AWARE` made `buildTA1` release all five caller elements; `parseTA1` kept
+ * The read half is the other end of the same arc. #97 made `buildTA1` release all five caller elements; `parseTA1` kept
  * reading the escaped bytes, so the round trip through this package's own
  * emit and read halves was NOT an identity on any value carrying a delimiter
  * or the release character - measured on six values, six not equal, every one
@@ -34,7 +33,7 @@
  * controls below pin that residual so it cannot be closed by accident.
  *
  * **The read half stays lenient.** An out-of-enum TA1-04 that is not empty
- * still narrows to `R`, and this slice bounds ABSENCE on the emit side only.
+ * still narrows to `R`, and this change bounds ABSENCE on the emit side only.
  */
 
 import { describe, expect, it } from "vitest";
@@ -76,7 +75,7 @@ function withId(elements: readonly string[]): X12Segment {
   return Object.freeze({ id: "TA1", raw: elements.join("*"), elements });
 }
 
-describe("X12-TA1-RESIDUALS, read half: the decoded fields are post-`?`-unescape", () => {
+describe("#108, read half: the decoded fields are post-`?`-unescape", () => {
   // The five values are the ones the emit half releases. Each is a value the
   // caller stated; at base each came back carrying the escape.
   const cases: ReadonlyArray<readonly [string, string]> = [
@@ -155,10 +154,10 @@ describe("X12-TA1-RESIDUALS, read half: the decoded fields are post-`?`-unescape
   });
 });
 
-describe("X12-TA1-RESIDUALS, emit half: an empty required TA1 element is refused", () => {
+describe("#108, emit half: an empty required TA1 element is refused", () => {
   // FOUR slots, not the two the item filed. One case per slot; each asserts the
   // MESSAGE and not merely the class, because `expect(run).toThrow(AckBuildError)`
-  // passes on an unrelated refusal - the trap `X12-DECIMAL-BYPASSES-THE-GUARD`
+  // passes on an unrelated refusal - the trap #63
   // recorded after four of six cases were vacuous that way.
   const slots: ReadonlyArray<readonly [keyof typeof ACCEPT, string]> = [
     ["interchangeDate", "TA1-02"],
@@ -199,7 +198,7 @@ describe("X12-TA1-RESIDUALS, emit half: an empty required TA1 element is refused
   it("⚖️ does NOT trim: a whitespace-only element still builds, at every slot", () => {
     // Disclosed, not fixed. Trimming is a normalisation rule and no source
     // consulted for this package states one - the same call
-    // `X12-EMPTY-CONTROL-NUMBER-FABRICATED` made at TA1-01, held here so the
+    // #101 made at TA1-01, held here so the
     // two guards cannot drift apart.
     for (const field of [
       "interchangeControlNumber",
@@ -226,7 +225,7 @@ describe("X12-TA1-RESIDUALS, emit half: an empty required TA1 element is refused
   });
 });
 
-describe("X12-TA1-RESIDUALS: the guards that were already here keep their precedence", () => {
+describe("#108: the guards that were already here keep their precedence", () => {
   it("🛑 `enforceAcceptIsClean` still runs FIRST, so an Accept with an empty note reports ITS code", () => {
     const run = (): unknown => buildTA1({ ...ACCEPT, noteCode: "" as never });
     expect(run).toThrow(/TA1-04 was "A" \(Accept\) but TA1-05 carried note/);

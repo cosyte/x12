@@ -1,6 +1,6 @@
 /**
  * Property: `unescapeRelease(escapeRelease(v, d), d)` deep-equals `v` for any
- * value `v` and any 4-distinct-delimiter set `d`. The Phase 2 lossless
+ * value `v` and any 4-distinct-delimiter set `d`. The lossless
  * round-trip invariant - if this can ever fail, every helper / serializer /
  * builder downstream is built on a broken byte primitive.
  */

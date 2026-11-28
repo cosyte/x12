@@ -1,6 +1,6 @@
 /**
  * The 277 Loop 2220 SVC-07 units of service count, pinned against the WIRE
- * rather than against this library's own reader (`X12-277-SVC07-NOT-DECODED`).
+ * rather than against this library's own reader (#70).
  *
  * **What was wrong, and why the pre-existing coverage could not have caught
  * it.** `get277Status` read SVC-01 through SVC-04 and stopped, so SVC-07 was
@@ -26,7 +26,7 @@
  * hand-authored from the TR3s), because several files from one publisher
  * control for picking the wrong map and not for that publisher being wrong.
  *
- * That asymmetry is the whole shape of this slice: `build277` REFUSES a
+ * That asymmetry is the whole shape of this change: `build277` REFUSES a
  * service line with no units, `build277CA` accepts one, and neither of them
  * ever defaults a count. It is also why SVC-05 stays unread here while the
  * 835 reads it as the PAID count: same element number, different TR3, and

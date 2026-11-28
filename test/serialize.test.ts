@@ -1,5 +1,5 @@
 /**
- * Unit + golden tests for the Phase 8 spec-clean serializer (`serializeX12`).
+ * Unit + golden tests for the serializer (`serializeX12`).
  *
  * Three contracts are locked here:
  *
@@ -429,7 +429,7 @@ describe("serializeX12: the line-break normalization is uniform across EOL style
  * rather than described.
  *
  * Every case that remains here reproduces on the base commit: this suite
- * documents long-standing behaviour rather than locking anything this slice
+ * documents long-standing behaviour rather than locking anything this change
  * changed. The point is that the committed fixtures contain no instance of any
  * of them, so without these cases the sweep above would stay green while the
  * prose around it claimed more than the sweep could see.
@@ -526,7 +526,7 @@ describe("serializeX12: round-trip escape hatches that do not involve line break
  * `X12Interchange.orphanSegments` - the surface that closes the MODEL half of
  * the silent loss.
  *
- * Before this slice a segment the envelope grammar could not place was raised
+ * Before this change a segment the envelope grammar could not place was raised
  * as `X12_UNEXPECTED_SEGMENT` and then discarded outright: absent from the
  * model as well as the emit, so its bytes were unrecoverable. Measured on the
  * base commit, none of the nine positions below retained anything.
@@ -919,7 +919,7 @@ describe("serializeX12: an orphan round-trips from every structural position", (
 });
 
 /**
- * Regression suite for the version of this slice that DID replay orphans at
+ * Regression suite for the version of this change that DID replay orphans at
  * their recorded `segmentIndex`.
  *
  * That looked correct against every position the suite above enumerates, and

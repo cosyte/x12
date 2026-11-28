@@ -214,7 +214,7 @@ describe("get837Claims - edge cases (empty optionals, unknown HL levels, subscri
   it("decodeRef on adjudication context is skipped (no double-attach to line)", () => {
     // This is exercised by the comprehensive fixture's REF*XZ inside the
     // 2410 group preceding SVD; the REF lands on the service line, not on
-    // an adjudication-level reference (which Phase 5 doesn't surface).
+    // an adjudication-level reference (which the 837 reader does not surface).
     const sub = readClaimFixture("837p-comprehensive.edi");
     const line = sub.claims[0]?.serviceLines[0];
     if (line === undefined || line.variant !== "P") throw new Error("expected P line");

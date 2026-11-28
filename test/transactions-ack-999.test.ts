@@ -1,6 +1,6 @@
 /**
  * Unit tests for the 005010X231A1 Implementation Acknowledgment (999)
- * Phase 3 surface - `parse999` + `build999`. Covers:
+ * surface - `parse999` + `build999`. Covers:
  *
  * - Three Tier-1 fixtures (accept; accept-with-errors; reject-on-
  *   transaction-control-number-mismatch).
@@ -434,7 +434,7 @@ describe("999 - PHI safety", () => {
   });
 });
 
-describe("build999 - refusal-message bounds (X12-BUILDER-BOUNDS)", () => {
+describe("build999 - refusal-message bounds (#51)", () => {
   // Three of the sixteen caller-value slots live in this module, and two of
   // them - the ST-02 trace, echoed by both accept-clean guards - were among
   // the SEVEN that had no length gate at all. Nothing about either branch

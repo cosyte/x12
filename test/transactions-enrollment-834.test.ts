@@ -1,5 +1,5 @@
 /**
- * Unit tests for the Phase 7 834 enrollment surface (`get834Header` +
+ * Unit tests for the 834 enrollment surface (`get834Header` +
  * `get834Enrollments`). Covers:
  *
  * - Tier-1 canonical 834 (X220A1): the BGN header + sponsor (N1*P5) +

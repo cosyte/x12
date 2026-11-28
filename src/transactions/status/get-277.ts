@@ -205,7 +205,7 @@ function walk277(
   // unescape - so the raw text is the escape a sender wrote and not the value
   // it stated. `implementationConventionReference` is that text decoded, and
   // it is what this reader PUBLISHES: the same correction
-  // `X12-TA1-RESIDUALS` made to `parseTA1`, and what `parse999` has always
+  // #108 made to `parseTA1`, and what `parse999` has always
   // done with `AK2-03`, the identically-named field.
   //
   // 🛑 BOTH `ST-03` TESTS IN THIS FILE DELIBERATELY KEY ON THE RAW TEXT - this
