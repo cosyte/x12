@@ -1,6 +1,6 @@
 {
   "name": "@cosyte/x12",
-  "version": "0.1.17",
+  "version": "0.1.18",
   "description": "Developer-focused ASC X12 healthcare EDI parser, serializer, and builder for Node.js and TypeScript: lenient on parse, the segments it read verbatim on emit, and builders that refuse what they cannot write exactly.",
   "license": "MIT",
   "author": "Cosyte <hello@cosyte.com> (https://cosyte.com)",
