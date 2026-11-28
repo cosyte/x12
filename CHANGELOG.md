@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.1.19
+
+### Patch Changes
+
+- 427717e: `CHANGELOG.md` now marks 0.1.18 as tagged and never published to npm, so the next release is 0.1.19 and carries the changes listed under 0.1.18 as well as its own.
+
+  Nothing in the package's behavior changes.
+
+- 487f087: The doc comment examples on `Build837ContactSpec`, `X12ClaimContact`, `Build835ContactSpec`, and `X12RemitContact` now show the phone number `5555550101`, inside the 555-0100 to 555-0199 range set aside for fiction, where they showed `5551234567`; no behavior changes.
+- 4b58dad: The phone numbers in the README and the docs are now in the 555-0100 to 555-0199 range set aside for fiction, such as `5555550101`, where they used numbers like `5551234567` outside it; no behavior changes.
+- c4f21ac: Comments in the source that ships in the package's source maps now say what the code does in plain words, where they used to cite planning notes a reader cannot open; no behavior changes.
+- 9b75a6a: `parseX12`, `parse999`, `parse997`, `parse270Inquiries`, and `parse276StatusInquiries` now accept a plain `Uint8Array` as well as a string or a `Buffer`, and read it exactly as they read a `Buffer` of the same bytes; before, a `Uint8Array` that was not a `Buffer` was read as its comma-separated numbers.
+
+  `X12ProfileError` and `LoopSpecDefinitionError` now carry a `code` (`"X12_PROFILE_INVALID"` and `"X12_LOOP_SPEC_INVALID"`), so a caller can branch on `err.code` for every error the package throws.
+
+  The doc comments now say when `onWarning` is called (once per warning, in order, after the whole input is decoded and before `parseX12` returns, and not in strict mode), which base each `X12Position` field counts from, and that the fatal code set is open to additions.
+
 ## 0.1.18
 
 This version was tagged and never published to npm; its changes first shipped in 0.1.19.
