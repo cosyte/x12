@@ -29,7 +29,7 @@ permissions:
 
 jobs:
   weekly:
-    uses: cosyte/.github/.github/workflows/weekly-mutation.yml@398cd4ded647dddd9f2e220ceb042840f59e1426 # the release of 398cd4ded647
+    uses: cosyte/.github/.github/workflows/weekly-mutation.yml@993cd5ea41380cb12dbeb463662527ab7ad1effc # workflows-2026-11-28-993cd5ea4138
     with:
       mutate-cmd: "pnpm mutate:full"
       # Every reader and builder of every transaction set is mutated, the largest source of any of

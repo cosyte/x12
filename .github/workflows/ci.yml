@@ -25,10 +25,9 @@ jobs:
   # The shared pipeline is named at an immutable published reference, never at the callee's default
   # branch: a floating reference delivers every later change made there on that repository's clock
   # rather than this one's, reviewed by nobody here, so x12's CI conclusion could move with no x12
-  # commit. Every workflow here that calls cosyte/.github names a reference pinned by its commit,
-  # with the reference in the comment. This caller, nightly-properties.yml and weekly-mutation.yml
-  # name the newest release, whose weekly run is sharded; the other callers move to it with the next
-  # change to them. A newer release is listed at https://github.com/cosyte/.github/releases.
+  # commit. Every workflow here that calls cosyte/.github names the same published reference, pinned
+  # by its full commit SHA with the reference name in the comment, and all of them move together.
+  # A newer reference is listed at https://github.com/cosyte/.github/releases.
   #
   # The testing standard's jobs run beside `verify`, never after it, so a pull request waits for the
   # slowest job rather than their sum:
@@ -52,7 +51,7 @@ jobs:
   # A skipped job satisfies a required check, so require `bun`, `deno`, `coverage-ratchet`,
   # `mutation` or `scaling-gate` only while its input below stays on.
   ci:
-    uses: cosyte/.github/.github/workflows/ci.yml@398cd4ded647dddd9f2e220ceb042840f59e1426 # the release of 398cd4ded647
+    uses: cosyte/.github/.github/workflows/ci.yml@993cd5ea41380cb12dbeb463662527ab7ad1effc # workflows-2026-11-28-993cd5ea4138
     with:
       os: '["ubuntu-latest", "windows-latest", "macos-latest"]'
       run-phi-scan: true
