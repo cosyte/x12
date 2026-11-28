@@ -44,7 +44,7 @@
  *
  * THE ORDER IS PART OF THE RULE. The hits are reported FIRST and the refusal
  * comes after, so a run that found a real violator still prints its locus and
- * its offending value before it exits: refusing earlier would trade one blind
+ * the rule it broke before it exits: refusing earlier would trade one blind
  * spot for another, and a caller who is handed a refusal with no evidence
  * learns nothing about the corpus.
  *
@@ -355,10 +355,14 @@ const SERVICE_DATE_CUTOFF_YEAR = 2024;
 // Types
 // ---------------------------------------------------------------------------
 
+/**
+ * One finding: where it is and which rule fired. THERE IS NO FIELD FOR THE TEXT
+ * THAT MATCHED, ON PURPOSE. `report` says why, and a record that never holds the
+ * text leaves no reporting path anything to print.
+ */
 interface Hit {
   path: string;
   segment: string; // segment id or "(text)"
-  value: string;
   reason: string;
 }
 
@@ -1167,8 +1171,8 @@ function isSyntheticNpi(npi: string, allow: AllowList): boolean {
   return false;
 }
 
-function pushHit(hits: Hit[], path: string, segment: string, value: string, reason: string): void {
-  hits.push({ path, segment, value, reason });
+function pushHit(hits: Hit[], path: string, segment: string, reason: string): void {
+  hits.push({ path, segment, reason });
 }
 
 /**
@@ -1243,7 +1247,7 @@ function checkNm1(
 
   // SSN qualifier (34) must never appear in a synthetic fixture.
   if (qualifier === "34" && idValue.length > 0 && idElementEligible(idValue, embedded)) {
-    pushHit(hits, path, "NM1", idValue, "SSN (NM1 qualifier 34) in fixture");
+    pushHit(hits, path, "NM1", "SSN (NM1 qualifier 34) in fixture");
   }
 
   if (entityType === "1") {
@@ -1253,7 +1257,7 @@ function checkNm1(
       if (!nameElementEligible(el, embedded)) continue;
       for (const tok of nameTokens(el)) {
         if (!allow.names.has(tok.toUpperCase())) {
-          pushHit(hits, path, "NM1", tok, "person-name token not in synthetic allow-list");
+          pushHit(hits, path, "NM1", "person-name token not in synthetic allow-list");
         }
       }
     }
@@ -1263,12 +1267,12 @@ function checkNm1(
       idElementEligible(idValue, embedded) &&
       !isSyntheticMemberId(idValue, allow)
     ) {
-      pushHit(hits, path, "NM1", idValue, "member-id shape not recognized as synthetic");
+      pushHit(hits, path, "NM1", "member-id shape not recognized as synthetic");
     }
   }
 
   if (qualifier === "XX" && /^[0-9]{10}$/.test(idValue) && !isSyntheticNpi(idValue, allow)) {
-    pushHit(hits, path, "NM1", idValue, "NPI shape not recognized as synthetic");
+    pushHit(hits, path, "NM1", "NPI shape not recognized as synthetic");
   }
 }
 
@@ -1284,7 +1288,7 @@ function checkPer(
   if (name !== undefined && nameElementEligible(name, embedded)) {
     for (const tok of nameTokens(name)) {
       if (!allow.names.has(tok.toUpperCase())) {
-        pushHit(hits, path, "PER", tok, "contact-name token not in synthetic allow-list");
+        pushHit(hits, path, "PER", "contact-name token not in synthetic allow-list");
       }
     }
   }
@@ -1294,7 +1298,7 @@ function checkPer(
     const digits = comm.replace(/[^0-9]/g, "");
     // 10+ digit comm number that lacks the 555 fake-exchange convention.
     if (digits.length >= 10 && !digits.includes("555")) {
-      pushHit(hits, path, "PER", comm, "phone/fax without the 555 fake-exchange convention");
+      pushHit(hits, path, "PER", "phone/fax without the 555 fake-exchange convention");
     }
   }
 }
@@ -1311,7 +1315,7 @@ function checkDmg(path: string, elems: string[], allow: AllowList, hits: Hit[]):
   const day = Number(dob.slice(6, 8));
   if (month < 1 || month > 12 || day < 1 || day > 31) return;
   if (!allow.dobs.has(dob)) {
-    pushHit(hits, path, "DMG", dob, "date of birth not in synthetic allow-list");
+    pushHit(hits, path, "DMG", "date of birth not in synthetic allow-list");
   }
 }
 
@@ -1330,7 +1334,6 @@ function checkServiceDates(path: string, elems: string[], hits: Hit[]): void {
           hits,
           path,
           elems[0] ?? "?",
-          d,
           `service/transaction date before ${String(SERVICE_DATE_CUTOFF_YEAR)}`,
         );
       }
@@ -1469,22 +1472,22 @@ function scanEmbeddedSegments(
 // ---------------------------------------------------------------------------
 
 function scanCommonShapes(target: Target, content: string, allow: AllowList, hits: Hit[]): void {
-  // Dashed SSN anywhere.
-  for (const m of content.matchAll(/\b\d{3}-\d{2}-\d{4}\b/g)) {
-    pushHit(hits, target.path, "(ssn)", m[0], "dashed SSN pattern");
+  // Dashed SSN anywhere. One hit per match; the match itself is not kept.
+  for (const _match of content.matchAll(/\b\d{3}-\d{2}-\d{4}\b/g)) {
+    pushHit(hits, target.path, "(ssn)", "dashed SSN pattern");
   }
   // REF*SY*<value> (SSN qualifier) - 9-digit value must be allow-listed.
   for (const m of content.matchAll(/REF.SY.([0-9]{9})\b/g)) {
     const v = m[1];
     if (v !== undefined && !allow.ids.has(v.toUpperCase())) {
-      pushHit(hits, target.path, "REF", v, "SSN (REF qualifier SY) not in synthetic allow-list");
+      pushHit(hits, target.path, "REF", "SSN (REF qualifier SY) not in synthetic allow-list");
     }
   }
   // Emails whose domain is not an allow-listed reserved/test domain.
   for (const m of content.matchAll(/\b[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})\b/g)) {
     const domain = (m[1] ?? "").toLowerCase();
     if (!allow.emailDomains.has(domain)) {
-      pushHit(hits, target.path, "(email)", m[0], "email with non-test domain");
+      pushHit(hits, target.path, "(email)", "email with non-test domain");
     }
   }
 }
@@ -1520,6 +1523,19 @@ function scanTarget(target: Target, allow: AllowList, hits: Hit[]): void {
 // Reporting
 // ---------------------------------------------------------------------------
 
+/**
+ * Print the hits: each file's repo-relative path, then one line per hit naming
+ * the segment (or the shape class) and the rule that fired.
+ *
+ * THE TEXT THAT MATCHED IS NEVER PRINTED. This goes to stderr, which in CI is
+ * the log of a public repository, and a token this scan flags may be a real
+ * patient's: a report about a leak that quotes the leak is a second copy of it
+ * in a worse place. Nothing is redacted here, because nothing reaches here to
+ * redact: `Hit` has no field for the text and `pushHit` takes none.
+ *
+ * To act on a hit, open the named file and look in the named segment for the
+ * shape the rule describes. The count of lines is the count of tokens to find.
+ */
 function report(hits: Hit[]): void {
   if (hits.length === 0) {
     process.stdout.write("[phi-scan] OK - no hits\n");
@@ -1534,9 +1550,7 @@ function report(hits: Hit[]): void {
   for (const [path, group] of byPath) {
     process.stderr.write(`[phi-scan] HIT: ${path}\n`);
     for (const h of group) {
-      process.stderr.write(
-        `  segment=${h.segment} value=${JSON.stringify(h.value)} (${h.reason})\n`,
-      );
+      process.stderr.write(`  segment=${h.segment} (${h.reason})\n`);
     }
   }
   process.stderr.write(
@@ -1603,7 +1617,7 @@ function main(): number {
   const unread = [...enumerated].filter((p) => !read.has(p));
 
   // HITS FIRST, THEN THE REFUSAL. A caller handed a refusal with no evidence learns nothing about
-  // the corpus, so the violator this run DID open is reported with its locus and its value before
+  // the corpus, so the violator this run DID open is reported with its locus and its rule before
   // the run refuses over the target it did not.
   //
   // BUT NEVER THE CLEAN LINE UNDER A REFUSAL. `report` prints `OK - no hits` when there are none,
