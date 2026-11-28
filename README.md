@@ -14,7 +14,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/cosyte/x12/blob/main/LICENSE)
 [![Node](https://img.shields.io/badge/node-%3E%3D22.0.0-brightgreen.svg)](https://nodejs.org)
 
-Developer-focused ASC X12 healthcare EDI parser, serializer, and builder for Node.js and TypeScript: lenient on parse, spec-clean on emit.
+Developer-focused ASC X12 healthcare EDI parser, serializer, and builder for Node.js and TypeScript: lenient on parse, the segments it read verbatim on emit, and builders that refuse what they cannot write exactly.
 
 ## Why this exists
 
@@ -124,7 +124,7 @@ DTM*405*20260601~
 N1*PR*MEDICARE PART A~
 N3*123 PAYER WAY~
 N4*BALTIMORE*MD*21244~
-PER*BL*JANE COORDINATOR*TE*5551234567~
+PER*BL*JANE COORDINATOR*TE*5555550101~
 N1*PE*SAMPLE CLINIC INC~
 N3*456 PROVIDER LN~
 N4*CLEVELAND*OH*44113~

@@ -11,7 +11,7 @@
  * attachment, and no C-CDA or other content inside one is parsed.
  *
  * **The binary framing is the parser's, consumed and not repeated.** Where the
- * parser could not honour a BDS-02 count (the input ends inside the span, the
+ * parser could not honor a BDS-02 count (the input ends inside the span, the
  * count is absent, empty or malformed, the span is not followed by the segment
  * terminator, or it holds a character above U+00FF), the warning it raised is
  * carried on this reading, anchored at that BDS, and the attachment's

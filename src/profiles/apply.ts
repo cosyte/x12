@@ -1,5 +1,5 @@
 /**
- * `partitionWarnings()` - the one behavioural hook a v1 x12 profile carries.
+ * `partitionWarnings()` - the one behavioral hook a v1 x12 profile carries.
  *
  * The lenient parser absorbs most corpus deviations with zero warnings, so a
  * profile is primarily descriptive. Where a deviation DOES surface a warning,

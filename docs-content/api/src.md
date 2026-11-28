@@ -626,6 +626,13 @@ Construct a new `LoopSpecDefinitionError` with the offending path.
 
 #### Properties
 
+##### code
+
+> `readonly` **code**: `"X12_LOOP_SPEC_INVALID"`
+
+The stable code every `LoopSpecDefinitionError` carries, so a consumer can
+branch on `err.code` as it does for every other error this package throws.
+
 ##### path
 
 > `readonly` **path**: `string`
@@ -1580,6 +1587,13 @@ name validator can throw before a usable name is available.
 `Error.constructor`
 
 #### Properties
+
+##### code
+
+> `readonly` **code**: `"X12_PROFILE_INVALID"`
+
+The stable code every `X12ProfileError` carries, so a consumer can branch
+on `err.code` as it does for every other error this package throws.
 
 ##### profileName
 
@@ -10115,7 +10129,7 @@ and the override is how you send what your partner asked for. The default
 itself was deliberately NOT re-stamped: which published guide identifier
 a partner accepts is a partner fact rather than a spec fact, and changing
 bytes this library already emitted would break the partners it works with
-today. The READ side is unaffected - `get837Claims` recognises all of
+today. The READ side is unaffected - `get837Claims` recognizes all of
 these references.
 
 #### Example
@@ -11934,7 +11948,7 @@ Options every bundled code-list lookup takes.
 `descriptions` is your own table of code descriptions, keyed by code. Most
 bundled lists ship no description text, because their own redistribution
 record does not say `"permitted"`; a caller that holds descriptions it may
-use (for example under its own licence with the list's maintainer) supplies
+use (for example under its own license with the list's maintainer) supplies
 them here. The lookup reads the table and never changes it:
 
 - a bundled code your table describes comes back with your text, and keeps
@@ -11971,7 +11985,7 @@ Your own descriptions, keyed by code. Read, never changed.
 Metadata header attached to every bundled code-list snapshot. Surfaces
 the snapshot's identity + provenance + freshness so consumers can
 decide whether a stale description matters for their use case, and its
-maintaining organisation + redistribution record so they can decide
+maintaining organization + redistribution record so they can decide
 whether displaying, caching or re-publishing a description is theirs to
 do. Those last two are SEPARATE readings: who keeps the list and what
 may be done with its text are different questions with different
@@ -12139,7 +12153,7 @@ depend on it.
 import { checkRarcValidity } from "@cosyte/x12";
 const answer = checkRarcValidity("N4", "20260627");
 answer.code;         // "N4"
-answer.documentDate; // "2026-06-27" (normalised from the wire form)
+answer.documentDate; // "2026-06-27" (normalized from the wire form)
 answer.validity;     // "valid"
 answer.reason;       // undefined
 ```
@@ -12168,7 +12182,7 @@ The bundled description, or `undefined` where none ships or outside the subset.
 
 > `readonly` **documentDate**: `string`
 
-The supplied document date, normalised to `YYYY-MM-DD`.
+The supplied document date, normalized to `YYYY-MM-DD`.
 
 ##### reason
 
@@ -13841,7 +13855,7 @@ field here is, with the release character removed, so an AAA-03 sent as
 `7?*2` reads `7*2`; `tx.segments` keeps the framed bytes. `description` is
 `undefined` for a code outside the bundled snapshot, and the snapshots ship
 empty, so today it is `undefined` for every code. The code itself is never
-normalised past that, never defaulted and never dropped.
+normalized past that, never defaulted and never dropped.
 
 #### Example
 
@@ -16759,7 +16773,7 @@ stays readable, decoded, on `implementationConventionReference`.
 A quirk as [X12Profile.describe](#describe) RENDERS it: the authored quirk plus
 the conformance state it resolved to. `conformance` is required here and
 optional on [X12ProfileQuirk](#x12profilequirk), which is the whole difference - an
-unrecorded judgement is rendered as `"undetermined"` rather than left
+unrecorded judgment is rendered as `"undetermined"` rather than left
 absent, so a reader never has to distinguish "no field" from "no claim".
 
 #### Example
@@ -16780,7 +16794,7 @@ d.relaxes[0]?.conformance; // "permitted" | "not-permitted" | "undetermined"
 
 > `readonly` **conformance**: [`X12ProfileConformance`](#x12profileconformance)
 
-OPTIONAL recorded judgement of whether a trading partner may lawfully
+OPTIONAL recorded judgment of whether a trading partner may lawfully
 require this deviation under 45 CFR 162.915. Omit it and the quirk
 renders as [X12ProfileConformance](#x12profileconformance) `"undetermined"` - the fail-safe
 default - so a profile written before this field existed keeps defining
@@ -18933,7 +18947,7 @@ case does not.** `TA1` is envelope-level by spec, so a `TA1` anywhere
 inside an open group is routed here even when it arrives BETWEEN an `ST`
 and its `SE` - in which case it is lifted out of that transaction's
 `segments` / `rawSegments` and appears only on this array. That is
-long-standing behaviour (it predates this array; the segment simply used
+long-standing behavior (it predates this array; the segment simply used
 to be discarded), and it is the one case where `ix.groups` is not the whole
 typed model.
 
@@ -19056,7 +19070,7 @@ o.otherPayer?.name;         // verbatim
 
 ### X12ParseOptions
 
-Options accepted by `parseX12` to tune lenient/strict behaviour. Every
+Options accepted by `parseX12` to tune lenient/strict behavior. Every
 field is optional; `parseX12(raw, {})` is valid and produces the library
 defaults.
 
@@ -19151,10 +19165,21 @@ w.position; // { segmentIndex: 0, interchangeIndex: 0, elementIndex: 12 }
 
 ### X12Position
 
-Positional context attached to every warning and fatal error. Fields are
-1-indexed against the X12 spec convention (interchange first, then group,
-then transaction, then segment, then element within that segment, then
-component within that element).
+Positional context attached to every warning and fatal error. Each field has
+its own base:
+
+- `segmentIndex` counts from 0. From `parseX12` it counts across the whole
+  interchange, so the ISA is 0. From a typed reader (`get835`,
+  `get837Claims`, and the rest) it counts within the transaction set read,
+  so the ST is 0 and the value indexes `tx.segments`.
+- `interchangeIndex`, `groupIndex`, and `transactionIndex` count from 0, as
+  indexes into the parsed arrays (`ix.groups[groupIndex]`). A typed reader
+  sees one transaction set and reports `transactionIndex: 0`.
+- `elementIndex` is the X12 element position, counted from 1 as the
+  implementation guides number it (ISA-12 is 12), which is also its index
+  in a segment's `elements`.
+- `componentIndex` counts from 1 and `repetitionIndex` from 0, as in a
+  `getSegmentValue` path.
 
 All fields past `segmentIndex` are optional - for a top-level fatal like
 `X12_EMPTY_INPUT` only `segmentIndex: 0` is populated; for a per-element
@@ -19783,7 +19808,7 @@ Quirks recorded as ones a partner MAY lawfully require.
 
 > `readonly` **undetermined**: readonly [`X12ClassifiedQuirk`](#x12classifiedquirk)[]
 
-Quirks with no recorded judgement. NOT a claim in either direction.
+Quirks with no recorded judgment. NOT a claim in either direction.
 
 ***
 
@@ -19884,7 +19909,7 @@ const quirk: X12ProfileQuirk = {
 
 > `readonly` `optional` **conformance?**: [`X12ProfileConformance`](#x12profileconformance)
 
-OPTIONAL recorded judgement of whether a trading partner may lawfully
+OPTIONAL recorded judgment of whether a trading partner may lawfully
 require this deviation under 45 CFR 162.915. Omit it and the quirk
 renders as [X12ProfileConformance](#x12profileconformance) `"undetermined"` - the fail-safe
 default - so a profile written before this field existed keeps defining
@@ -22444,9 +22469,9 @@ SERVICE_TYPE_CODES.meta.completeness; // "cited-subset"
 What the recorded evidence says about redistributing a bundled list's
 descriptions.
 
-- `"permitted"` - the maintainer publishes the list without a licence
+- `"permitted"` - the maintainer publishes the list without a license
   requirement, so the descriptions may be redistributed.
-- `"licence-required"` - the maintainer requires a purchased licence or
+- `"licence-required"` - the maintainer requires a purchased license or
   express permission before the descriptions may be reproduced.
 - `"not-established"` - the sources obtained for this package do not settle
   it. This is a real answer and is treated as NOT redistributable.
@@ -22677,9 +22702,12 @@ const usage: LoopUsage = "required";
 
 > **OnWarningCallback** = (`warning`) => `void`
 
-Callback invoked inline each time the parser emits a Tier-2 warning.
-Always fires BEFORE the warning is appended to `X12Interchange.warnings`
-so consumers observe warnings in the same order the parser discovered them.
+Callback `parseX12` calls once for each Tier-2 warning it collected, in the
+order the parser found them. The calls come after the whole input has been
+decoded and before `parseX12` returns, so by the first call every warning is
+already in `X12Interchange.warnings`. A callback that throws is ignored and
+the parse goes on. In strict mode a warning is thrown instead, and the
+callback is not called.
 
 #### Parameters
 
@@ -23203,21 +23231,21 @@ of that implementation specification.
 
 The three states, and what each one does and does not claim:
 
-- `permitted` - a recorded judgement that none of 162.915(a) to (d) is
+- `permitted` - a recorded judgment that none of 162.915(a) to (d) is
   engaged, so a partner may lawfully require the deviation. It is a
   statement about the RULE, never a promise that your partner's guide is
   correct in any other respect.
-- `not-permitted` - a recorded judgement that the deviation is one 162.915
+- `not-permitted` - a recorded judgment that the deviation is one 162.915
   forbids a partner from requiring. The profile still describes it, because
   describing what a partner SENDS is exactly what a profile is for; the
   classification says the partner is deviating from the adopted standard
   rather than that the standard supports the requirement.
-- `undetermined` - NO judgement was recorded, or the recorded value was not
+- `undetermined` - NO judgment was recorded, or the recorded value was not
   one of the two above. This is the fail-safe default, and it is the value
   you get for any quirk that says nothing. Read it as "this library makes no
   claim", never as "permitted".
 
-**Every one of these is a recorded human judgement, not a check this library
+**Every one of these is a recorded human judgment, not a check this library
 performed.** In particular, whether an element is marked "not used" in an
 adopted implementation specification is not machine-checkable here: 45 CFR
 162.920(a) states a fee is charged for those specifications, and none is
@@ -25213,9 +25241,9 @@ ENROLLMENT_834_LOOP_2320.trigger; // "COB"
 
 > `const` **FATAL\_CODES**: `object`
 
-Stable string codes for every Tier-3 fatal `parseX12` may throw. The
-registry is locked at four codes: anything else MUST be a Tier-2 warning.
-Consumers narrow on `err.code` to react to specific structural failures.
+Stable string codes for every Tier-3 fatal `parseX12` may throw. There are
+four today, and the set is open: a later release may add one, so a consumer
+that narrows on `err.code` keeps a default branch.
 
 #### Type Declaration
 
@@ -26473,7 +26501,7 @@ ergonomic lookup.
 
 **The redistribution answer differs from CARC's, and that is the point of
 recording it per list.** This list is maintained by CMS rather than by X12
-and needs no licence, so its descriptions are free to redistribute where
+and needs no license, so its descriptions are free to redistribute where
 CARC's are not. The snapshot is still only the cited part of the published
 list, which `meta.completeness` says.
 
@@ -29890,7 +29918,7 @@ const warnings = checkServiceLineBalance(claim, { segmentIndex: 14 });
 
 Whether this list's descriptions may be regenerated and redistributed, read
 off its own record and nothing else. Only a recorded `"permitted"` answers
-`true`: a licence requirement, an unsettled status and a missing record all
+`true`: a license requirement, an unsettled status and a missing record all
 answer `false`, so a permission is never inferred from an absence.
 
 Exported so a consumer applies the same bar this package applies to itself,
@@ -29910,8 +29938,8 @@ rather than re-deriving one from the status string.
 
 ```ts
 import { CARC, RARC, codeListRedistributionIsPermitted } from "@cosyte/x12";
-codeListRedistributionIsPermitted(RARC.meta); // true  (CMS, no licence)
-codeListRedistributionIsPermitted(CARC.meta); // false (X12, licence required)
+codeListRedistributionIsPermitted(RARC.meta); // true  (CMS, no license)
+codeListRedistributionIsPermitted(CARC.meta); // false (X12, license required)
 ```
 
 ***
@@ -30102,7 +30130,7 @@ const w = dateRowDropped({ segmentIndex: 9, transactionIndex: 0 });
 > **decodeSegment**(`raw`, `delimiters`, `emit`, `position`): [`X12Segment`](#x12segment)
 
 Decode a raw segment string into an [X12Segment](#x12segment). Splits on the
-detected element separator (honouring the `?`-release-character escape),
+detected element separator (honoring the `?`-release-character escape),
 preserves the verbatim raw text, and surfaces dangling-release warnings
 via the supplied emitter with positional context tied to the segment.
 
@@ -30121,7 +30149,7 @@ different call and is deliberately unchanged (see
 its length element declares** (BDS-02 / BIN-01), not by scanning for
 delimiters: the data element (BDS-03 / BIN-02) is exactly that many
 characters of `raw`, whatever delimiter or `?` bytes it holds, and is the
-last element. Where the count cannot be honoured this raises
+last element. Where the count cannot be honored this raises
 `X12_BINARY_DATA_TRUNCATED`, `X12_BINARY_LENGTH_INVALID`,
 `X12_BINARY_LENGTH_MISMATCH` or `X12_BINARY_LENGTH_UNVERIFIABLE`, anchored at
 `position` with the element it concerns. An absent, empty or malformed
@@ -30715,7 +30743,7 @@ inside a segment without ambiguity. Every occurrence of the four
 delimiters (or the release character itself) is preceded by `?`; other
 bytes pass through verbatim. The companion to [unescapeRelease](#unescaperelease).
 
-**Throws `TypeError` on a non-string, and the previous behaviour was the
+**Throws `TypeError` on a non-string, and the previous behavior was the
 defect.** This function is declared over `string`, but a JavaScript or
 JSON-driven caller is not held to that. Reading `value.length` gave three
 different wrong answers depending on what arrived: a `number`, a `boolean`
@@ -32125,7 +32153,7 @@ and the lenient guarantee of this reader begins where the frame ended.
 
 ##### raw
 
-`string` \| `Buffer`\<`ArrayBufferLike`\>
+`string` \| `Uint8Array`\<`ArrayBufferLike`\>
 
 ##### options?
 
@@ -32172,7 +32200,7 @@ guarantee of this reader begins where the frame ended.
 
 ##### raw
 
-`string` \| `Buffer`\<`ArrayBufferLike`\>
+`string` \| `Uint8Array`\<`ArrayBufferLike`\>
 
 ##### options?
 
@@ -32197,7 +32225,8 @@ inquiries[0]?.informationSources.length;
 
 > **parse997**(`raw`, `options?`): [`X12Ack997`](#x12ack997) \| `undefined`
 
-Decode a 997 Functional Acknowledgment from a raw `string` or `Buffer`.
+Decode a 997 Functional Acknowledgment from a raw `string` or its bytes
+(`Buffer` or `Uint8Array`).
 Returns the typed [X12Ack997](#x12ack997) for the first 997 transaction set in
 the input, or `undefined` when there is none. Lenient on parse: every
 recoverable deviation is a warning (see [X12Ack997.warnings](#warnings-1)).
@@ -32206,7 +32235,7 @@ recoverable deviation is a warning (see [X12Ack997.warnings](#warnings-1)).
 
 ##### raw
 
-`string` \| `Buffer`\<`ArrayBufferLike`\>
+`string` \| `Uint8Array`\<`ArrayBufferLike`\>
 
 ##### options?
 
@@ -32234,16 +32263,16 @@ if (ack !== undefined) {
 > **parse999**(`raw`, `options?`): [`X12Ack999`](#x12ack999) \| `undefined`
 
 Decode a 005010X231A1 Implementation Acknowledgment from a raw `string`
-or `Buffer`. Returns the typed [X12Ack999](#x12ack999) or `undefined` when the
-input does not contain any 999 transaction set. Lenient on parse: every
-recoverable deviation surfaces as an envelope-level warning (see
-[X12Ack999.warnings](#warnings-2)).
+or its bytes (`Buffer` or `Uint8Array`). Returns the typed
+[X12Ack999](#x12ack999) or `undefined` when the input does not contain any 999
+transaction set. Lenient on parse: every recoverable deviation surfaces as
+an envelope-level warning (see [X12Ack999.warnings](#warnings-2)).
 
 #### Parameters
 
 ##### raw
 
-`string` \| `Buffer`\<`ArrayBufferLike`\>
+`string` \| `Uint8Array`\<`ArrayBufferLike`\>
 
 ##### options?
 
@@ -32303,9 +32332,10 @@ if (ta1?.ackCode === "R") {
 
 > **parseX12**(`raw`): [`X12Interchange`](#x12interchange)
 
-Parse a raw X12 healthcare interchange (string or `Buffer`) into an
-[X12Interchange](#x12interchange). The parser is lenient by default: recoverable
-deviations from 005010 are reported via `ix.warnings` and (optionally)
+Parse a raw X12 healthcare interchange (a string, or its bytes as a `Buffer`
+or a `Uint8Array`) into an [X12Interchange](#x12interchange). The parser is lenient by
+default: recoverable deviations from 005010 are reported via `ix.warnings`
+and (optionally)
 `options.onWarning`, never thrown. Four unrecoverable structural errors
 throw [X12ParseError](#x12parseerror): `X12_EMPTY_INPUT`, `X12_NO_ISA_HEADER`,
 `X12_ISA_TOO_SHORT`, `X12_INVALID_DELIMITERS`. Opt into strict mode with
@@ -32324,7 +32354,7 @@ element/composite/repetition decode on top.
 
 ###### raw
 
-`string` \| `Buffer`\<`ArrayBufferLike`\>
+`string` \| `Uint8Array`\<`ArrayBufferLike`\>
 
 ##### Returns
 
@@ -32352,9 +32382,10 @@ for (const w of ix.warnings) {
 
 > **parseX12**(`raw`, `options`): [`X12Interchange`](#x12interchange)
 
-Parse a raw X12 healthcare interchange (string or `Buffer`) into an
-[X12Interchange](#x12interchange). The parser is lenient by default: recoverable
-deviations from 005010 are reported via `ix.warnings` and (optionally)
+Parse a raw X12 healthcare interchange (a string, or its bytes as a `Buffer`
+or a `Uint8Array`) into an [X12Interchange](#x12interchange). The parser is lenient by
+default: recoverable deviations from 005010 are reported via `ix.warnings`
+and (optionally)
 `options.onWarning`, never thrown. Four unrecoverable structural errors
 throw [X12ParseError](#x12parseerror): `X12_EMPTY_INPUT`, `X12_NO_ISA_HEADER`,
 `X12_ISA_TOO_SHORT`, `X12_INVALID_DELIMITERS`. Opt into strict mode with
@@ -32373,7 +32404,7 @@ element/composite/repetition decode on top.
 
 ###### raw
 
-`string` \| `Buffer`\<`ArrayBufferLike`\>
+`string` \| `Uint8Array`\<`ArrayBufferLike`\>
 
 ###### options
 
@@ -33039,7 +33070,7 @@ It says nothing about the submission's variant. A caller-supplied `type`
 option wins first; absent one, and where ST-03 names no known
 implementation convention, the reader falls back to the first
 SV1 / SV2 / SV3 in the transaction, and a segment reported here is
-eligible for that fallback like any other - pre-existing behaviour,
+eligible for that fallback like any other - pre-existing behavior,
 documented in `KNOWN-LIMITATIONS.md` and unchanged. Where that fallback
 decided the variant and the body names more than one,
 [ambiguous837Variant](#ambiguous837variant) reports the resolution as contested; it is
@@ -33598,7 +33629,7 @@ points at no model field.** Recognition reads `ST-03` as FRAMED while
 `submission.implementationConventionReference` is decoded of any `?` release
 escape, so on a document that escapes a delimiter inside `ST-03` the two
 differ and the model field can hold an identifier this code just said was
-not recognised. A pointer stood here and
+not recognized. A pointer stood here and
 in the message text and is DELETED, not reworded.
 
 `get837Claims` anchors this at the **ST**, which is `tx.segments[0]` and

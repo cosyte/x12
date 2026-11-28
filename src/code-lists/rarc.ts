@@ -48,7 +48,7 @@ import { RARC_REDISTRIBUTION } from "./redistribution.js";
  *
  * **The redistribution answer differs from CARC's, and that is the point of
  * recording it per list.** This list is maintained by CMS rather than by X12
- * and needs no licence, so its descriptions are free to redistribute where
+ * and needs no license, so its descriptions are free to redistribute where
  * CARC's are not. The snapshot is still only the cited part of the published
  * list, which `meta.completeness` says.
  *

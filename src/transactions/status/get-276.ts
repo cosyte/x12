@@ -68,6 +68,8 @@
  * Response (276/277).
  */
 
+import { Buffer } from "node:buffer";
+
 import { parseX12 } from "../../parser/index.js";
 import {
   componentOptional,
@@ -203,10 +205,13 @@ export function get276StatusInquiry(
  * ```
  */
 export function parse276StatusInquiries(
-  raw: string | Buffer,
+  raw: string | Uint8Array,
   options: X12ParseOptions = {},
 ): readonly X12StatusInquiry[] {
-  const text = typeof raw === "string" ? raw : raw.toString("utf8");
+  const text =
+    typeof raw === "string"
+      ? raw
+      : Buffer.from(raw.buffer, raw.byteOffset, raw.byteLength).toString("utf8");
   return collectInquiries(parseX12(text, options));
 }
 

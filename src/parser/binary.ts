@@ -71,7 +71,7 @@ export function binaryLayout(id: string | undefined): BinaryLayout | undefined {
 }
 
 /**
- * The shape a length element must have to be honoured: 1 to 15 ASCII digits.
+ * The shape a length element must have to be honored: 1 to 15 ASCII digits.
  * DE 784 is `N0` with a maximum length of 15, and its largest value,
  * 999,999,999,999,999, is below `Number.MAX_SAFE_INTEGER`, so `Number()` of a
  * match is exact. Leading zeros are digits and are accepted; a sign, a decimal
@@ -89,7 +89,7 @@ const LENGTH_SHAPE_RE = /^[0-9]{1,15}$/u;
  *   `preamble` is every element before the data element, id included, as raw
  *   text (release sequences preserved, exactly as the element splitter keeps
  *   them).
- * - `delimited`: there is no count to honour, so the segment is framed by its
+ * - `delimited`: there is no count to honor, so the segment is framed by its
  *   delimiters as any other segment is. `problem` says why, for the warning
  *   `decodeSegment` raises: `length-invalid` where the length element is
  *   absent, empty or malformed, `data-absent` where a non-zero length was
@@ -155,7 +155,7 @@ function scanElement(text: string, from: number, delimiters: Delimiters, release
  * either way, because the scan stops at the terminator or at the end of the
  * text, whichever comes first.
  *
- * The id is recognised only where the first element is exactly `BDS` or `BIN`,
+ * The id is recognized only where the first element is exactly `BDS` or `BIN`,
  * which is the same first element the element splitter would produce.
  *
  * Never throws and always terminates: every loop advances by at least one

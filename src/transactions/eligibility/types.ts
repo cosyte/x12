@@ -102,7 +102,7 @@ export type X12AaaConditionLevel = Exclude<
  * `7?*2` reads `7*2`; `tx.segments` keeps the framed bytes. `description` is
  * `undefined` for a code outside the bundled snapshot, and the snapshots ship
  * empty, so today it is `undefined` for every code. The code itself is never
- * normalised past that, never defaulted and never dropped.
+ * normalized past that, never defaulted and never dropped.
  *
  * @example
  * ```ts

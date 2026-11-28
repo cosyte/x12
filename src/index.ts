@@ -24,7 +24,7 @@ export const VERSION: string = "0.1.17";
 // reader and builder implements, which identifiers 45 CFR 162.920 names for
 // that transaction, and which directions are actually implemented. Static
 // data; the typed readers derive the guides they check a declaration against
-// from it, and it changes no emit behaviour.
+// from it, and it changes no emit behavior.
 export { X12_TR3_CONFORMANCE } from "./conformance/index.js";
 export type { X12Tr3Adoption, X12Tr3Conformance, X12Tr3Direction } from "./conformance/index.js";
 

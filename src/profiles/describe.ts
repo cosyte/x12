@@ -17,7 +17,7 @@ import type {
 } from "./types.js";
 
 /**
- * Local mutable-during-assembly helper - honours `exactOptionalPropertyTypes`
+ * Local mutable-during-assembly helper - honors `exactOptionalPropertyTypes`
  * by conditionally assigning the optional `description` rather than writing
  * `description: undefined`.
  *
@@ -26,9 +26,9 @@ import type {
 type Mutable<T> = { -readonly [K in keyof T]?: T[K] };
 
 /**
- * Resolve a quirk's recorded conformance judgement, FAIL-SAFE.
+ * Resolve a quirk's recorded conformance judgment, FAIL-SAFE.
  *
- * Only the two exact literals that make a claim are honoured; everything
+ * Only the two exact literals that make a claim are honored; everything
  * else - an absent field, `undefined`, or a value from a hand-crafted profile
  * that never went through `defineProfile`'s validation - resolves to
  * `"undetermined"`. The asymmetry is the point: the direction that would be

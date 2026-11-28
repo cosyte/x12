@@ -337,7 +337,7 @@ describe("build837P - maximal optional coverage", () => {
         {
           contactFunctionCode: "IC",
           name: "HELP DESK",
-          communications: [{ qualifier: "TE", value: "5551234567" }],
+          communications: [{ qualifier: "TE", value: "5555550101" }],
         },
       ],
     },
