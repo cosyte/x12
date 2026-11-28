@@ -137,7 +137,7 @@
  * - **It does not trim.** A whitespace-only control number is NOT refused:
  *   `padControl(" ", 9)` still answers `"00000000 "`. `buildTA1` imports no
  *   `pad` at all, so it emits whatever whitespace it was handed, verbatim.
- *   Trimming would be a normalisation rule, and no source consulted for this
+ *   Trimming would be a normalization rule, and no source consulted for this
  *   package states one. The in-package guards this mirrors are all byte-strict
  *   `=== ""` for the same reason. This is a real residual, and it is recorded in
  *   `KNOWN-LIMITATIONS.md` rather than claimed away.
@@ -161,7 +161,7 @@
  *   module guarantees is the property: **a control number routed through
  *   {@link requireControlNumber} is refused unless it is a non-empty string.**
  *
- * @see `test/builder-control-number-empty.test.ts` - the behavioural gate, one
+ * @see `test/builder-control-number-empty.test.ts` - the behavioral gate, one
  * red case per routed slot, the disclosed precedence move, and a drift pin that
  * reds if one of the nine builders it names by hand loses a guard.
  * @see `test/builder-control-number-type.test.ts` - the type half: the four

@@ -39,7 +39,7 @@ import type { X12Decimal } from "../../decimal.js";
  * itself was deliberately NOT re-stamped: which published guide identifier
  * a partner accepts is a partner fact rather than a spec fact, and changing
  * bytes this library already emitted would break the partners it works with
- * today. The READ side is unaffected - `get837Claims` recognises all of
+ * today. The READ side is unaffected - `get837Claims` recognizes all of
  * these references.
  *
  * @example

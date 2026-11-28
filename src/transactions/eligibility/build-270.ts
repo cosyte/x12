@@ -124,7 +124,7 @@ function requireSlot<T>(
  * more often than as `undefined`, and every string field on these specs already
  * collapses both with `??`. Without it an `address: null` or a
  * `procedure: null` read as PRESENT, and the emitter dereferenced it for an
- * untyped `TypeError`. A missing optional is not a defect, so this normalises
+ * untyped `TypeError`. A missing optional is not a defect, so this normalizes
  * rather than refuses. @internal
  */
 function absentIfNull<T>(value: T | null | undefined): T | undefined {

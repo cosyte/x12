@@ -19,8 +19,6 @@
  * narrow on `!== undefined`.
  */
 
-import type { Buffer } from "node:buffer";
-
 import { parseX12 } from "../../parser/index.js";
 import type {
   X12Interchange,
@@ -84,10 +82,10 @@ const IMPLEMENTED_GUIDES_999 = implementedGuides("999");
 
 /**
  * Decode a 005010X231A1 Implementation Acknowledgment from a raw `string`
- * or `Buffer`. Returns the typed {@link X12Ack999} or `undefined` when the
- * input does not contain any 999 transaction set. Lenient on parse: every
- * recoverable deviation surfaces as an envelope-level warning (see
- * {@link X12Ack999.warnings}).
+ * or its bytes (`Buffer` or `Uint8Array`). Returns the typed
+ * {@link X12Ack999} or `undefined` when the input does not contain any 999
+ * transaction set. Lenient on parse: every recoverable deviation surfaces as
+ * an envelope-level warning (see {@link X12Ack999.warnings}).
  *
  * @example
  * ```ts
@@ -100,7 +98,7 @@ const IMPLEMENTED_GUIDES_999 = implementedGuides("999");
  * ```
  */
 export function parse999(
-  raw: string | Buffer,
+  raw: string | Uint8Array,
   options: X12ParseOptions = {},
 ): X12Ack999 | undefined {
   const interchange = parseX12(raw, options);

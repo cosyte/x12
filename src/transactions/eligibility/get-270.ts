@@ -78,6 +78,8 @@
  * Inquiry and Response (270/271).
  */
 
+import { Buffer } from "node:buffer";
+
 import { lookupServiceType } from "../../code-lists/service-type.js";
 import { ISA_MIN_LENGTH } from "../../parser/delimiters.js";
 import { parseX12 } from "../../parser/index.js";
@@ -156,7 +158,7 @@ const EXPECTED_PARENT_LEVEL: Readonly<Record<string, string | undefined>> = Obje
 
 /**
  * The conventional delimiter set, as this package's own builders emit it.
- * A document declaring anything else is honoured exactly as declared; the
+ * A document declaring anything else is honored exactly as declared; the
  * difference is only what `X12_270_NON_CONVENTIONAL_DELIMITER` reports.
  * @internal
  */
@@ -232,10 +234,13 @@ export function get270Inquiry(
  * ```
  */
 export function parse270Inquiries(
-  raw: string | Buffer,
+  raw: string | Uint8Array,
   options: X12ParseOptions = {},
 ): readonly X12Inquiry[] {
-  const text = typeof raw === "string" ? raw : raw.toString("utf8");
+  const text =
+    typeof raw === "string"
+      ? raw
+      : Buffer.from(raw.buffer, raw.byteOffset, raw.byteLength).toString("utf8");
   const interchange = parseX12(text, options);
   return collectInquiries(interchange, text);
 }

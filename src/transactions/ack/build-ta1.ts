@@ -202,7 +202,7 @@ export function buildTA1(spec: BuildTA1Spec, options: BuildTA1Options = {}): Ta1
   // Every `esc` call runs BEFORE any emptiness test, and in the same order as
   // at base, so no spec that was refused at base is refused differently here:
   // the type refusal `esc` throws still reaches a wrong-typed element first,
-  // whichever slot it sits in. The only behaviour that moves is the four cells
+  // whichever slot it sits in. The only behavior that moves is the four cells
   // that BUILT.
   const interchangeControlNumber = esc(spec.interchangeControlNumber);
   const interchangeDate = esc(spec.interchangeDate);
@@ -288,7 +288,7 @@ function refuseSpec(message: string): never {
  * mistake onto the registry consumers grade INBOUND documents with.**
  *
  * **It is byte-strict and does NOT trim, exactly as the control-number guard is
- * not.** A whitespace-only element still builds. Trimming is a normalisation
+ * not.** A whitespace-only element still builds. Trimming is a normalization
  * rule and no source consulted for this package states one; that residual is
  * recorded in `KNOWN-LIMITATIONS.md` rather than claimed away.
  *

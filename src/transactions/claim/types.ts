@@ -16,7 +16,7 @@
  * Variant discrimination. {@link X12Claim837Variant} drives the
  * service-line discriminated union ({@link X12_837ServiceLine}). The
  * walker reads ST-03's implementation convention reference where it
- * recognises one (the table lives beside `get837Claims`, and the sources
+ * recognizes one (the table lives beside `get837Claims`, and the sources
  * every key came from are named there); otherwise infers from service-line
  * segment id (SV1 → P, SV2 → I, SV3 → D); otherwise marks the variant
  * `"unknown"` and emits `X12_837_UNKNOWN_VARIANT`. That inference takes the

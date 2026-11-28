@@ -15,12 +15,12 @@
 import type { X12Profile, X12ProfileQuirk } from "./types.js";
 
 /**
- * Normalise the `extends` input to a readonly array. Accepts a single
+ * Normalize the `extends` input to a readonly array. Accepts a single
  * profile or an array; returns `[]` for `undefined`.
  *
  * @internal
  */
-export function normaliseParents(
+export function normalizeParents(
   ext: X12Profile | readonly X12Profile[] | undefined,
 ): readonly X12Profile[] {
   if (ext === undefined) return [];

@@ -15,10 +15,21 @@ import type { X12Segment } from "./segment.js";
 import type { X12ParseWarning, X12UnexpectedSegmentContext } from "./warnings.js";
 
 /**
- * Positional context attached to every warning and fatal error. Fields are
- * 1-indexed against the X12 spec convention (interchange first, then group,
- * then transaction, then segment, then element within that segment, then
- * component within that element).
+ * Positional context attached to every warning and fatal error. Each field has
+ * its own base:
+ *
+ * - `segmentIndex` counts from 0. From `parseX12` it counts across the whole
+ *   interchange, so the ISA is 0. From a typed reader (`get835`,
+ *   `get837Claims`, and the rest) it counts within the transaction set read,
+ *   so the ST is 0 and the value indexes `tx.segments`.
+ * - `interchangeIndex`, `groupIndex`, and `transactionIndex` count from 0, as
+ *   indexes into the parsed arrays (`ix.groups[groupIndex]`). A typed reader
+ *   sees one transaction set and reports `transactionIndex: 0`.
+ * - `elementIndex` is the X12 element position, counted from 1 as the
+ *   implementation guides number it (ISA-12 is 12), which is also its index
+ *   in a segment's `elements`.
+ * - `componentIndex` counts from 1 and `repetitionIndex` from 0, as in a
+ *   `getSegmentValue` path.
  *
  * All fields past `segmentIndex` are optional - for a top-level fatal like
  * `X12_EMPTY_INPUT` only `segmentIndex: 0` is populated; for a per-element
@@ -45,9 +56,12 @@ export interface X12Position {
 }
 
 /**
- * Callback invoked inline each time the parser emits a Tier-2 warning.
- * Always fires BEFORE the warning is appended to `X12Interchange.warnings`
- * so consumers observe warnings in the same order the parser discovered them.
+ * Callback `parseX12` calls once for each Tier-2 warning it collected, in the
+ * order the parser found them. The calls come after the whole input has been
+ * decoded and before `parseX12` returns, so by the first call every warning is
+ * already in `X12Interchange.warnings`. A callback that throws is ignored and
+ * the parse goes on. In strict mode a warning is thrown instead, and the
+ * callback is not called.
  *
  * @example
  * ```ts
@@ -61,7 +75,7 @@ export interface X12Position {
 export type OnWarningCallback = (warning: X12ParseWarning) => void;
 
 /**
- * Options accepted by `parseX12` to tune lenient/strict behaviour. Every
+ * Options accepted by `parseX12` to tune lenient/strict behavior. Every
  * field is optional; `parseX12(raw, {})` is valid and produces the library
  * defaults.
  *
@@ -444,7 +458,7 @@ export type X12OrphanAnchorKind = X12OrphanAnchor["kind"];
  * inside an open group is routed here even when it arrives BETWEEN an `ST`
  * and its `SE` - in which case it is lifted out of that transaction's
  * `segments` / `rawSegments` and appears only on this array. That is
- * long-standing behaviour (it predates this array; the segment simply used
+ * long-standing behavior (it predates this array; the segment simply used
  * to be discarded), and it is the one case where `ix.groups` is not the whole
  * typed model.
  *

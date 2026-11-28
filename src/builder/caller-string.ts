@@ -292,7 +292,7 @@ export function describeCallerValue(value: unknown): string {
  * segment before it reaches `esc`, and at base `escapeRelease(null)` and
  * `escapeRelease(undefined)` both threw an untyped `TypeError`. Turning those
  * two into a typed, code-tagged refusal is a strict improvement and no
- * previously-building spec changes behaviour.
+ * previously-building spec changes behavior.
  *
  * @param value the caller-supplied element value, typed as a string and not
  * trusted to be one
@@ -434,7 +434,7 @@ function requireEscapableDelimiters(
  * lenient mode. This guard applies that same predicate, imported rather than
  * restated, to the set a CALLER declares. **A builder that composes a document
  * its own parser refuses to read is disagreeing with itself**, and that is the
- * whole argument. No normalisation rule is invented and none is needed: nothing
+ * whole argument. No normalization rule is invented and none is needed: nothing
  * is trimmed, coerced, substituted or padded, and a set that does not satisfy
  * the read side's own predicate is refused rather than repaired.
  *

@@ -156,7 +156,7 @@ function unescapeNonString(
  * delimiters (or the release character itself) is preceded by `?`; other
  * bytes pass through verbatim. The companion to {@link unescapeRelease}.
  *
- * **Throws `TypeError` on a non-string, and the previous behaviour was the
+ * **Throws `TypeError` on a non-string, and the previous behavior was the
  * defect.** This function is declared over `string`, but a JavaScript or
  * JSON-driven caller is not held to that. Reading `value.length` gave three
  * different wrong answers depending on what arrived: a `number`, a `boolean`
@@ -217,7 +217,7 @@ export function escapeRelease(value: string, delimiters: Delimiters): string {
 }
 
 /**
- * Split a string by `sep`, honouring the `?`-release-character escape so
+ * Split a string by `sep`, honoring the `?`-release-character escape so
  * an escaped separator (`?sep`) is treated as part of the surrounding token.
  * Dangling-release warnings are NOT emitted here - the caller (which knows
  * the right positional context) re-runs {@link unescapeRelease} on each
