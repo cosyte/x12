@@ -51,4 +51,7 @@ jobs:
     uses: cosyte/.github/.github/workflows/release.yml@993cd5ea41380cb12dbeb463662527ab7ad1effc # workflows-2026-11-28-993cd5ea4138
     with:
       package-name: "@cosyte/x12"
+      # Before the publish, pack the package, install the tarball into a clean directory, and load
+      # each entry point by name.
+      run-package-checks: true
     secrets: inherit
