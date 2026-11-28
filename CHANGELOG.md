@@ -2,6 +2,8 @@
 
 ## 0.1.18
 
+This version was tagged and never published to npm; its changes first shipped in 0.1.19.
+
 ### Patch Changes
 
 - a6933af: The package description and the README tagline no longer say the serializer emits "spec-clean" output: `serializeX12` emits the segments it read verbatim, and the builders refuse what they cannot write exactly.
