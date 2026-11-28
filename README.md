@@ -376,7 +376,8 @@ builders are the exception and name no value at all. Log `err.code`, not `err.me
 builder.
 
 **What you still own.** Transport, storage, retention, access control, audit logging, and every log
-line your own code writes. This library makes no HIPAA compliance claim on your behalf.
+line your own code writes. Whether your system meets HIPAA is your organization's determination,
+and this library makes none on your behalf.
 
 ## Contributing
 
