@@ -1,5 +1,5 @@
 /**
- * `X12-BODY-DEGENERATE-RELEASE-SEPARATOR`: a BODY segment whose element
+ * #100: a BODY segment whose element
  * separator IS the release character now splits literally, as the envelope
  * splitter and the segment-terminator scanner already did.
  *
@@ -30,11 +30,11 @@
  *
  * ## 🛑 This changes how an already-published document decodes, deliberately
  *
- * Exactly like `X12-ENVELOPE-SPLITTER-NOT-RELEASE-AWARE`, and on the same
+ * Exactly like #96, and on the same
  * tiebreak: CONSISTENCY with the guard this package already carried in two
  * places, NOT a spec clause. 005010 does not transmit a release character at
  * all, so nothing in it says what a `?` means when a sender has declared `?` as
- * structure. What is different from that slice is the direction: there is no
+ * structure. What is different from that change is the direction: there is no
  * symmetric reading to lose here. A one-element segment with an id of
  * `(non-spec)` is not an alternative reading of `NM1?85?2?ACME`, and no reader
  * in this package could act on it.
@@ -111,7 +111,7 @@ function decode(
   return { segment, codes };
 }
 
-describe("X12-BODY-DEGENERATE-RELEASE-SEPARATOR: a body segment frames its elements", () => {
+describe("#100: a body segment frames its elements", () => {
   it("🩺 an inbound degenerate interchange decodes its body instead of one `(non-spec)` blob", () => {
     const raw = degenerateIx("NM1?85?2?ACME CLINIC?????XX?1234567893");
     const parsed = parseX12(raw);
@@ -166,7 +166,7 @@ describe("X12-BODY-DEGENERATE-RELEASE-SEPARATOR: a body segment frames its eleme
   });
 });
 
-describe("X12-BODY-DEGENERATE-RELEASE-SEPARATOR: the honest controls", () => {
+describe("#100: the honest controls", () => {
   it("the conventional delimiter set is untouched - a released separator still frames as one element", () => {
     const { segment, codes } = decode("REF*EA*RCV?*NEXT", NORMAL);
     expect(segment.elements).toEqual(["REF", "EA", "RCV?*NEXT"]);
@@ -206,7 +206,7 @@ describe("X12-BODY-DEGENERATE-RELEASE-SEPARATOR: the honest controls", () => {
     // `findUnescapedTerminator` guards its OWN role only, so with `?` as the
     // element separator a segment ending in an empty last element puts a `?`
     // immediately before the terminator and the scanner reads that as an
-    // escape. The two segments merge. This slice does not touch framing.
+    // escape. The two segments merge. This change does not touch framing.
     //
     // 🩺 But the READ of the merged blob DID move, and "framing is untouched"
     // must not be read as "nothing about this residual moved" - a first draft
@@ -234,9 +234,9 @@ describe("X12-BODY-DEGENERATE-RELEASE-SEPARATOR: the honest controls", () => {
   });
 
   it("🛑 no case moves onto a NEW warning code, in either direction", () => {
-    // The rule the widening slices in this lineage were built on: a case that
+    // The rule the widening changes in this lineage were built on: a case that
     // moves onto a new code blinds every consumer predicate written against the
-    // old one. This slice mints no code. It does SUBTRACT one, in one place -
+    // old one. This change mints no code. It does SUBTRACT one, in one place -
     // the spurious `X12_DANGLING_RELEASE_CHAR` above - and adds none anywhere.
     // An INTERIOR empty element and a doubled separator both frame here and
     // both were inside the one-element blob at base.

@@ -277,7 +277,7 @@ describe("build834 - maintenance-type refusals", () => {
     expect(() => build834(spec)).toThrow(Enrollment834BuildError);
   });
 
-  // X12-BUILDER-BOUNDS. The branch fires BECAUSE the value is over-long, so
+  // #51. The branch fires BECAUSE the value is over-long, so
   // this site echoed the whole thing: measured at 120,066 bytes on the base
   // commit. Every caller value now goes through `renderCallerValue`, whose
   // rendered fragment is capped at BUILD_REFUSAL_VALUE_MAX_RENDERED; 500
@@ -321,7 +321,7 @@ describe("build834 - PHI safety", () => {
   });
 });
 
-describe("build834 - refusal-message bounds (X12-BUILDER-BOUNDS)", () => {
+describe("build834 - refusal-message bounds (#51)", () => {
   // Two of the SEVEN slots that had no length gate at all. INS-03 and HD-01
   // are 2-3 character X12 Code Source 875 values; the refusal echoed whatever
   // arrived, so an unknown code of any size became the message.
@@ -376,7 +376,7 @@ describe("build834 - refusal-message bounds (X12-BUILDER-BOUNDS)", () => {
 });
 
 // ---------------------------------------------------------------------------
-// X12-EMPTY-CONTROL-NUMBER-FABRICATED: the three envelope control-number pairs.
+// #101: the three envelope control-number pairs.
 // ---------------------------------------------------------------------------
 
 describe("build834 - an empty envelope control number is refused", () => {
@@ -435,7 +435,7 @@ describe("build834 - an empty envelope control number is refused", () => {
   });
 });
 
-describe("X12-CONTROL-NUMBER-GUARD-NOT-TYPE-CHECKED: build834", () => {
+describe("#102: build834", () => {
   // One red case per slot this builder routes through `requireControlNumber`,
   // with an ARRAY - the shape that, at base commit `a226595`, walked past the
   // byte-strict `=== ""` test and reached `padControl`, which took the pad
@@ -492,7 +492,7 @@ describe("X12-CONTROL-NUMBER-GUARD-NOT-TYPE-CHECKED: build834", () => {
   });
 });
 
-describe("build834 - X12-EMIT-DEGENERATE-RELEASE-DELIMITER", () => {
+describe("build834 - #106", () => {
   it('🩺 refuses a delimiter set whose component separator is the release character "?"', () => {
     // The guard is in `makeCallerEscaper`, so it reaches this builder without
     // naming it - but a source gate establishes nothing about behaviour, so the

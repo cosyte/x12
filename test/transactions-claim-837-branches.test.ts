@@ -70,7 +70,7 @@ describe("get837Claims - cross-variant SVx segments are ignored and WARNED, neve
   // 🩺 Ignoring the segment is the right call: SV1-02 and SV2-03 are both the
   // line charge, so reading an SV2 into a P-shaped line would mint a wrong
   // money value. What is NOT acceptable is doing it quietly, which is what
-  // X12-837-SV-SILENT-ZERO closed. The line ships with `charge` and `units`
+  // #67 closed. The line ships with `charge` and `units`
   // at their seeded `undefined` (a fabricated `0` through `0.0.12`), and
   // X12_837_SERVICE_LINE_NOT_DECODED is the channel that says WHY they are
   // empty - `undefined` alone does not distinguish this from an SVx that

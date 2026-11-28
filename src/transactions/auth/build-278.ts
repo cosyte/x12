@@ -481,7 +481,7 @@ function enforceReview(
   // `null` is what a `JSON.parse`d spec carries for an absent optional, and
   // `??` answers it as absent; a guard that tested `undefined` alone refused a
   // spec the emitter would have defaulted to `EV` and built cleanly. That is
-  // `X12-CALLER-VALUE-RESIDUALS`' recorded regression in the other direction,
+  // #53's recorded regression in the other direction,
   // and this file's own test caught it before it shipped.
   const resolvedLevel = review.levelCode ?? DEFAULT_REVIEW_LEVEL;
   if (!REVIEW_LEVEL_CODES.includes(resolvedLevel)) {

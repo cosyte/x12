@@ -1,5 +1,5 @@
 /**
- * `X12-EMIT-DEGENERATE-RELEASE-DELIMITER`: a builder refuses a delimiter set in
+ * #106: a builder refuses a delimiter set in
  * which the release character `?` is also a delimiter, because on such a set it
  * cannot emit a document it can read back.
  *
@@ -84,8 +84,8 @@
  *   (*"no NEW document of that shape is composed"*) and the gate falsified both.
  *   State the bound as a property of the SET, never of the document. The
  *   separate question of whether a declared value is even SHAPED like a
- *   delimiter was filed from this slice and closed by
- *   `X12-EMIT-DELIMITER-SHAPE-UNCHECKED`, as a SECOND guard beside this one -
+ *   delimiter was filed from this change and closed by
+ *   #107, as a SECOND guard beside this one -
  *   this equality test is byte-for-byte unchanged.
  * - **The read side.** `parseX12` still accepts every degenerate set and
  *   `decodeSegment` still frames a degenerate body segment. Documents this
@@ -150,7 +150,7 @@ const ROLES: readonly (readonly [string, string])[] = [
   ["segmentTerminator", "segment terminator"],
 ];
 
-describe("X12-EMIT-DEGENERATE-RELEASE-DELIMITER: every role is refused", () => {
+describe("#106: every role is refused", () => {
   it.each(ROLES)(
     '🩺 `buildInterchange` refuses `%s: "?"` and names the role',
     (option, roleName) => {
@@ -229,7 +229,7 @@ describe("X12-EMIT-DEGENERATE-RELEASE-DELIMITER: every role is refused", () => {
   });
 });
 
-describe("X12-EMIT-DEGENERATE-RELEASE-DELIMITER: the precedence a builder's own guards keep", () => {
+describe("#106: the precedence a builder's own guards keep", () => {
   it("🛑 `build999`'s AK9 count invariant still reports first", () => {
     // Measured base vs head: unchanged. A count invariant is a safety guard and
     // outranks a delimiter refusal.
@@ -309,7 +309,7 @@ describe("X12-EMIT-DEGENERATE-RELEASE-DELIMITER: the precedence a builder's own 
   });
 });
 
-describe("X12-EMIT-DEGENERATE-RELEASE-DELIMITER: the mechanism the refusal prevents", () => {
+describe("#106: the mechanism the refusal prevents", () => {
   // These assert the ESCAPE and the READ directly rather than through a
   // builder, because no builder reaches these bytes any more. They are what
   // makes the refusal non-arbitrary, and they red if the escaper is ever
@@ -379,7 +379,7 @@ describe("X12-EMIT-DEGENERATE-RELEASE-DELIMITER: the mechanism the refusal preve
   });
 });
 
-describe("X12-EMIT-DEGENERATE-RELEASE-DELIMITER: the honest controls", () => {
+describe("#106: the honest controls", () => {
   it("the conventional set still builds and reports what the caller passed", () => {
     const built = buildInterchange(interchangeSpec({}, ["CLM", "PATIENT?ACCT", "150.00"]));
     const clm = built.groups[0]?.transactions[0]?.segments[1];
@@ -400,7 +400,7 @@ describe("X12-EMIT-DEGENERATE-RELEASE-DELIMITER: the honest controls", () => {
   it("🩺 a MULTI-BYTE delimiter is not equal to `?`, and THIS guard still lets it past", () => {
     // The guard here is `=== "?"` and it is byte-for-byte unchanged: `"??"` is
     // not equal to `"?"` and this check does not stop it. What stops it is the
-    // SEPARATE shape guard `X12-EMIT-DELIMITER-SHAPE-UNCHECKED` added beside
+    // SEPARATE shape guard #107 added beside
     // this one, on the LENGTH arm - so the refusal a caller sees names the
     // length and not the release character. That is deliberate: the fix for the
     // disclosure this test used to carry was a second guard, never a bigger

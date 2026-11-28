@@ -45,8 +45,8 @@ export function parseTA1(interchange: X12Interchange): X12AckTA1 | undefined {
   // 🩺 Why this moved, and it is one function disagreeing with itself rather
   // than a spec clause anyone here has read. TA1 is an ordinary delimited
   // segment, so its FRAMING became release-aware with every other envelope
-  // segment's (`X12-ENVELOPE-SPLITTER-NOT-RELEASE-AWARE`; only the ISA, which
-  // is fixed-width, is split positionally), and `X12-TA1-EMIT-NOT-RELEASE-AWARE`
+  // segment's (#96; only the ISA, which
+  // is fixed-width, is split positionally), and #97
   // then made `buildTA1` release all five of its caller elements. Both halves
   // left this one reading the ESCAPE rather than the value, so measured on this
   // tree at base commit `67f1831`, over `parseX12` + `parseTA1` of what
@@ -65,7 +65,7 @@ export function parseTA1(interchange: X12Interchange): X12AckTA1 | undefined {
   // function "the only typed reader in the package that did not" and is DELETED,
   // not reworded: it was measured false by the readers that published `ST-03`
   // pre-unescape. A count of those readers stood here and is deleted too - it
-  // was wrong, and `X12-ST03-READ-NOT-RELEASE-AWARE` has since closed them.
+  // was wrong, and #109 has since closed them.
   //
   // The sink is `noop`, matching `parse999`: a dangling `?` at the end of an
   // element raises `X12_DANGLING_RELEASE_CHAR` through a dot-path read and is

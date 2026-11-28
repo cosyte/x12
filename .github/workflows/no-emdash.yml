@@ -1,6 +1,6 @@
 name: Em-dash gate
 
-# The em and en dash gate (ST8, ST34): the shared implementation in @cosyte/script-utils, run by
+# The em and en dash gate: the shared implementation in @cosyte/script-utils, run by
 # the shared workflow over every tracked file and over the pull request title, body and commit
 # messages, since the brand rule names commit messages explicitly. What this repository leaves out,
 # if anything, goes in scripts/check-no-emdash.exclude, which the gate reads for itself. The

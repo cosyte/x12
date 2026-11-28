@@ -1,5 +1,5 @@
 /**
- * `X12-QUANTITY-SILENT-DEFAULTS` - a decimal element that is PRESENT and does
+ * #66 - a decimal element that is PRESENT and does
  * not decode must never reach a consumer as a confident number.
  *
  * The defect this file closes: `elementDecimalOrZero` turned an unparseable
@@ -17,14 +17,14 @@
  *    them. An ABSENT element still returns `X12Decimal.ZERO` from
  *    `elementDecimalOrZero` and still does NOT warn: that is the helper's
  *    documented behaviour and is unchanged. What DID change, one slice later
- *    under `X12-837-SV-UNDEFINED-DECIMAL`, is that no reader in this library
+ *    under #83, is that no reader in this library
  *    calls that helper any more - every model slot it used to feed is
  *    `X12Decimal | undefined` and reads `undefined`. The reader cases below
  *    were updated with it; the helper cases were not.
  * 2. **The readers.** Every one of the six transaction readers that decodes a
  *    decimal is driven from literal EDI, not from a round trip. A round trip
  *    cannot exhibit this defect at all, because a builder cannot emit an
- *    unparseable decimal (`X12-DECIMAL-BYPASSES-THE-GUARD` made it refuse), so
+ *    unparseable decimal (#63 made it refuse), so
  *    only bytes can produce the input that matters.
  * 3. **The chokepoint.** A source scan requires every decimal read under
  *    `src/transactions/` to pass a sink, because the silence comes back the
@@ -83,7 +83,7 @@ function newSink(): { sink: X12DecimalWarningSink; warnings: X12ParseWarning[] }
 /**
  * Values `X12Decimal` does not decode, in the shapes real senders actually put
  * in a monetary or quantity element. Every one of them decoded to a confident
- * `0` (or a silent `undefined`) before this slice.
+ * `0` (or a silent `undefined`) before this change.
  *
  * **This list is what this library reads, not a claim about what X12.6 type R
  * permits.** Nobody here has read X12.6, so the last two entries are pinned as
@@ -255,7 +255,7 @@ describe("get835 - the headline case: a paid amount that reads 0 and never was",
     const { tx, delimiters } = txOf(raw, "835");
     const remit = get835(delimiters, tx);
 
-    // The slot reads `undefined` as of `X12-837-SV-UNDEFINED-DECIMAL`. Through
+    // The slot reads `undefined` as of #83. Through
     // `0.0.12` it was `X12Decimal.ZERO` and the warning was the ONLY thing
     // contradicting it; the model now says so in band as well.
     expect(remit?.payment.totalActualPayment).toBeUndefined();
@@ -395,7 +395,7 @@ describe("get834Enrollments - scoped to the member it was read from", () => {
 });
 
 // ---------------------------------------------------------------------------
-// 3b. The residual this file used to pin is CLOSED (X12-837-SV-SILENT-ZERO).
+// 3b. The residual this file used to pin is CLOSED (#67).
 //     The case stays, inverted: it now pins that the hole is warned rather
 //     than silent, so the disclosure cannot go stale in either direction.
 // ---------------------------------------------------------------------------
@@ -403,8 +403,8 @@ describe("get834Enrollments - scoped to the member it was read from", () => {
 describe("the guarantee is about an element a reader DECODED, not about every 0", () => {
   it("🩺 an 837 line whose variant disagrees with its SVx reads undefined / undefined, WARNED", () => {
     // This case shipped with `#66` asserting the LEAK: 0 / 0 with no warning
-    // on any channel. `X12-837-SV-SILENT-ZERO` closed the silence and left the
-    // 0; `X12-837-SV-UNDEFINED-DECIMAL` closed the 0. `decodeSv1` still
+    // on any channel. #67 closed the silence and left the
+    // 0; #83 closed the 0. `decodeSv1` still
     // returns before reading anything when the resolved variant is not "P",
     // so NO decimal is read and the decimal sink is still never consulted -
     // `openServiceLine` now seeds `charge` / `units` at `undefined` instead of

@@ -1,5 +1,5 @@
 /**
- * `X12-VARIANT-LOOKUP-PROTOTYPE`: a lookup table built as a bare object
+ * #69: a lookup table built as a bare object
  * literal inherits `Object.prototype`, so indexing one with a key that came
  * off the wire resolves TRUTHY for **every own property of
  * `Object.prototype`**. Say that, never a list: the set is engine- and
@@ -157,7 +157,7 @@ function channel(sub: X12_837Submission): string[] {
 // 1. ST-03 -> VARIANT_BY_ICR. The headline.
 // ---------------------------------------------------------------------------
 
-describe("X12-VARIANT-LOOKUP-PROTOTYPE: an inherited-key ST-03 resolves like any other unknown", () => {
+describe("#69: an inherited-key ST-03 resolves like any other unknown", () => {
   for (const key of INHERITED_KEYS) {
     it(`🩺 ST-03 "${key}" is a guide the reader does not implement, so it gets no reading`, () => {
       // At base `variant` was a function or `Object.prototype` itself, and the
@@ -192,7 +192,7 @@ describe("X12-VARIANT-LOOKUP-PROTOTYPE: an inherited-key ST-03 resolves like any
   });
 });
 
-describe("X12-VARIANT-LOOKUP-PROTOTYPE: with no SVx to fall back on, the variant is unknown", () => {
+describe("#69: with no SVx to fall back on, the variant is unknown", () => {
   for (const key of ["constructor", "valueOf", "__proto__", "toString"] as const) {
     it(`🩺 ST-03 "${key}" with no SVx anywhere gets no reading`, () => {
       // At base this channel was `[]`, because the inherited key resolved
@@ -223,7 +223,7 @@ describe("X12-VARIANT-LOOKUP-PROTOTYPE: with no SVx to fall back on, the variant
 // 2. seg.id -> VARIANT_BY_SV_SEGMENT.
 // ---------------------------------------------------------------------------
 
-describe("X12-VARIANT-LOOKUP-PROTOTYPE: the SVx fallback table is keyed by a wire segment id", () => {
+describe("#69: the SVx fallback table is keyed by a wire segment id", () => {
   it("a segment id outside SV1 / SV2 / SV3 does not resolve a variant", () => {
     // `seg.id` is the segment's first element. The X12 segment-id grammar
     // makes an inherited key unreachable through a well-formed document
@@ -239,7 +239,7 @@ describe("X12-VARIANT-LOOKUP-PROTOTYPE: the SVx fallback table is keyed by a wir
 // 3. HL-03 -> EXPECTED_PARENT_LEVEL.
 // ---------------------------------------------------------------------------
 
-describe("X12-VARIANT-LOOKUP-PROTOTYPE: an inherited-key HL-03 gets no synthesized expectation", () => {
+describe("#69: an inherited-key HL-03 gets no synthesized expectation", () => {
   function parseHl(levelCode: string): X12_837Submission {
     return parse837("005010X222A2", [
       "HL*1**20*1~",
@@ -292,7 +292,7 @@ describe("X12-VARIANT-LOOKUP-PROTOTYPE: an inherited-key HL-03 gets no synthesiz
 // 4. An LX that opens no Loop 2400 at all.
 // ---------------------------------------------------------------------------
 
-describe("X12-VARIANT-LOOKUP-PROTOTYPE: an LX that opens no service line says so", () => {
+describe("#69: an LX that opens no service line says so", () => {
   it("🩺 an LX + SV1 arriving before any CLM: the whole line is off the model", () => {
     // At base: `claims: []`, `warnings: []`. An $8,500 charge and 4 units
     // left the typed model with no diagnostic on any channel.
@@ -329,7 +329,7 @@ describe("X12-VARIANT-LOOKUP-PROTOTYPE: an LX that opens no service line says so
   });
 });
 
-describe("X12-VARIANT-LOOKUP-PROTOTYPE: what X12_837_SERVICE_LINE_DROPPED says and where it points", () => {
+describe("#69: what X12_837_SERVICE_LINE_DROPPED says and where it points", () => {
   function dropped(sub: X12_837Submission): X12ParseWarning | undefined {
     return sub.warnings.find((w) => w.code === WARNING_CODES.X12_837_SERVICE_LINE_DROPPED);
   }
@@ -369,7 +369,7 @@ describe("X12-VARIANT-LOOKUP-PROTOTYPE: what X12_837_SERVICE_LINE_DROPPED says a
 // 5. The same shape in the bundled code lists, reached through the 837.
 // ---------------------------------------------------------------------------
 
-describe("X12-VARIANT-LOOKUP-PROTOTYPE: the code-list lookups answer undefined for an inherited key", () => {
+describe("#69: the code-list lookups answer undefined for an inherited key", () => {
   const lookups: readonly (readonly [string, (code: string) => unknown])[] = [
     ["lookupCarc", lookupCarc],
     ["lookupRarc", lookupRarc],
@@ -413,7 +413,7 @@ describe("X12-VARIANT-LOOKUP-PROTOTYPE: the code-list lookups answer undefined f
   });
 });
 
-describe("X12-VARIANT-LOOKUP-PROTOTYPE: reached through the 837 walker, on real bytes", () => {
+describe("#69: reached through the 837 walker, on real bytes", () => {
   it("🩺 an HI qualifier of `constructor` warns, exactly like an unknown one", () => {
     // At base: `warnings: []`, and the diagnosis landed with
     // `codeSystem: "unknown"` and nothing to say so.
@@ -494,11 +494,11 @@ function casBody(reasonCode: string): readonly string[] {
 
 // ---------------------------------------------------------------------------
 // 6. What the dropped-line code does NOT promise. Each of these was a claim
-//    this slice made and a refuter measured false; they are pinned so the
+//    this change made and a refuter measured false; they are pinned so the
 //    prose cannot drift back.
 // ---------------------------------------------------------------------------
 
-describe("X12-VARIANT-LOOKUP-PROTOTYPE: the bounds of X12_837_SERVICE_LINE_DROPPED", () => {
+describe("#69: the bounds of X12_837_SERVICE_LINE_DROPPED", () => {
   /** Parse with a caller `type` a TypeScript caller could not write. */
   function parseWithForeignType(body: readonly string[], type: string): X12_837Submission {
     const segs = [
@@ -532,7 +532,7 @@ describe("X12-VARIANT-LOOKUP-PROTOTYPE: the bounds of X12_837_SERVICE_LINE_DROPP
   });
 
   it("🩺 a dropped LX still clears the active entity, so a trailing N3/N4 attaches to nobody", () => {
-    // The regression control for this slice's own near-miss: returning early
+    // The regression control for this change's own near-miss: returning early
     // from the LX case skipped the `activeEntity` reset, and the address below
     // silently landed on the party the last NM1 left active, which on this
     // document is the Loop 2320 OTHER SUBSCRIBER named just above the `LX` -
@@ -556,7 +556,7 @@ describe("X12-VARIANT-LOOKUP-PROTOTYPE: the bounds of X12_837_SERVICE_LINE_DROPP
 
   it("a line-level DTP / AMT / NTE after a dropped LX lands on the ENCLOSING CLAIM", () => {
     // Pre-existing walker behaviour, identical at `a33c208`, pinned because
-    // the first draft of this slice's disclosure called these values "absent"
+    // the first draft of this change's disclosure called these values "absent"
     // and they are not: they are re-attributed, which is harder to notice.
     const sub = parse837(
       NO_VARIANT_ICR,
@@ -572,7 +572,7 @@ describe("X12-VARIANT-LOOKUP-PROTOTYPE: the bounds of X12_837_SERVICE_LINE_DROPP
     // The other half of the route-dependent behaviour. This case used to pin
     // the REF landing on whichever party the last NM1 left active - a
     // line-item control number surfacing in the payer of the claim that opens
-    // AFTER it. That was the residual `X12-837-LOOP-RESIDUALS` left open, and
+    // AFTER it. That was the residual #71 left open, and
     // closing it turned this assertion red, as it was written to. What is
     // pinned now is the corrected behaviour: on this route the REF goes where
     // the date, the amount and the note already went, which is nowhere.
@@ -594,7 +594,7 @@ describe("X12-VARIANT-LOOKUP-PROTOTYPE: the bounds of X12_837_SERVICE_LINE_DROPP
       "CLM*PT-ACCT-901*8500***11:B:1*Y*A*Y*Y~",
     ]).sub;
     // The whole channel. Correcting the attribution added no code and lost
-    // none, but the follow-up residual `X12-DISCARD-AFTER-STRAY-LX` since
+    // none, but the follow-up residual #73 since
     // added one for the discarded ENTITY segments: the trailing `REF` here is
     // reported at itself by `X12_837_ENTITY_SEGMENT_DISCARDED_AFTER_LX`. The
     // `DTP` / `AMT` / `NTE` are not, and that is the code's stated bound
@@ -614,7 +614,7 @@ describe("X12-VARIANT-LOOKUP-PROTOTYPE: the bounds of X12_837_SERVICE_LINE_DROPP
     // This bound used to read "still dropped in SILENCE, disclosed not
     // fixed": `X12_837_SERVICE_LINE_DROPPED` is anchored at the LX, so a
     // service segment arriving with no LX had nothing to anchor to and
-    // reported on no channel. `X12-837-LOOP-RESIDUALS` closed that with
+    // reported on no channel. #71 closed that with
     // `X12_837_SERVICE_SEGMENT_WITHOUT_LX`, anchored at the service segment
     // itself. The bound on THIS code is unchanged and is what the case
     // still pins: it is raised at an LX, so it is not the code that reports

@@ -1,5 +1,5 @@
 /**
- * `X12-ST03-READ-NOT-RELEASE-AWARE`: the typed readers that publish `ST-03`
+ * #109: the typed readers that publish `ST-03`
  * published the escape rather than the value.
  *
  * ## The census, re-measured at base `49e7ac8`, and the filed line was a FLOOR
@@ -15,7 +15,7 @@
  *
  * ## The grounding, and what it deliberately is NOT
  *
- * This package disagreeing with itself, exactly as `X12-TA1-RESIDUALS` was
+ * This package disagreeing with itself, exactly as #108 was
  * grounded: every dot-path read (`elementValue`, `elementOptional`,
  * `componentOptional`, all through `getSegmentValue`) already unescapes, and
  * `parse999` decodes `AK2-03`. Nothing here rests on a TR3 usage clause and
@@ -25,14 +25,14 @@
  * pattern-matched; the `""` and whitespace cells are pinned below exactly as
  * they behaved at base.
  *
- * ## 🛑 WHAT THIS SLICE DELIBERATELY DOES NOT MOVE
+ * ## 🛑 WHAT THIS CHANGE DELIBERATELY DOES NOT MOVE
  *
  * `ST-03` is also what the 837 variant resolver and both 277CA tests key on.
  * Those three tests still key on the RAW text, and the invariance is pinned
  * below on the document that would move first. Keying on the decoded text is a
  * change to how an already published document decodes - on the 837 it makes
  * the declaration beat the `SVx` fallback, which is the property
- * `X12-VARIANT-ICR-UNGROUNDED` shipped, and on the pinned document it stops a
+ * #89 shipped, and on the pinned document it stops a
  * service line decoding. That is a separate slice and it is filed, not taken.
  */
 
@@ -271,7 +271,7 @@ describe("what the decode leaves alone", () => {
 describe("🛑 no keyed decision moves: the three ST-03 tests still key on the raw text", () => {
   /**
    * The discriminating document. `componentSeparator` is `X`, which is
-   * admissible (`X12-EMIT-DELIMITER-SHAPE-UNCHECKED` left a letter delimiter
+   * admissible (#107 left a letter delimiter
    * admissible) and which is also a character of every guide identifier the
    * variant table is keyed on. Its `ST-03` frames as `005010?X222A1` and
    * decodes to `005010X222A1`, the PROFESSIONAL guide; its only service

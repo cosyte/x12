@@ -1,5 +1,5 @@
 /**
- * `X12-EMPTY-CONTROL-NUMBER-FABRICATED`: an empty control number was accepted
+ * #101: an empty control number was accepted
  * on emit, and at ISA-13 it was **invented** rather than merely dropped.
  *
  * ## The defect
@@ -71,7 +71,7 @@
  * claimed the opposite.
  *
  * **No census of the slots that are NOT routed is published here.** Growing one
- * is the runaway ADR 0016 exists to stop, and this package has been refuted for
+ * is a hand-kept count that goes stale, and this package has been refuted for
  * publishing one three times. The claim is the property: a control number
  * routed through `requireControlNumber` is refused when empty.
  */
@@ -137,7 +137,7 @@ function withTransactionControlNumber(value: string): InterchangeSpec {
   };
 }
 
-describe("X12-EMPTY-CONTROL-NUMBER-FABRICATED: buildInterchange", () => {
+describe("#101: buildInterchange", () => {
   it("builds the control fixture with every control number intact", () => {
     // The green control. Without it the three red cases below would pass on a
     // fixture that was broken for some other reason.
@@ -191,7 +191,7 @@ describe("X12-EMPTY-CONTROL-NUMBER-FABRICATED: buildInterchange", () => {
 
   it("does not refuse a SHORT control number: zero-padding a supplied value is the point", () => {
     // The guard must not be read as "ISA-13 must be nine characters". A caller
-    // who supplies `"1"` gets `"000000001"`, unchanged by this slice.
+    // who supplies `"1"` gets `"000000001"`, unchanged by this change.
     const ix = buildInterchange({ ...IX_SPEC, interchangeControlNumber: "1" });
     expect(ix.isa.elements[13]).toBe("000000001");
   });
@@ -226,7 +226,7 @@ const ACK_SPEC: Build999Spec = {
   },
 };
 
-describe("X12-EMPTY-CONTROL-NUMBER-FABRICATED: build999", () => {
+describe("#101: build999", () => {
   it("builds the control fixture clean", () => {
     const ix = build999(ACK_SPEC);
     expect(ix.warnings).toHaveLength(0);
@@ -360,7 +360,7 @@ const ISA_BUILDERS = [
 /** The three envelope pairs, as the slot literal each guard passes. */
 const ENVELOPE_SLOTS = ["ISA-13 / IEA-02", "GS-06 / GE-02", "ST-02 / SE-02"] as const;
 
-describe("X12-EMPTY-CONTROL-NUMBER-FABRICATED: the drift pin", () => {
+describe("#101: the drift pin", () => {
   it("every ISA builder guards all three envelope control-number pairs", () => {
     const offenders: string[] = [];
     for (const rel of ISA_BUILDERS) {

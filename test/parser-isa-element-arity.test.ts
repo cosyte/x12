@@ -1,5 +1,5 @@
 /**
- * `X12-ISA-ELEMENT-ARITY`: `decodeIsa` splits the ISA element area on the
+ * #117: `decodeIsa` splits the ISA element area on the
  * element separator, and the comment above it used to assert that this yields
  * "exactly 17 entries by construction". It does not. `detectDelimiters`
  * verifies the separator at all 16 fixed 005010 byte positions, which makes 17
@@ -7,7 +7,7 @@
  * comes back a prefix and everything after it is displaced.
  *
  * **🛑 How far is NOT derivable from `isa.elements`, and the two-element row
- * below is pinned to forbid the arithmetic.** This slice published a quantifier
+ * below is pinned to forbid the arithmetic.** This change published a quantifier
  * twice - "displaced by one", then `isa.elements.length` - and a gate falsified
  * both, the second inside the remedy for the first. More than one element can
  * carry an extra separator, and one sitting between two of them is displaced
@@ -205,7 +205,7 @@ describe("X12_ISA_EXTRA_ELEMENT_SEPARATOR: the ISA split has an arity check", ()
   });
 
   it("displaces by an amount no arithmetic on `isa.elements` recovers", () => {
-    // The falsifier for BOTH quantifiers this slice tried to publish. Two
+    // The falsifier for BOTH quantifiers this change tried to publish. Two
     // plants, ISA-06 and ISA-13, on one interchange. Draft 1 said "displaced by
     // one"; draft 2 said `isa.elements.length` measures how far. Both are false
     // on this input, and the second is false in the more dangerous direction:
@@ -350,7 +350,7 @@ describe("the build side reaches the same check, because `buildInterchange` re-p
 
   it("this is a REPORT, not a build-side guard: the bytes are still emitted", () => {
     // `buildInterchange` does not refuse an ISA slot carrying the element
-    // separator, and this slice does not make it. That is the build-side twin,
+    // separator, and this change does not make it. That is the build-side twin,
     // filed rather than folded in: it is a decision about refusing on emit,
     // which is the opposite side from the one measured here.
     const ix = buildInterchange({ ...base, senderId: "AB*CD" });

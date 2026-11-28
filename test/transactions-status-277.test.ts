@@ -1,5 +1,5 @@
 /**
- * Unit tests for the Phase 6 277 / 277CA claim-status surface
+ * Unit tests for the 277 / 277CA claim-status surface
  * (`get277Status` + `get277CADisposition`). Covers:
  *
  * - Tier-1 canonical 277 (X212): full HL spine (Source → Receiver →

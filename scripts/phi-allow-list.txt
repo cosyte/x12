@@ -102,7 +102,7 @@ ID 1987654320
 # NM1 member ids from inline fixtures under `test/`. They carry no prefix
 # `isSyntheticMemberId` recognises, and renaming them in the fixtures would move
 # values the same tests assert on, so they are declared instead.
-ID SYNTH-MBR-1
+ID SYNTHMBR1
 ID PROP-MEMBER
 ID OLD-MEM
 

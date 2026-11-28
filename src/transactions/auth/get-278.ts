@@ -285,7 +285,7 @@ function walk278(
 
   // `tx.st.elements` is the ST segment as framed: post-element-split, PRE-`?`-
   // unescape. Publishing that text hands a consumer the escape a sender wrote
-  // rather than the value it stated - the correction `X12-TA1-RESIDUALS` made
+  // rather than the value it stated - the correction #108 made
   // to `parseTA1`'s five fields, and what `parse999` has always done with
   // `AK2-03`, the identically-named field in a sibling reader. This walker
   // serves BOTH `get278Request` and `get278Response`, so both directions

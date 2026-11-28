@@ -9,7 +9,7 @@
  * 2. **Hostile/random bytes** (`hostileInput`) - pure adversarial input for
  *    the lenient-mode never-throw property: bounded random strings,
  *    possibly with an `"ISA"` prefix to hit envelope-walker branches.
- * 3. **Byte-flipped envelopes** (`bitFlippedInterchange`) - the Phase 1
+ * 3. **Byte-flipped envelopes** (`bitFlippedInterchange`) - the
  *    envelope-decoder fuzz target. Starts from a spec-clean interchange,
  *    flips a single byte at a uniformly random position, and feeds the
  *    result back to the parser. Tests the no-throw invariant on inputs
@@ -98,7 +98,7 @@ export const hostileInput = fc.oneof(
 );
 
 /**
- * Byte-flipped envelope arbitrary - the Phase 1 fuzz target for the
+ * Byte-flipped envelope arbitrary - the fuzz target for the
  * envelope decoder. Generates a spec-clean interchange, then flips a
  * single byte at a uniformly random position to a different printable
  * char. The parser must either parse leniently (collecting warnings) or

@@ -1,5 +1,5 @@
 /**
- * `X12-837-SV-UNDEFINED-DECIMAL`: an element a reader decoded NO value from
+ * #83: an element a reader decoded NO value from
  * no longer reads as a confident number.
  *
  * The defect, in one line: an **absent** `SV1-02` - a monetary field on a
@@ -21,7 +21,7 @@
  * the same defect pointing the other way.
  *
  * **Only bytes can produce these cases.** A round trip cannot: as of this
- * slice `build837P/I/D` REFUSES a service line with no `units` rather than
+ * change `build837P/I/D` REFUSES a service line with no `units` rather than
  * emitting a fabricated `0` into SV1-04 / SV2-05 / SV3-06, and every other
  * builder decimal slot is required and routed through `escDec`. So the read
  * cases are written as literal EDI and the emit case is asserted on the
@@ -337,7 +337,7 @@ describe("🩺 835: a term that did not decode makes an invariant UNEVALUABLE, n
   });
 
   it("🩺 a posting gate written against the MISMATCH alone stops firing; both codes are needed", () => {
-    // Pass 1 of the conformance gate refuted the slice on exactly this: the
+    // Pass 1 of the conformance gate refuted the change on exactly this: the
     // package's own published "do NOT auto-post" recipe named one code, and
     // this document moved from that code to the other. The recipe now names
     // both, and this is what holds it there.
@@ -541,7 +541,7 @@ describe("🩺 build837: a service line with no units is REFUSED, never emitted 
   };
 
   /**
-   * Drop `units`, which is REQUIRED on the spec as of this slice. The cast
+   * Drop `units`, which is REQUIRED on the spec as of this change. The cast
    * models the caller who reaches this at run time: a JS consumer, a
    * `JSON.parse`d spec, or a TypeScript consumer on `0.0.12`'s types who has
    * not recompiled. It is the only cast in this file.
@@ -561,7 +561,7 @@ describe("🩺 build837: a service line with no units is REFUSED, never emitted 
   it("with units omitted it refuses, with the code and the slot named", () => {
     // Through `0.0.12` this emitted `SV1*HC:99213*8500*UN*0*...`, stating a
     // service unit count no caller ever supplied - the reader-side defect this
-    // slice closes, running the other way. Assert the MESSAGE, not only the
+    // change closes, running the other way. Assert the MESSAGE, not only the
     // class: `toThrow(Claim837BuildError)` passes on an unrelated refusal.
     let caught: unknown;
     try {
@@ -660,7 +660,7 @@ describe("elementDecimalOrZero is unchanged, and no reader in this library calls
     });
     expect(out).toBeUndefined();
     // An ABSENT element does not warn on either helper. Only the two model
-    // slots differ, which is exactly what this slice moved.
+    // slots differ, which is exactly what this change moved.
     expect(warnings).toEqual([]);
   });
 });

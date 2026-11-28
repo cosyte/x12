@@ -219,8 +219,8 @@ function shapeViolation(text: string): string | undefined {
  * The header block of the archived half: from its heading down to its first entry section.
  *
  * The heading is located as a WHOLE LINE, not with `indexOf`. A changeset summary may quote
- * it (this slice's own does), and a quoted copy inside a release section sits above the real
- * heading, so a substring search would slice a few characters out of generated output and the
+ * it (this change's own does), and a quoted copy inside a release section sits above the real
+ * heading, so a substring search would change a few characters out of generated output and the
  * future-tense guard below would silently stop reading the preamble it exists to protect.
  * A whole-line match cannot collide: `getReleaseLine` in `@changesets/changelog-git` prefixes
  * the first line of every summary with `- ` and indents every later line by two spaces, so no

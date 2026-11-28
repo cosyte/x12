@@ -1,5 +1,5 @@
 /**
- * Property tests for `X12Decimal` - Phase 4. Locks the arithmetic
+ * Property tests for `X12Decimal`. Locks the arithmetic
  * invariants that make this type safe for 835 balance checks:
  *
  * - Round-trip: `fromString(s).toString() === s` for every spec-shaped
