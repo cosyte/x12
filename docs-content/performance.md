@@ -177,7 +177,19 @@ pnpm test:perf                                   # the scaling gate and its self
 pnpm test:perf:sets                              # and its second half
 pnpm build && pnpm bench:reading                 # a reading of every benchmark, on this machine
 pnpm build && pnpm bench:profile                 # a CPU and heap profile of the hottest paths
+pnpm build && pnpm check:cold-import             # the cold import gate (a reading here is context)
 ```
+
+To time two builds side by side, as CI's comparison and the large-document job do, build each and
+point the tools at both:
+
+```bash
+pnpm bench:compare --base <base checkout>/dist/index.mjs --head dist/index.mjs
+pnpm bench:large --base <base checkout>/dist/index.mjs --head dist/index.mjs
+```
+
+`bench/corpus.mjs` builds every benchmark document in code, and `test/perf/bench-corpus.test.ts`
+holds that each one reads with no warning.
 
 ## Current numbers
 

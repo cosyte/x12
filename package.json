@@ -142,6 +142,7 @@
     "check:documents": "pnpm check:readme && pnpm check:claude-card && pnpm check:catalog",
     "check:process": "cosyte-process check",
     "check:cold-import": "node scripts/check-cold-import.mjs",
+    "check:docs-content": "cosyte-docs-content",
     "check:docs-reference": "cosyte-docs-reference --check",
     "docs:reference": "cosyte-docs-reference",
     "check:version-bump": "tsx scripts/check-version-bump.ts",
