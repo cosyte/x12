@@ -60,23 +60,14 @@
     ".changeset",
     ".github/workflows"
   ],
-  "accountedTarballFiles": [
-    "CHANGELOG.md",
-    "dist"
-  ],
+  "accountedTarballFiles": ["CHANGELOG.md", "dist"],
   "sourceDocComments": {
     "enabled": true,
-    "paths": [
-      "src/*.ts",
-      "src/**/*.ts"
-    ]
+    "paths": ["src/*.ts", "src/**/*.ts"]
   },
   "sourceStringLiterals": {
     "enabled": true,
-    "paths": [
-      "src/*.ts",
-      "src/**/*.ts"
-    ]
+    "paths": ["src/*.ts", "src/**/*.ts"]
   },
   "extraRules": [
     {

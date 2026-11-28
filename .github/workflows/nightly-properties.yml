@@ -24,7 +24,7 @@ permissions:
 
 jobs:
   nightly:
-    uses: cosyte/.github/.github/workflows/nightly-properties.yml@398cd4ded647dddd9f2e220ceb042840f59e1426 # the release of 398cd4ded647
+    uses: cosyte/.github/.github/workflows/nightly-properties.yml@993cd5ea41380cb12dbeb463662527ab7ad1effc # workflows-2026-11-28-993cd5ea4138
     with:
       # The property suites only, without the fuzz targets: nothing else reads the depth, so the
       # rest of the suite would add time and no cases. The seed is this run's id, printed first, so

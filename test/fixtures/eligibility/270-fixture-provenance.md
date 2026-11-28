@@ -25,13 +25,13 @@ there, or a shape the scanner already recognises.
 
 The declared tokens each fixture reuses:
 
-| token | where it sits | why it clears |
-|---|---|---|
-| `DOE`, `JANE`, `JOHN`, `BABY` | NM1-03 / NM1-04 on a person level | already `NAME` entries in the allow-list |
-| `19850515`, `19800101`, `20240101` | DMG-02 | already `DOB` entries in the allow-list |
-| `MBR0001`, `MBR0002` | NM1-09 under an `MI` qualifier | the `MBR` prefix is a shape `isSyntheticMemberId` recognises |
-| `1234567890` | NM1-09 under an `XX` qualifier | the `123456789` sequential base is a shape `isSyntheticNpi` recognises |
-| `PAYER01` | NM1-09 under a `PI` qualifier on a non-person | not a member id and not an NPI shape |
+| token                              | where it sits                                 | why it clears                                                          |
+| ---------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------- |
+| `DOE`, `JANE`, `JOHN`, `BABY`      | NM1-03 / NM1-04 on a person level             | already `NAME` entries in the allow-list                               |
+| `19850515`, `19800101`, `20240101` | DMG-02                                        | already `DOB` entries in the allow-list                                |
+| `MBR0001`, `MBR0002`               | NM1-09 under an `MI` qualifier                | the `MBR` prefix is a shape `isSyntheticMemberId` recognises           |
+| `1234567890`                       | NM1-09 under an `XX` qualifier                | the `123456789` sequential base is a shape `isSyntheticNpi` recognises |
+| `PAYER01`                          | NM1-09 under a `PI` qualifier on a non-person | not a member id and not an NPI shape                                   |
 
 Single-letter middle initials (`A`, `C`) are below the scanner's two-character
 token floor and are not name tokens to it. Every service and transaction date is
@@ -62,19 +62,19 @@ delimiter set is declared and where the framing rules come from.
 
 ## The files
 
-| fixture | what it is | expected on the 270 path |
-|---|---|---|
-| `270-canonical.edi` | realistic subscriber-level inquiry: payer, provider, subscriber with trace, address, demographics, a plan date and one EQ carrying two service types and a procedure composite | no warning |
-| `270-minimal.edi` | spec-clean minimal: three levels, one EQ, nothing optional | no warning |
-| `270-dependent.edi` | a dependent under a subscriber, each with its own trace and its own EQ; the dependent's date is an `RD8` range | no warning |
-| `270-quirk-delimiters.edi` | the canonical, re-delimited: element `\|`, repetition `!`, component `>`, terminator `\` | `X12_270_NON_CONVENTIONAL_DELIMITER` |
-| `270-quirk-linebreaks.edi` | the canonical, with a line break after every segment terminator | `X12_270_INTER_SEGMENT_LINE_BREAK` |
-| `270-missing-hierarchy.edi` | a transaction set carrying a BHT and no HL at all | `X12_MISSING_REQUIRED_LOOP` |
-| `270-dangling-parent.edi` | a subscriber whose HL-02 names a level the document does not carry | `X12_HL_PARENT_MISMATCH`, `X12_270_LEVEL_DETACHED` |
-| `270-no-inquiry.edi` | a subscriber level carrying no EQ | `X12_MISSING_REQUIRED_LOOP` |
-| `270-hl-cycle.edi` | a receiver and a subscriber naming each other, so every pointer names a level that IS present and the chain returns to itself | `X12_270_HIERARCHY_CYCLE`, `X12_270_LEVEL_DETACHED` |
-| `270-duplicate-hl-id.edi` | two subscriber levels transmitted with the same HL-01, and a dependent naming it | `X12_270_DUPLICATE_HIERARCHY_ID` |
-| `270-two-transactions.edi` | one interchange carrying two 270 transaction sets, the second short of an EQ | first: none; second: `X12_MISSING_REQUIRED_LOOP` |
+| fixture                     | what it is                                                                                                                                                                     | expected on the 270 path                            |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------- |
+| `270-canonical.edi`         | realistic subscriber-level inquiry: payer, provider, subscriber with trace, address, demographics, a plan date and one EQ carrying two service types and a procedure composite | no warning                                          |
+| `270-minimal.edi`           | spec-clean minimal: three levels, one EQ, nothing optional                                                                                                                     | no warning                                          |
+| `270-dependent.edi`         | a dependent under a subscriber, each with its own trace and its own EQ; the dependent's date is an `RD8` range                                                                 | no warning                                          |
+| `270-quirk-delimiters.edi`  | the canonical, re-delimited: element `\|`, repetition `!`, component `>`, terminator `\`                                                                                       | `X12_270_NON_CONVENTIONAL_DELIMITER`                |
+| `270-quirk-linebreaks.edi`  | the canonical, with a line break after every segment terminator                                                                                                                | `X12_270_INTER_SEGMENT_LINE_BREAK`                  |
+| `270-missing-hierarchy.edi` | a transaction set carrying a BHT and no HL at all                                                                                                                              | `X12_MISSING_REQUIRED_LOOP`                         |
+| `270-dangling-parent.edi`   | a subscriber whose HL-02 names a level the document does not carry                                                                                                             | `X12_HL_PARENT_MISMATCH`, `X12_270_LEVEL_DETACHED`  |
+| `270-no-inquiry.edi`        | a subscriber level carrying no EQ                                                                                                                                              | `X12_MISSING_REQUIRED_LOOP`                         |
+| `270-hl-cycle.edi`          | a receiver and a subscriber naming each other, so every pointer names a level that IS present and the chain returns to itself                                                  | `X12_270_HIERARCHY_CYCLE`, `X12_270_LEVEL_DETACHED` |
+| `270-duplicate-hl-id.edi`   | two subscriber levels transmitted with the same HL-01, and a dependent naming it                                                                                               | `X12_270_DUPLICATE_HIERARCHY_ID`                    |
+| `270-two-transactions.edi`  | one interchange carrying two 270 transaction sets, the second short of an EQ                                                                                                   | first: none; second: `X12_MISSING_REQUIRED_LOOP`    |
 
 The eleventh document the 270 corpus needs is an interchange carrying NO 270 at
 all, and that one is not authored here: `271-canonical.edi` beside this file is

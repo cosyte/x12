@@ -749,7 +749,7 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
   },
   {
     name: "PER-04 contact communication number",
-    plant: (m) => swap(IMBALANCED_835, "*TE*5551234567~", `*TE*${m}~`),
+    plant: (m) => swap(IMBALANCED_835, "*TE*5555550101~", `*TE*${m}~`),
     expectCode: WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
   },
 

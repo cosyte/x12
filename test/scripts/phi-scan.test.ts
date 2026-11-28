@@ -187,7 +187,7 @@ const EMAIL_VIOLATOR = seg(
   "IC",
   "BILLER",
   "TE",
-  "5551234500",
+  "5555550103",
   "EM",
   ["real", "gmail.com"].join("@"),
 );
@@ -318,7 +318,7 @@ describe("phi-scan: clean synthetic interchange", () => {
       interchange(
         "NM1*IL*1*TEST*PATIENT*A***MI*MEMBER001~",
         "DMG*D8*19800101*M~",
-        "PER*IC*JANE SUBMITTER*TE*5551234567~",
+        "PER*IC*JANE SUBMITTER*TE*5555550101~",
         "DTP*472*D8*20260601~",
         "NM1*82*1*RENDERING*DOCTOR****XX*1112223330~",
       ),
