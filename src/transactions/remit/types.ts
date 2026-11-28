@@ -192,7 +192,7 @@ export interface X12RemitReference {
  * c.contactFunctionCode;       // "BL"
  * c.name;                       // "JANE COORDINATOR", synthetic
  * c.communications[0]?.qualifier; // "TE"
- * c.communications[0]?.value;     // "5551234567", synthetic
+ * c.communications[0]?.value;     // "5555550101", synthetic
  * ```
  */
 export interface X12RemitContact {
