@@ -1,7 +1,6 @@
 /**
  * Property tests for the 837 HL hierarchy walker. The 837 family treats
- * HL parent-pointer integrity as THE safety primitive (see x12 roadmap §4,
- * safety-critical path #7) - the parser must NEVER silently re-number a
+ * HL parent-pointer integrity as THE safety primitive: the parser must NEVER silently re-number a
  * hierarchy. These properties lock the invariant across the fixture
  * corpus.
  */

@@ -1,6 +1,6 @@
 /**
  * Tier-1 envelope fixture sweep. Loads each of the 4 hand-authored
- * Phase 1 envelope fixtures from `test/fixtures/envelope/` and asserts:
+ * envelope fixtures from `test/fixtures/envelope/` and asserts:
  *
  * - the parser decodes them with zero warnings,
  * - the detected delimiters match the fixture's declared shape,
@@ -27,7 +27,7 @@ function loadFixture(name: string): string {
   return readFileSync(join(FIXTURES_DIR, name), "utf8");
 }
 
-describe("Tier-1 envelope fixtures - Phase 1 acceptance corpus", () => {
+describe("Tier-1 envelope fixtures - the envelope acceptance corpus", () => {
   it("medicare-canonical.edi - `*^:~` delimiters, zero warnings", () => {
     const raw = loadFixture("medicare-canonical.edi");
     const ix = parseX12(raw);
@@ -67,9 +67,9 @@ describe("Tier-1 envelope fixtures - Phase 1 acceptance corpus", () => {
     expect(ix.isa.raw).toBe(raw.slice(0, 106));
   });
 
-  it("syntactic-core-body.edi - Phase 2 body with composites, repetitions, `?`-escape", () => {
-    // The Phase 2 acceptance fixture. Hand-authored 837P-shaped body that
-    // exercises every Phase 2 surface: composites (HI*ABK:J45.50),
+  it("syntactic-core-body.edi - a body with composites, repetitions, `?`-escape", () => {
+    // The body-decode acceptance fixture. Hand-authored 837P-shaped body that
+    // exercises every body-decode surface: composites (HI*ABK:J45.50),
     // repetitions (EQ*30^35^88), `?`-release-character escape
     // (REF*EA*ID?*WITH?*STAR - `?*` is literal `*`), and unchanged
     // straight-element segments (BHT, NM1). Real-world synthetic - no PHI.

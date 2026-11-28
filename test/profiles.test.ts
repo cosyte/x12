@@ -1,5 +1,5 @@
 /**
- * Phase 9 profile-system machinery tests: `defineProfile` validation +
+ * Profile-system machinery tests: `defineProfile` validation +
  * composition, the structured `describe()` record, the process-scoped default
  * profile, `partitionWarnings`, parse-time attribution, and immutability.
  *

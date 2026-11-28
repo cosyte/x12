@@ -1,5 +1,5 @@
 /**
- * Unit tests for the Phase 7 820 premium-payment surface
+ * Unit tests for the 820 premium-payment surface
  * (`get820Payments`). Covers:
  *
  * - Tier-1 canonical 820 (X218): BPR payment header, TRN reassociation
@@ -160,7 +160,7 @@ describe("get820Payments - edge cases (receiver address, RM remitter, skips)", (
     // The valueless DTM and amount-less ADX put nothing on the model. They are
     // not equally quiet about it: the ADX raises `X12_AMOUNT_ROW_DROPPED` at
     // itself, and the DTM is still silent (a date is not an amount, and this
-    // slice deliberately did not widen past the amount rows).
+    // change deliberately did not widen past the amount rows).
     expect(rem?.dates).toHaveLength(0);
     expect(rem?.adjustments).toHaveLength(0);
     expect(prem.warnings.map((w) => w.code)).toEqual([WARNING_CODES.X12_AMOUNT_ROW_DROPPED]);

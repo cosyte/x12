@@ -1,5 +1,5 @@
 /**
- * `X12-837-SV1-OVERWRITE`: a SECOND service segment inside an ALREADY-OPEN
+ * #88: a SECOND service segment inside an ALREADY-OPEN
  * Loop 2400 replaced the first's charge and procedure code, on no channel.
  *
  * 🩺 **What that cost, measured at `159a62c` and byte-identical at `c758bcd`
@@ -14,12 +14,12 @@
  * amount, and the line still does not raise
  * `X12_837_SERVICE_LINE_NOT_DECODED`, because a service segment DID decode.
  *
- * **▶ 🛑 THIS SLICE CLOSES ONLY THE SILENCE, AND THE RESTRAINT IS THE POINT.**
+ * **▶ 🛑 THIS CHANGE CLOSES ONLY THE SILENCE, AND THE RESTRAINT IS THE POINT.**
  * The decode is NOT narrowed: the last matching service segment still wins,
  * element for element, exactly as it did at `0.0.13`. Every value case below
  * asserts the decoded reading, so a later change to first-wins reds this
  * suite rather than slipping through. Two reasons, and they are the same two
- * `X12-837-AMBIGUOUS-VARIANT` and `#71` gave for not narrowing the fallback
+ * #87 and `#71` gave for not narrowing the fallback
  * on this same segment family: this reader cannot tell a stray service
  * segment from a conformant one, so picking a winner would be inventing; and
  * changing which one wins changes how ALREADY-PUBLISHED documents decode.

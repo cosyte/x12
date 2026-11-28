@@ -1,5 +1,5 @@
 /**
- * Unit tests for the Phase 7 278 Health Care Services Review surface
+ * Unit tests for the 278 Health Care Services Review surface
  * (`get278Request` + `get278Response`). Covers:
  *
  * - Tier-1 canonical 278 request (X217): the BHT header; the four named HL

@@ -1,12 +1,12 @@
 /**
- * `X12-CONTROL-NUMBER-GUARD-NOT-TYPE-CHECKED`: the empty-control-number guard
+ * #102: the empty-control-number guard
  * tested `value === ""` and nothing else, so a non-string walked past it and
  * reached `padControl`, where the fabrication the guard exists to stop happened
  * anyway.
  *
  * ## The defect
  *
- * `X12-EMPTY-CONTROL-NUMBER-FABRICATED` closed `interchangeControlNumber: ""`
+ * #101 closed `interchangeControlNumber: ""`
  * at thirty slots. The guard it added is byte-strict, and byte-strict means a
  * value that is not a string is not `""`. Measured on this tree at base commit
  * `a226595`, through `buildInterchange`, and identically in all nine builders
@@ -47,7 +47,7 @@
  *
  * **Every diagnostic named below moved onto a code the builder ALREADY raises.
  * No code was minted and no warning code moved**, which is the same call
- * `X12-EMPTY-CONTROL-NUMBER-FABRICATED` made and the reason a consumer
+ * #101 made and the reason a consumer
  * branching on a builder error code is not blinded here. What did move is
  * pinned case by case, in both directions, because a fix that moves a predicate
  * has to say so.
@@ -164,7 +164,7 @@ const BOXED_SPACE = new String(" ") as unknown as string;
 // in their own build suites.
 // ---------------------------------------------------------------------------
 
-describe("X12-CONTROL-NUMBER-GUARD-NOT-TYPE-CHECKED: the ISA-13 slots that fabricated", () => {
+describe("#102: the ISA-13 slots that fabricated", () => {
   it("🩺 buildInterchange refuses an array interchangeControlNumber (ISA-13 / IEA-02)", () => {
     // `[]` has `.length === 0`, so `padControl` took the pad branch and
     // concatenated it to nine zeros. ISA-13 came back `000000000`.
@@ -212,7 +212,7 @@ describe("X12-CONTROL-NUMBER-GUARD-NOT-TYPE-CHECKED: the ISA-13 slots that fabri
 // No count is asserted anywhere: the probe set was never exhaustive.
 // ---------------------------------------------------------------------------
 
-describe("X12-CONTROL-NUMBER-GUARD-NOT-TYPE-CHECKED: shapes that used to build", () => {
+describe("#102: shapes that used to build", () => {
   const shapes: ReadonlyArray<readonly [string, unknown, string]> = [
     ["an empty array", [], "an array"],
     ["a boxed empty string", BOXED_EMPTY, "an object"],
@@ -253,7 +253,7 @@ describe("X12-CONTROL-NUMBER-GUARD-NOT-TYPE-CHECKED: shapes that used to build",
 // raises; none is new. Stated in both directions.
 // ---------------------------------------------------------------------------
 
-describe("X12-CONTROL-NUMBER-GUARD-NOT-TYPE-CHECKED: the diagnostics that moved", () => {
+describe("#102: the diagnostics that moved", () => {
   it("🩺 an absent control number leaves the bare TypeError for a typed, code-tagged refusal", () => {
     // BASE: `padControl(undefined, 9)` read `.length` off `undefined` and threw
     // an untyped `TypeError` with NO `code`. A consumer catching `TypeError`
@@ -385,9 +385,9 @@ describe("X12-CONTROL-NUMBER-GUARD-NOT-TYPE-CHECKED: the diagnostics that moved"
 // What the type test does NOT reach.
 // ---------------------------------------------------------------------------
 
-describe("X12-CONTROL-NUMBER-GUARD-NOT-TYPE-CHECKED: what it does not cover", () => {
+describe("#102: what it does not cover", () => {
   it("🩺 a WHITESPACE-ONLY control number still pads and still builds", () => {
-    // Unfixed BY DESIGN and unchanged by this slice. Trimming is a
+    // Unfixed BY DESIGN and unchanged by this change. Trimming is a
     // normalisation rule and no source consulted for this package states one.
     // The asymmetry is real and is disclosed rather than smoothed over:
     // `new String(" ")` is refused because it is not a string, and the

@@ -1,5 +1,5 @@
 /**
- * `X12-PAY-TO-FUSION` - a repeated `NM1*87` in one Loop 2000A used to fuse
+ * #82 - a repeated `NM1*87` in one Loop 2000A used to fuse
  * two pay-to addresses into one the sender never sent.
  *
  * ## The defect, and why the emit side is in this file
@@ -255,7 +255,7 @@ function roundTripPayTo(raw: string): string {
 // The headline defect.
 // ---------------------------------------------------------------------------
 
-describe("X12-PAY-TO-FUSION: a repeated NM1*87 no longer fuses two pay-to addresses", () => {
+describe("#82: a repeated NM1*87 no longer fuses two pay-to addresses", () => {
   const doc = docWith(`${FIRST}NM1*87*2~N3*2 SECOND PAY TO WAY~N4*SHELBYVILLE*IL*62565~`);
 
   it("carries the second occurrence's address alone, with no line from the first", () => {
@@ -299,7 +299,7 @@ describe("X12-PAY-TO-FUSION: a repeated NM1*87 no longer fuses two pay-to addres
 // The constraint the two refuted remedies bought: an emptied slot is read.
 // ---------------------------------------------------------------------------
 
-describe("X12-PAY-TO-FUSION: an occurrence that states no address does not erase one that did", () => {
+describe("#82: an occurrence that states no address does not erase one that did", () => {
   // Remedy 1 cleared the accumulator at the NM1*87 and was refuted on this
   // shape; remedy 2 consumed a flag on the first write and was refuted on
   // the two below it. All three read back the FIRST address, intact.
@@ -341,7 +341,7 @@ describe("X12-PAY-TO-FUSION: an occurrence that states no address does not erase
 // The trade, stated rather than argued away.
 // ---------------------------------------------------------------------------
 
-describe("X12-PAY-TO-FUSION: a repeat that states only part of an address states only that part", () => {
+describe("#82: a repeat that states only part of an address states only that part", () => {
   const doc = docWith(`${FIRST}NM1*87*2~N4*SHELBYVILLE*IL*62565~`);
 
   it("takes the repeat's N4 and does NOT keep the earlier occurrence's street lines", () => {
@@ -368,7 +368,7 @@ describe("X12-PAY-TO-FUSION: a repeat that states only part of an address states
 // Honest controls: a conformant document must be untouched by all of this.
 // ---------------------------------------------------------------------------
 
-describe("X12-PAY-TO-FUSION: one NM1*87 per Loop 2000A is unchanged and silent", () => {
+describe("#82: one NM1*87 per Loop 2000A is unchanged and silent", () => {
   it("a single fully stated pay-to address reads and re-emits exactly as before", () => {
     const doc = docWith(FIRST);
     const { address, codes } = readPayTo(doc);
@@ -418,7 +418,7 @@ describe("X12-PAY-TO-FUSION: one NM1*87 per Loop 2000A is unchanged and silent",
     // channel is empty, so its loop body never executed and it asserted
     // nothing, while its name claimed a real fixture. Read the real file:
     // a shipped corpus document is the only thing that can show the code is
-    // absent from a document nobody wrote for this slice.
+    // absent from a document nobody wrote for this change.
     const raw = readFileSync(
       new URL("./fixtures/claim/837p-canonical.edi", import.meta.url),
       "utf8",
@@ -440,7 +440,7 @@ describe("X12-PAY-TO-FUSION: one NM1*87 per Loop 2000A is unchanged and silent",
 // Scope of the counter and of the warning.
 // ---------------------------------------------------------------------------
 
-describe("X12-PAY-TO-FUSION: the repeat counter is scoped to one Loop 2000A", () => {
+describe("#82: the repeat counter is scoped to one Loop 2000A", () => {
   it("a first NM1*87 under a SECOND billing provider is a first, not a repeat", () => {
     // The reset lives beside `payToAddress = undefined` at the Loop 2000A
     // HL. A latching flag would report this conformant document as a repeat.
@@ -522,7 +522,7 @@ describe("X12-PAY-TO-FUSION: the repeat counter is scoped to one Loop 2000A", ()
 // The warning itself: registry-clean, document-free.
 // ---------------------------------------------------------------------------
 
-describe("X12-PAY-TO-FUSION: the warning carries no document bytes", () => {
+describe("#82: the warning carries no document bytes", () => {
   it("its message is a member of ALL_WARNING_MESSAGES", () => {
     expect(ALL_WARNING_MESSAGES.has(payToAddressRepeated({ segmentIndex: 12 }).message)).toBe(true);
   });

@@ -1,6 +1,6 @@
 /**
  * The structural backstop under the two element-level gates
- * (`X12-DECIMAL-BYPASSES-THE-GUARD`).
+ * (#63).
  *
  * ## Why a third gate, when two already guard element values
  *
@@ -153,7 +153,7 @@ describe("builder segment joining: the source gate", () => {
     // five TA1 elements are caller-supplied, `build-ta1.ts` imports no `pad` at
     // all, and it emits with a direct `.join()`.
     //
-    // **`X12-TA1-EMIT-NOT-RELEASE-AWARE` changed what the exclusion COSTS, and
+    // **#97 changed what the exclusion COSTS, and
     // not the exclusion.** The reason used to be that nothing checked those
     // five elements at all; it now is that `buildTA1` type-checks and releases
     // them through `makeCallerEscaper` instead, which is the other guard.
@@ -512,7 +512,7 @@ describe("buildTA1 is OUTSIDE the joiner property, and this pins what it does in
   // interchange being acknowledged, so emitting it empty is the same
   // silent-identifier-loss class `#60` existed to close.
   //
-  // **`X12-TA1-EMIT-NOT-RELEASE-AWARE` closed the behaviour these two cases
+  // **#97 closed the behaviour these two cases
   // pinned as a DISCLOSURE, and they now pin the closure.** The five elements
   // go through `esc`, so they are type-checked and released; what is still
   // absent is `requireCallerSegment`, and the only thing that costs is the SLOT
@@ -532,7 +532,7 @@ describe("buildTA1 is OUTSIDE the joiner property, and this pins what it does in
     // NUMBER surviving onto `elements`, and the object emitted
     // `TA1*[object Object]*…`.
     //
-    // `X12-CONTROL-NUMBER-GUARD-NOT-TYPE-CHECKED` moved this MESSAGE: TA1-01 is
+    // #102 moved this MESSAGE: TA1-01 is
     // routed through `requireControlNumber`, which type-checks one step ahead
     // of `esc` and can name the slot, so the refusal names TA1-01 where the
     // escaper's could only name the builder. Same class, same code. The

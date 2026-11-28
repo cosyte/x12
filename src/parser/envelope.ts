@@ -469,7 +469,7 @@ function splitElements(segment: string, delimiters: Delimiters): readonly string
   // did NOT: this splitter framed a degenerate interchange's ENVELOPE
   // correctly while every BODY segment inside it collapsed to a single
   // element, with an empty warning array, until
-  // `X12-BODY-DEGENERATE-RELEASE-SEPARATOR`.
+  // #100.
   if (delimiters.element === RELEASE_CHAR) {
     return Object.freeze(segment.split(delimiters.element));
   }
@@ -1233,8 +1233,8 @@ export function startWalk(
             ),
           );
         }
-        // Stop walking once IEA is consumed (multi-ISA support is out
-        // of v1 scope per roadmap §2 non-goals).
+        // Stop walking once IEA is consumed (one stream holding several
+        // interchanges is not supported).
         return true;
       }
       default: {
@@ -1284,7 +1284,7 @@ export function startWalk(
       warnings.push(missingIea({ segmentIndex: segIdx + 1, interchangeIndex: 0 }));
     } else {
       // Trailing-bytes detection - anything past IEA is multi-ISA or
-      // garbage (multi-ISA support is out of v1 scope per roadmap §2).
+      // garbage (one stream holding several interchanges is not supported).
       // Best-effort preservation: join the leftover segment slices
       // with the segment terminator and append a final terminator.
       // Not byte-exact for trailing content; consumers needing the

@@ -446,7 +446,7 @@ describe("build278 - the review HL-03 level code (REFUSAL-MESSAGE-PHI-ECHO)", ()
     // AC-6
     // Assert the MESSAGE, not the class: `toThrow(ServicesReview278BuildError)`
     // passes just as happily on an unrelated refusal, which is how four of six
-    // cases went vacuous in `X12-DECIMAL-BYPASSES-THE-GUARD`.
+    // cases went vacuous in #63.
     for (const build of [build278Request, build278Response]) {
       const spec = withLevel("ZZ");
       // `build278Request` refuses an HCR decision first, so drive it without one.
@@ -593,7 +593,7 @@ describe("build278 - structural refusals", () => {
     }
   });
 
-  // X12-BUILDER-BOUNDS. The branch fires BECAUSE the value is over-long, so
+  // #51. The branch fires BECAUSE the value is over-long, so
   // this site echoed the whole thing: measured at 120,066 bytes on the base
   // commit. Every caller value now goes through `renderCallerValue`, whose
   // rendered fragment is capped at BUILD_REFUSAL_VALUE_MAX_RENDERED; 500
@@ -690,7 +690,7 @@ describe("build278 - envelope control-number / date expansion", () => {
 });
 
 // ---------------------------------------------------------------------------
-// X12-EMPTY-CONTROL-NUMBER-FABRICATED: the three envelope control-number pairs.
+// #101: the three envelope control-number pairs.
 // ---------------------------------------------------------------------------
 
 describe("build278 - an empty envelope control number is refused", () => {
@@ -755,7 +755,7 @@ describe("build278 - an empty envelope control number is refused", () => {
   });
 });
 
-describe("X12-CONTROL-NUMBER-GUARD-NOT-TYPE-CHECKED: build278", () => {
+describe("#102: build278", () => {
   // One red case per slot this builder routes through `requireControlNumber`,
   // with an ARRAY - the shape that, at base commit `a226595`, walked past the
   // byte-strict `=== ""` test and reached `padControl`, which took the pad
@@ -812,7 +812,7 @@ describe("X12-CONTROL-NUMBER-GUARD-NOT-TYPE-CHECKED: build278", () => {
   });
 });
 
-describe("build278Request - X12-EMIT-DEGENERATE-RELEASE-DELIMITER", () => {
+describe("build278Request - #106", () => {
   it('🩺 refuses a delimiter set whose segment terminator is the release character "?"', () => {
     // The guard is in `makeCallerEscaper`, so it reaches this builder without
     // naming it - but a source gate establishes nothing about behaviour, so the

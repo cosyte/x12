@@ -1,7 +1,7 @@
 /**
  * Unit tests for `parseX12` - the high-level entry that composes
  * delimiter detection with envelope walking. Covers happy paths, the
- * empty-input fatal, and each Phase 1 Tier-2 warning's trigger condition.
+ * empty-input fatal, and each envelope Tier-2 warning's trigger condition.
  *
  * Round-trip ISA byte-exact preservation is asserted across all four
  * Tier-1 envelope shapes - the parser MUST NOT modify a single byte of
@@ -324,8 +324,8 @@ describe("parseX12 - malformed-segment tolerance (Postel's-Law parse)", () => {
   it("flags body segments that appear outside any transaction as UNEXPECTED_SEGMENT", () => {
     const raw = buildInterchange();
     // Insert a body segment between GE and IEA - there's no open
-    // transaction, so Phase 2 surfaces it as `X12_UNEXPECTED_SEGMENT`
-    // (Phase 1 silently dropped it) and continues lenient-never-throw.
+    // transaction, so the parser surfaces it as `X12_UNEXPECTED_SEGMENT`
+    // (an early version silently dropped it) and continues lenient-never-throw.
     const tampered = raw.replace("GE*1*1~", "GE*1*1~ZZZ*STRAY*BYTES~");
     const ix = parseX12(tampered);
     expect(ix.iea?.elements[0]).toBe("IEA");

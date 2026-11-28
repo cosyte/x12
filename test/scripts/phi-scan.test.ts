@@ -55,7 +55,7 @@ const OVERRIDES_PATH = join(REPO_ROOT, "phi-scan-overrides.md");
  * EVERY FIGURE BELOW IS A MEASUREMENT TAKEN WHEN THE SUBSTITUTION LANDED, NOT A
  * DESCRIPTION OF THIS FILE TODAY. Read every figure that way whatever tense the
  * sentence around it happens to use: a case count, a spawn count and a wall
- * clock all move with the next slice, and a census here went stale exactly once
+ * clock all move with the next change, and a census here went stale exactly once
  * before anyone noticed. The
  * rule: derive a count, never recall one. What survives as a
  * RULE is the last paragraph, and the equivalence case is what enforces it.
@@ -2010,7 +2010,7 @@ describe("phi-scan: the recogniser reaches segment text a string literal is hold
   it("DISCLOSED GAP: a name token with NO ASCII letter is dropped, on BOTH routes", () => {
     // 🩺 WHAT `\p{L}` BUYS AND WHAT IT DOES NOT. The class admits the element;
     // `nameTokens` then filters tokens on `/[A-Za-z]/` and that line is untouched
-    // by this slice, so a wholly non-Latin surname is dropped after the class
+    // by this change, so a wholly non-Latin surname is dropped after the class
     // lets it through. PRE-EXISTING: the `.edi` control measures the same, which
     // is the point of asserting both here.
     const root = makeRepo();

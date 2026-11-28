@@ -1,6 +1,6 @@
 /**
  * Property: the parser's output is invariant to how the input is chunked
- * along byte boundaries. Phase 2 ships a non-streaming parser, but the
+ * along byte boundaries. `parseX12` reads the whole input at once, but the
  * invariant locks NOW so a future v2 streaming wrapper is a
  * non-breaking addition: any chunking strategy must produce the same
  * `X12Interchange` as the whole-file parse.

@@ -1,7 +1,7 @@
 /**
  * Unit tests for the X12 release-character (`?`) escape pair -
  * `unescapeRelease` / `escapeRelease` / `splitWithRelease`. The pair is
- * the byte-level core of Phase 2's lossless round-trip property; if these
+ * the byte-level core of the lossless round-trip property; if these
  * mis-handle a delimiter byte sequence, every downstream layer mis-reads
  * it. So this suite covers the spec'd cases (`?~`, `?*`, `?:`, `?^`, `??`)
  * plus the lenient-tolerance cases (`?A` preserved verbatim; trailing `?`

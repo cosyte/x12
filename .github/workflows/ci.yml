@@ -87,8 +87,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm test:perf:sets
 
-  # Prove the publish pipeline on every push/PR WITHOUT burning a version or needing registry auth
-  # (X12-10, mirroring config's REL-PIPE). Two auth-free proofs:
+  # Prove the publish pipeline on every push/PR WITHOUT burning a version or needing registry auth.
+  # Two auth-free proofs:
   #   1. `pnpm publish --dry-run` exercises the real publish command path (manifest, `files` set,
   #      access, tag), the release itself publishes via `changeset publish`, so this is a faithful
   #      proxy. It runs `--ignore-scripts` because the `prepublishOnly` gates (typecheck/lint/test/

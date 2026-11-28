@@ -1,5 +1,5 @@
 /**
- * `X12-STATED-AMOUNT-DISCARDED`: the two silent monetary drops left open when
+ * #85: the two silent monetary drops left open when
  * `X12_AMOUNT_ROW_DROPPED` shipped, both closed here.
  *
  * The defect, in one line: a segment can POPULATE its amount element, arrive
@@ -148,7 +148,7 @@ describe("🩺 820 RMR: a row refused on IDENTITY no longer takes a stated amoun
 
   it("🩺 unreadable amount bytes raise THIS code, with no X12_UNPARSEABLE_DECIMAL and no promise", () => {
     // The bound that is easiest to state wrongly, and a first draft of this
-    // slice's prose DID state it wrongly: it published the code as meaning the
+    // change's prose DID state it wrongly: it published the code as meaning the
     // amount is legible and postable. On this route it means no such thing.
     // The row is refused BEFORE the decode is attempted, so the code lands on
     // bytes this library itself cannot read, indistinguishably from bytes it
@@ -285,7 +285,7 @@ describe("🩺 837 Loop 2430: a decoded AMT under an open SVD is reported, and t
   });
 
   it("🩺 THE INVERSION, both halves in one place: the code now says WHICH loss it was", () => {
-    // The finding this slice exists for. At base the channel read backwards
+    // The finding this change exists for. At base the channel read backwards
     // under an open `SVD`: the row that decoded a real amount was silent, and
     // the row that decoded nothing was reported, so the report was present
     // exactly where LESS was lost. Now both report, and the CODE is the
@@ -326,7 +326,7 @@ describe("🩺 837 Loop 2430: a decoded AMT under an open SVD is reported, and t
 
   it("CONTROL: the adjudication itself still decodes, so nothing else was traded away", () => {
     // The `SVD` row is not what is lost. It is on the model with the other
-    // payer's paid amount, and this slice does not touch it.
+    // payer's paid amount, and this change does not touch it.
     const sub = parse837([...LINE_837, SVD_837, "AMT*EAF*75.00~"]);
     const adj = sub.claims[0]?.serviceLines[0]?.adjudications[0];
     expect(adj?.otherPayerId).toBe("PAYER01");
@@ -409,7 +409,7 @@ describe("🩺 the exclusion: no loop open to carry the row is a DIFFERENT loss,
   it("🩺 DISCLOSED: the inversion SURVIVES at those excluded sites, PRE-EXISTING", () => {
     // Stated rather than left to be discovered. With no claim open, the 835's
     // `AMT` still reports the SMALLER loss and stays silent on the larger one,
-    // exactly as the Loop 2430 site did before this slice. That is the same
+    // exactly as the Loop 2430 site did before this change. That is the same
     // shape one loop-context over, it is unchanged on both trees, and closing
     // it is a retention decision of its own. Every published bound calls these
     // sites "still silent"; none of them may imply the channel reads the right
@@ -433,8 +433,8 @@ describe("🩺 the exclusion: no loop open to carry the row is a DIFFERENT loss,
 // ---------------------------------------------------------------------------
 
 describe("🩺 the published predicate: the two codes are disjoint, and neither narrows the other", () => {
-  it("a gate on X12_AMOUNT_ROW_DROPPED alone MISSES both documents this slice closes", () => {
-    // The shape that refuted an earlier slice, checked in the direction it
+  it("a gate on X12_AMOUNT_ROW_DROPPED alone MISSES both documents this change closes", () => {
+    // The shape that refuted an earlier change, checked in the direction it
     // applies here. Nothing moved onto the new code, so no existing predicate
     // went blind - but a consumer asking "did an amount row leave the model?"
     // through the old code alone never saw either of these documents, on any
@@ -489,7 +489,7 @@ describe("🩺 the published predicate: the two codes are disjoint, and neither 
   });
 
   it("ADDITIONS-ONLY: the 835's absent-amount document still raises the old code alone", () => {
-    // The other reader, untouched by this slice. `X12_AMOUNT_ROW_DROPPED`
+    // The other reader, untouched by this change. `X12_AMOUNT_ROW_DROPPED`
     // fires where it always did and picks up no companion.
     const remit = parse835([
       BPR_835,

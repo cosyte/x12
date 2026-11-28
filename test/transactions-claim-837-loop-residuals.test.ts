@@ -1,5 +1,5 @@
 /**
- * `X12-837-LOOP-RESIDUALS`: the two original residuals the item pinned, both
+ * #71: the two original residuals the item pinned, both
  * of them mis-ATTRIBUTION rather than loss. Neither changes what the walker
  * reports; each changes where the thing it reports is said to be.
  *
@@ -60,7 +60,7 @@
  *
  * **What this suite does NOT own, and what changed under it.** `#72` added no
  * warning code, and the discard above shipped SILENT. That silence was the
- * `X12-DISCARD-AFTER-STRAY-LX` residual and it is now CLOSED: each discarded
+ * #73 residual and it is now CLOSED: each discarded
  * `N3` / `N4` / `PER` / `REF` raises
  * `X12_837_ENTITY_SEGMENT_DISCARDED_AFTER_LX`, anchored at the discarded
  * segment. The channel assertions below carry it because they are whole-array
@@ -164,7 +164,7 @@ function channel(sub: X12_837Submission): string[] {
 // last named party.
 // ---------------------------------------------------------------------------
 
-describe("X12-837-LOOP-RESIDUALS: a dropped LX closes the entity loop current at it", () => {
+describe("#71: a dropped LX closes the entity loop current at it", () => {
   /** Dropped `LX` (no CLM open), then trailing segments, then a real claim. */
   const misfiled = (trailing: readonly string[]): readonly string[] => [
     ...HEADER,
@@ -183,7 +183,7 @@ describe("X12-837-LOOP-RESIDUALS: a dropped LX closes the entity loop current at
     expect(sub.claims[0]?.payer?.references).toEqual([]);
     // The whole channel. The `LX` still reports the dropped line, and the
     // discarded `REF` is now reported at itself as well - the residual
-    // `X12-DISCARD-AFTER-STRAY-LX` closed after `#72` shipped this fix.
+    // #73 closed after `#72` shipped this fix.
     expect(channel(sub)).toEqual([
       WARNING_CODES.X12_837_SERVICE_LINE_DROPPED,
       WARNING_CODES.X12_837_ENTITY_SEGMENT_DISCARDED_AFTER_LX,
@@ -259,7 +259,7 @@ describe("X12-837-LOOP-RESIDUALS: a dropped LX closes the entity loop current at
   });
 });
 
-describe("X12-837-LOOP-RESIDUALS: the cost of the reset, pinned as a residual", () => {
+describe("#71: the cost of the reset, pinned as a residual", () => {
   it("🩺 RESIDUAL: a stray LX inside an ENTITY loop discards that entity's OWN segments", () => {
     // The measured price of the fix, and it is not exotic: base
     // mis-attributes only when an `NM1` precedes the `LX` with no intervening
@@ -323,7 +323,7 @@ describe("X12-837-LOOP-RESIDUALS: the cost of the reset, pinned as a residual", 
   });
 });
 
-describe("X12-837-LOOP-RESIDUALS: the controls the reset must NOT change", () => {
+describe("#71: the controls the reset must NOT change", () => {
   it("CONTROL: with a CLM open, a dropped LX's trailing REF still lands on the claim", () => {
     // Route 2 of `X12_837_SERVICE_LINE_DROPPED`: the claim IS open and the
     // variant is what could not be resolved, so `activeEntity` was already
@@ -414,7 +414,7 @@ describe("X12-837-LOOP-RESIDUALS: the controls the reset must NOT change", () =>
 // Residual 2. X12_837_UNKNOWN_VARIANT anchors at the ST.
 // ---------------------------------------------------------------------------
 
-describe("X12-837-LOOP-RESIDUALS: X12_837_UNKNOWN_VARIANT anchors at the ST, not the BHT", () => {
+describe("#71: X12_837_UNKNOWN_VARIANT anchors at the ST, not the BHT", () => {
   it("🩺 the position resolves through tx.segments to the ST", () => {
     // ST-03 sent empty: the declared guide is GS-08, which the reader
     // implements, and the empty ST-03 keys no variant. A non-empty ST-03 that

@@ -1,5 +1,5 @@
 /**
- * Property tests for the Phase 8 emit half - the serializer + builder
+ * Property tests for the emit half - the serializer + builder
  * round-trip / idempotency invariant, wired into `@cosyte/test-utils`'
  * `roundTripProperty` runner so it stays uniform with the rest of the suite.
  *

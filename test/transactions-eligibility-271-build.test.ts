@@ -372,7 +372,7 @@ describe("build271 - structural refusals", () => {
     }
   });
 
-  // X12-BUILDER-BOUNDS. The branch fires BECAUSE the value is over-long, so
+  // #51. The branch fires BECAUSE the value is over-long, so
   // this site echoed the whole thing: measured at 120,066 bytes on the base
   // commit. Every caller value now goes through `renderCallerValue`, whose
   // rendered fragment is capped at BUILD_REFUSAL_VALUE_MAX_RENDERED; 500
@@ -494,7 +494,7 @@ describe("build271 - envelope control-number / date expansion", () => {
 });
 
 // ---------------------------------------------------------------------------
-// X12-EMPTY-CONTROL-NUMBER-FABRICATED: the three envelope control-number pairs.
+// #101: the three envelope control-number pairs.
 // ---------------------------------------------------------------------------
 
 describe("build271 - an empty envelope control number is refused", () => {
@@ -553,7 +553,7 @@ describe("build271 - an empty envelope control number is refused", () => {
   });
 });
 
-describe("X12-CONTROL-NUMBER-GUARD-NOT-TYPE-CHECKED: build271", () => {
+describe("#102: build271", () => {
   // One red case per slot this builder routes through `requireControlNumber`,
   // with an ARRAY - the shape that, at base commit `a226595`, walked past the
   // byte-strict `=== ""` test and reached `padControl`, which took the pad
@@ -610,7 +610,7 @@ describe("X12-CONTROL-NUMBER-GUARD-NOT-TYPE-CHECKED: build271", () => {
   });
 });
 
-describe("build271 - X12-EMIT-DEGENERATE-RELEASE-DELIMITER", () => {
+describe("build271 - #106", () => {
   it('🩺 refuses a delimiter set whose repetition separator is the release character "?"', () => {
     // The guard is in `makeCallerEscaper`, so it reaches this builder without
     // naming it - but a source gate establishes nothing about behaviour, so the

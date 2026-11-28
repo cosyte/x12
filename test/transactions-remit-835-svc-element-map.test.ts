@@ -1,9 +1,9 @@
 /**
  * The 835 Loop 2110 SVC element map, pinned against the WIRE rather than
- * against this library's own reader (`X12-SVC-ELEMENT-MAP-OFF-BY-ONE`).
+ * against this library's own reader (#64).
  *
  * **Why this file exists, and why the pre-existing coverage could not have
- * caught the defect it closes.** Until this slice `build835` wrote the
+ * caught the defect it closes.** Until this change `build835` wrote the
  * revenue code at SVC-05 and the paid units at SVC-07, and `get835` read
  * them back from exactly those positions. Every assertion in the suite was a
  * build -> parse round trip through that one self-consistent map, so it was
@@ -181,7 +181,7 @@ describe("835 SVC element map - emit pins the wire, not the round trip", () => {
 
   it("leaves SVC-04 empty on a professional line and still fills SVC-05", () => {
     // The shape every 835 fixture in this repo uses: no revenue code, 1 unit
-    // paid. Before this slice the builder wrote `**` then the units at 07.
+    // paid. Before this change the builder wrote `**` then the units at 07.
     expect(emittedSvc({ ...BASE_LINE, paidUnitsOfService: dec("1") })).toBe(
       "SVC*HC:99213*600.00*550.00**1",
     );
@@ -221,7 +221,7 @@ describe("835 SVC element map - parse starts from bytes", () => {
     const line = firstLine(institutionalBody("SVC*HC:99213*1000.00*800.00*0300*2*HC:99212*3"), 10);
     expect(line.paidUnitsOfService?.toString()).toBe("2");
     expect(line.originalUnitsOfService?.toString()).toBe("3");
-    // SVC-06 is unmoved by this slice and must still decode.
+    // SVC-06 is unmoved by this change and must still decode.
     expect(line.originalServiceId).toBe("99212");
   });
 
@@ -245,7 +245,7 @@ describe("835 SVC element map - parse starts from bytes", () => {
 
 describe("835 SVC element map - the committed corpus reads conformantly", () => {
   it("reads every committed 835 fixture as units-paid, with no bogus revenue code", () => {
-    // Before this slice all eight of these read `revenueCode: "1"` and
+    // Before this change all eight of these read `revenueCode: "1"` and
     // dropped the paid count entirely. The count is EIGHT and it includes the
     // golden, which is what every published figure for this slice counts; an
     // earlier draft of this test looped over the six remit fixtures only and

@@ -19,5 +19,3 @@ own words. Below 1.0 every release is a patch, and a breaking or narrowing chang
 whose changeset states the change and what a caller must do. A patch that adds something a consumer
 can call says so in its summary too, because the version number does not say which kind of change
 it is.
-
-The standards every Cosyte repository follows are in `plans/standards.md` in the umbrella repository.

@@ -1,5 +1,5 @@
 /**
- * The emit gate for `@cosyte/x12`'s builders (`X12-NUMERIC-VALUE-EMITS-EMPTY`).
+ * The emit gate for `@cosyte/x12`'s builders (#60).
  *
  * ## The defect, and why it is sharper than the two sibling gates
  *
@@ -78,7 +78,7 @@
  *    three was to stop counting, which was right, and it left a disclosure
  *    where a property belonged.
  *
- *    **`X12-DECIMAL-BYPASSES-THE-GUARD` closes both named classes and replaces
+ *    **#63 closes both named classes and replaces
  *    the disclosure with two structural gates, so this limit is now about
  *    *escaping*, not about types.** The named `.toString()` slots go through
  *    `escDec` (`test/builder-decimal-type.test.ts`) and the named raw slots go
@@ -110,7 +110,7 @@
  *    so they cannot quietly become silent, and disclosed in
  *    `KNOWN-LIMITATIONS.md`.
  * 3. **`buildTA1` was the one builder with no `esc` at all, and
- *    `X12-TA1-EMIT-NOT-RELEASE-AWARE` brought it inside.** The justification
+ *    #97 brought it inside.** The justification
  *    this limit used to carry - "every TA1 element is fixed-width and goes
  *    through `pad`" - was false in both halves and had already been measured
  *    so: `build-ta1.ts` imports no `pad`, and all five of its elements come
@@ -236,16 +236,16 @@ function directEscapeCalls(file: string): number {
  * Every `esc(` / `ctx.esc(` INVOCATION in a builder module, comment-stripped.
  *
  * Deliberately counts invocations and not matching lines: a first draft of this
- * slice published "378 `esc` call sites" in four places, and 378 is the number
+ * change published "378 `esc` call sites" in four places, and 378 is the number
  * of LINES that contain one. `\besc\(` also has to admit `ctx.esc(`, because
  * the domain builders pass the escaper down inside an emit context and that is
  * where most of the invocations live: **61 of `build-837`'s 75 are `ctx.esc(`,
  * re-derived on this tree.** The sentence read "72 of 82" until
- * `X12-837-EMIT-IDENTIFIER-FIXED` re-derived it; neither figure was true of
+ * #95 re-derived it; neither figure was true of
  * this tree, which is the standing lesson about a subtotal nothing asserts.
  * (An earlier draft of this very sentence wrote "66 of 82", which is the
  * `ctx.esc(` LINE count against the total INVOCATION count. Third instance of
- * the same mistake in this slice; it is not a hard one to make.)
+ * the same mistake in this change; it is not a hard one to make.)
  */
 function escInvocations(file: string): number {
   return (code(file).match(/\besc\(/gu) ?? []).length;
@@ -263,7 +263,7 @@ describe("builder element escaping: the source gate", () => {
   it("finds an escaper in every builder that emits variable-width elements", () => {
     // Re-derived on this tree: TEN modules declare an `esc`. `build-ta1.ts` was
     // the deliberate absence and stopped being one in
-    // `X12-TA1-EMIT-NOT-RELEASE-AWARE` - the reason recorded for the absence
+    // #97 - the reason recorded for the absence
     // ("every TA1 element is fixed-width and goes through `pad`") was false in
     // both halves, and the real consequence was that an Accept this library
     // emitted read back as a Reject. Pinned so a module that stops being
@@ -319,12 +319,12 @@ describe("builder element escaping: the source gate", () => {
     // it is for. The rest of this note is the history of the number.
     //
     // 408 invocations on 379 lines, counted comment-stripped on this tree with
-    // `ctx.esc(...)` included. `X12-TA1-EMIT-NOT-RELEASE-AWARE` added five of
+    // `ctx.esc(...)` included. #97 added five of
     // each, one per TA1 element, which is why both moved by the same amount.
     // The published figure and the asserted figure are
     // the same number, so prose cannot drift away from the code.
     //
-    // 🩺 `X12-INTERCHANGE-GS-EMIT-NOT-RELEASE-AWARE` moved both DOWN by four
+    // 🩺 #99 moved both DOWN by four
     // while WIDENING what is escaped, and that direction is worth reading
     // rather than assuming: `buildGroup` used to invoke `esc` five times on
     // five lines, one per already-escaped GS slot, and now maps one `esc` over
@@ -359,7 +359,7 @@ describe("builder element escaping: the source gate", () => {
     // `ctx.comp([...])` that maps `esc`). Counting the visible ones proved the
     // regex had not drifted and never proved the property.
     //
-    // `X12-DECIMAL-BYPASSES-THE-GUARD` removes the need for the count: every
+    // #63 removes the need for the count: every
     // one of those reads now goes through the builder's `escDec`, which type-
     // checks first. So the assertion inverts - instead of pinning how many
     // slots read `.toString()` into `esc`, it requires that NONE do except the
@@ -1070,7 +1070,7 @@ describe("every builder with an escaper refuses a number in an element", () => {
     expect(typeof (thrown as { code?: unknown }).code).toBe("string");
     // AK2-02 is the ONE slot in this sweep that is also routed through
     // `requireControlNumber`, which type-checks one step earlier;
-    // `X12-CONTROL-NUMBER-GUARD-NOT-TYPE-CHECKED` moved its message there.
+    // #102 moved its message there.
     // Asserted PER SLOT rather than as an alternation: an alternation inside a
     // sweep passes when a slot drifts onto the OTHER arm, which is the same
     // vacuous shape this file's own header warns about.
@@ -1117,7 +1117,7 @@ describe("the fixed-width envelope slots", () => {
     // WAS the misleading half of this residual: `padControl(1, 9)` compared
     // `undefined === 9` then `undefined < 9`, both false, and fell through to
     // the over-long branch, so a one-digit number was told it "exceeds the
-    // 9-char spec limit". Closed by `X12-CONTROL-NUMBER-GUARD-NOT-TYPE-CHECKED`
+    // 9-char spec limit". Closed by #102
     // - `requireControlNumber` type-checks first. It refused at base and
     // refuses now, on the SAME class and the SAME code; only the sentence
     // changed. The ISA-06 case above now refuses on the same code too.
@@ -1170,7 +1170,7 @@ describe("string-typed slots that never called esc: now routed, and refusing", (
   // These three emitted a number VERBATIM with zero warnings at base `15abbd4`
   // - the expectations below are the exact strings that base produced, kept as
   // the negative control so the closure cannot be mistaken for a fixture that
-  // never leaked. `X12-DECIMAL-BYPASSES-THE-GUARD` routes each through `esc`,
+  // never leaked. #63 routes each through `esc`,
   // so `makeCallerEscaper` now sees them and refuses.
   //
   // Routing them buys a second thing the type check does not: `build999` with
@@ -1178,7 +1178,7 @@ describe("string-typed slots that never called esc: now routed, and refusing", (
   // at base, shifting GS-07/GS-08 by one. That is a STRING, so the type guard
   // never applied to it; only the escape does. Pinned below.
   // The fourth tuple element is the EXACT message prefix that slot refuses
-  // with, per slot. `X12-CONTROL-NUMBER-GUARD-NOT-TYPE-CHECKED` moved two of the
+  // with, per slot. #102 moved two of the
   // three onto `requireControlNumber`'s wording; asserting an alternation over
   // all three would pass when a slot drifted onto the wrong arm.
   const cases: readonly (readonly [string, () => X12Interchange, string, string])[] = [
@@ -1227,7 +1227,7 @@ describe("string-typed slots that never called esc: now routed, and refusing", (
       // regression that re-opens the slot fails on the message AND on the
       // string. GS-06 and ST-02 are ALSO routed through `requireControlNumber`,
       // which type-checks one step earlier, and
-      // `X12-CONTROL-NUMBER-GUARD-NOT-TYPE-CHECKED` moved their message there;
+      // #102 moved their message there;
       // AK9-01 is not a control number and keeps the escaper's wording. Each is
       // asserted PER SLOT rather than as an alternation, because an alternation
       // inside a sweep passes when a slot drifts onto the other arm.
@@ -1274,7 +1274,7 @@ describe("string-typed slots that never called esc: now routed, and refusing", (
   });
 });
 
-describe("esc slots that read .toString(): the class X12-DECIMAL-BYPASSES-THE-GUARD closes", () => {
+describe("esc slots that read .toString(): the class #63 closes", () => {
   // A raw `number` in a slot the types say is an `X12Decimal` has its own
   // `.toString()`, so it reached `esc` already a string and was passed through.
   // These are the exact three renderings `caller-string.ts` names as

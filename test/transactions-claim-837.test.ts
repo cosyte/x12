@@ -1,5 +1,5 @@
 /**
- * Unit tests for the Phase 5 837 claim surface (`get837Claims`). Covers:
+ * Unit tests for the 837 claim surface (`get837Claims`). Covers:
  *
  * - All three Tier-1 spec-clean variants (837P / 837I / 837D): end-to-end
  *   extraction including envelope-derived variant resolution from the

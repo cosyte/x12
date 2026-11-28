@@ -1,5 +1,5 @@
 /**
- * `X12-TA1-EMIT-NOT-RELEASE-AWARE`: an Accept `TA1` this library emitted read
+ * #97: an Accept `TA1` this library emitted read
  * back as a REJECT, and the emit half is what changed.
  *
  * ## The defect
@@ -23,7 +23,7 @@
  * Three of the four are an Accept this library emitted reading back as a
  * Reject, on the element that reassociates the acknowledgment. The `*` and `~`
  * rows did that on EVERY released version; the `?` row is the one
- * `X12-ENVELOPE-SPLITTER-NOT-RELEASE-AWARE` opened, because before it the
+ * #96 opened, because before it the
  * envelope splitter was a plain `String.prototype.split`.
  *
  * **🩺 And the inverse is the less safe direction.** The read narrows an
@@ -34,7 +34,7 @@
  *
  * ## Why the fix is grounded, given that 005010 does not settle it
  *
- * The same way `X12-ENVELOPE-SPLITTER-NOT-RELEASE-AWARE`'s was: **one function
+ * The same way #96's was: **one function
  * disagreeing with itself, inside this package.** `buildTA1` emitted bytes
  * that this package's own reader decoded into a different disposition than the
  * caller asked for, while every other builder already released the same class
@@ -63,8 +63,7 @@
  *   its delimiters** gets a stray `?` where the value was previously verbatim,
  *   which is why `BuildTA1Options` gained the other three separators rather
  *   than the escape being run against a guess.
- * - **An EMPTY control number is refused as of `X12-EMPTY-CONTROL-NUMBER-
- *   FABRICATED`**, which is a LATER slice than this one. It was open here and
+ * - **An EMPTY control number is refused as of #101**, which is a LATER slice than this one. It was open here and
  *   at every earlier release, and the case below pinned that. A whitespace-only
  *   one still builds.
  */
@@ -114,14 +113,14 @@ function roundTrip(spec: Parameters<typeof buildTA1>[0]): {
   };
 }
 
-describe("X12-TA1-EMIT-NOT-RELEASE-AWARE: an Accept this library emits no longer reads back as a Reject", () => {
+describe("#97: an Accept this library emits no longer reads back as a Reject", () => {
   it("🩺 closes all three shift shapes, and the whole warning channel stays empty", () => {
     // Every row asserts the WHOLE warnings array, so none of these can pass by
     // matching a code that happens to be absent.
     expect(roundTrip({ ...ACCEPT, interchangeControlNumber: "00000001?" })).toEqual({
       raw: "TA1*00000001??*260601*1200*A*000", // was TA1*00000001?*260601*1200*A*000
       ackCode: "A", // was "R"
-      // Post-unescape as of `X12-TA1-RESIDUALS`: "00000001?*260601" at
+      // Post-unescape as of #108: "00000001?*260601" at
       // `e8f34b9`, "00000001??" at `67f1831`, the caller's own string here.
       controlNumber: "00000001?",
       noteCode: "000", // was undefined
@@ -184,7 +183,7 @@ describe("X12-TA1-EMIT-NOT-RELEASE-AWARE: an Accept this library emits no longer
   });
 
   it("🛑 leaves every conformant TA1 byte-identical, which bounds what changed on the wire", () => {
-    // The reason this slice was deferrable and the reason it is shippable are
+    // The reason this change was deferrable and the reason it is shippable are
     // the same fact: escaping only moves bytes for a value carrying one of the
     // four delimiters or the release character. TA1-01 echoes ISA-13, TA1-02 /
     // TA1-03 echo ISA-09 / ISA-10, and TA1-04 / TA1-05 are code list values,
@@ -197,8 +196,8 @@ describe("X12-TA1-EMIT-NOT-RELEASE-AWARE: an Accept this library emits no longer
   });
 });
 
-describe("X12-TA1-EMIT-NOT-RELEASE-AWARE: the two costs, disclosed and pinned", () => {
-  it("🩺 the decoded key is post-unescape and `raw` is not - `X12-TA1-RESIDUALS` moved the READ half", () => {
+describe("#97: the two costs, disclosed and pinned", () => {
+  it("🩺 the decoded key is post-unescape and `raw` is not - #108 moved the READ half", () => {
     // 🛑 THE CLAUSE THAT STOOD HERE - "the key reads back RAW, so it still
     // needs unescapeRelease, the READ half is unchanged" - IS DELETED, NOT
     // REWORDED. It was true of `#97` and is measured false at head. What the
@@ -280,9 +279,8 @@ describe("X12-TA1-EMIT-NOT-RELEASE-AWARE: the two costs, disclosed and pinned", 
     expect(read.controlNumber).toBe("000000001");
   });
 
-  it("refuses an empty control number as of X12-EMPTY-CONTROL-NUMBER-FABRICATED", () => {
-    // This case pinned the OPPOSITE assertion until `X12-EMPTY-CONTROL-NUMBER-
-    // FABRICATED`: `escapeRelease` early-returns on `""` and `buildTA1` had no
+  it("refuses an empty control number as of #101", () => {
+    // This case pinned the OPPOSITE assertion until #101: `escapeRelease` early-returns on `""` and `buildTA1` had no
     // required-field guard, so `TA1**260601*1200*A*000` went out with no error
     // at every release through `0.0.15`. It is now refused through
     // `src/builder/caller-control-number.ts`, on the same footing as
@@ -309,7 +307,7 @@ describe("X12-TA1-EMIT-NOT-RELEASE-AWARE: the two costs, disclosed and pinned", 
     expect(read.raw).toBe("TA1*00000001????*260601*1200*A*000");
     expect(read.ackCode).toBe("A");
     // The BYTES still carry the double escape; the decoded field unescapes one
-    // layer as of `X12-TA1-RESIDUALS`, which is what the caller asked to emit
+    // layer as of #108, which is what the caller asked to emit
     // and still one layer more than the key they started from.
     expect(read.controlNumber).toBe("00000001??");
     expect(read.raw).toContain("????");
@@ -346,7 +344,7 @@ describe("X12-TA1-EMIT-NOT-RELEASE-AWARE: the two costs, disclosed and pinned", 
   });
 });
 
-describe("X12-TA1-EMIT-NOT-RELEASE-AWARE: the type check the escape required", () => {
+describe("#97: the type check the escape required", () => {
   // Not a bonus guard. `makeCallerEscaper` is the only route to the release
   // helper that type-checks first, and the bare `escapeRelease` underneath it
   // returns its empty accumulator for a `number` - so escaping WITHOUT the
@@ -356,7 +354,7 @@ describe("X12-TA1-EMIT-NOT-RELEASE-AWARE: the type check the escape required", (
     // At base `elements[1]` came back as the NUMBER 12345, inside a value
     // typed `readonly string[]`, and `raw` read TA1*12345*260601*1200*A*000.
     //
-    // THE MESSAGE MOVED IN `X12-CONTROL-NUMBER-GUARD-NOT-TYPE-CHECKED` AND THE
+    // THE MESSAGE MOVED IN #102 AND THE
     // OLD ONE IS PINNED ONE CASE DOWN. TA1-01 is routed through
     // `requireControlNumber`, which now type-checks one step ahead of `esc`, so
     // this slot's refusal names TA1-01 where the escaper's could only name the
