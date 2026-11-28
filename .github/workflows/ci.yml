@@ -25,10 +25,9 @@ jobs:
   # The shared pipeline is named at an immutable published reference, never at the callee's default
   # branch: a floating reference delivers every later change made there on that repository's clock
   # rather than this one's, reviewed by nobody here, so x12's CI conclusion could move with no x12
-  # commit. Every workflow here that calls cosyte/.github names a reference pinned by its commit,
-  # with the reference in the comment. This caller, nightly-properties.yml and weekly-mutation.yml
-  # name the newest release, whose weekly run is sharded; the other callers move to it with the next
-  # change to them. A newer release is listed at https://github.com/cosyte/.github/releases.
+  # commit. Every workflow here that calls cosyte/.github names the same published reference, pinned
+  # by its full commit SHA with the reference name in the comment, and all of them move together.
+  # A newer reference is listed at https://github.com/cosyte/.github/releases.
   #
   # The testing standard's jobs run beside `verify`, never after it, so a pull request waits for the
   # slowest job rather than their sum:
@@ -52,7 +51,7 @@ jobs:
   # A skipped job satisfies a required check, so require `bun`, `deno`, `coverage-ratchet`,
   # `mutation` or `scaling-gate` only while its input below stays on.
   ci:
-    uses: cosyte/.github/.github/workflows/ci.yml@398cd4ded647dddd9f2e220ceb042840f59e1426 # the release of 398cd4ded647
+    uses: cosyte/.github/.github/workflows/ci.yml@993cd5ea41380cb12dbeb463662527ab7ad1effc # workflows-2026-11-28-993cd5ea4138
     with:
       os: '["ubuntu-latest", "windows-latest", "macos-latest"]'
       run-phi-scan: true
@@ -237,7 +236,9 @@ jobs:
   # against the house skeleton and npm's size limit, the CLAUDE.md card against its spec, and the
   # package.json description against the catalog of our libraries. It also runs
   # `cosyte-process check`, which holds the build, test, lint, typecheck and format scripts to the
-  # exact `cosyte-process` delegations and validates cosyte-process.config.json, and
+  # exact `cosyte-process` delegations and validates cosyte-process.config.json,
+  # `cosyte-docs-content` (@cosyte/script-utils), which holds the pages under docs-content/ to the
+  # docs structure (front matter, sidebar, required pages, and the example-print rule), and
   # `cosyte-docs-reference --check` (@cosyte/process), which regenerates the API reference under
   # docs-content/api/ from the TSDoc of both entry points and fails when a committed page differs,
   # when an export has no TSDoc summary, or when a TSDoc comment holds a heading: regenerate with
@@ -261,6 +262,7 @@ jobs:
       - run: pnpm check:claude-card
       - run: pnpm check:catalog
       - run: pnpm check:process
+      - run: pnpm check:docs-content
       - run: pnpm check:docs-reference
       # Rehearses the release version step in a temporary copy and holds it to the reference check.
       - run: pnpm check:version-bump

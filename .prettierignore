@@ -15,3 +15,7 @@ release/public-api*.json
 # Mutation testing (StrykerJS): the reports and the sandbox it runs in.
 reports/
 .stryker-tmp/
+
+# Written by `pnpm run differential` with JSON.stringify's own layout; reformatting it would make
+# every regeneration a format failure.
+test/differential/report.json
