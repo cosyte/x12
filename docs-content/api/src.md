@@ -8783,7 +8783,7 @@ import type { Build835ContactSpec } from "@cosyte/x12";
 const per: Build835ContactSpec = {
   contactFunctionCode: "BL",
   name: "JANE COORDINATOR",
-  communications: [{ qualifier: "TE", value: "5551234567" }],
+  communications: [{ qualifier: "TE", value: "5555550101" }],
 };
 ```
 
@@ -9915,7 +9915,7 @@ import type { Build837ContactSpec } from "@cosyte/x12";
 const per: Build837ContactSpec = {
   contactFunctionCode: "IC",
   name: "JANE SUBMITTER",
-  communications: [{ qualifier: "TE", value: "5551234567" }],
+  communications: [{ qualifier: "TE", value: "5555550101" }],
 };
 ```
 
@@ -16358,7 +16358,7 @@ import type { X12ClaimContact } from "@cosyte/x12";
 declare const c: X12ClaimContact;
 c.contactFunctionCode;                // "IC"
 c.communications[0]?.qualifier;       // "TE"
-c.communications[0]?.value;            // "5551234567", synthetic
+c.communications[0]?.value;            // "5555550101", synthetic
 ```
 
 #### Properties
@@ -20287,7 +20287,7 @@ declare const c: X12RemitContact;
 c.contactFunctionCode;       // "BL"
 c.name;                       // "JANE COORDINATOR", synthetic
 c.communications[0]?.qualifier; // "TE"
-c.communications[0]?.value;     // "5551234567", synthetic
+c.communications[0]?.value;     // "5555550101", synthetic
 ```
 
 #### Properties
