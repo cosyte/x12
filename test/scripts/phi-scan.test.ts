@@ -117,7 +117,7 @@ const VIOLATORS: readonly { label: string; segment: string; expect: string }[] =
   },
   {
     label: "a phone with no 555",
-    segment: seg("PER", "IC", "BILLER", "TE", "2128675309"),
+    segment: seg("PER", "IC", "BILLER", "TE", "1234567890"),
     expect: "PER:phone",
   },
   {
@@ -189,6 +189,18 @@ describe("the X12 field detector", () => {
       seg("REF", "SY", SSN_DIGITS),
     );
     expect(detect("test/fixtures/declared.edi", declared, allow)).toEqual([]);
+  });
+
+  it("flags a dashed SSN even when its digits are declared as an ID", () => {
+    const dashed = ["987", "65", "4321"].join("-");
+    const allow = allowList({ names: FILLER_NAMES, ids: [SSN_DIGITS, dashed] });
+    for (const [path, text] of [
+      ["test/fixtures/ea.edi", interchange(seg("REF", "EA", dashed))],
+      ["test/ea.test.ts", inlineSource(seg("REF", "EA", dashed))],
+      ["test/notes.txt", `reference ${dashed}\n`],
+    ] as const) {
+      expect(found(detect(path, text, allow)), path).toEqual(["(ssn):ssn"]);
+    }
   });
 
   it("does not clear a person name because the same token is declared as an id", () => {
@@ -347,6 +359,18 @@ describe("phi-scan, the command", () => {
     expect(scan(root, ["--staged"]).code).toBe(0);
     git(root, ["add", "test/fixtures/staged.edi"]);
     expect(scan(root, ["--staged"]).code).toBe(1);
+  });
+
+  it("exits 1 on a dashed SSN whose digits this repository's allow-list declares as an ID", () => {
+    const root = makeRepo();
+    commitFile(
+      root,
+      "test/fixtures/ea.edi",
+      interchange(seg("REF", "EA", ["987", "65", "4321"].join("-"))),
+    );
+    const r = scan(root);
+    expect(r.code, r.stderr).toBe(1);
+    expect(r.stderr).toContain("test/fixtures/ea.edi");
   });
 
   it("refuses (exit 2) an --allow-fixture the override log does not record", () => {

@@ -50,6 +50,7 @@ import type { AllowList, PhiDetector, PhiFinding, PhiRule } from "@cosyte/script
  * - `DTP`, `DTM`, `BHT`, `GS`: a service or transaction date before 2024, the floor every
  *   synthetic fixture here keeps, unless the allow-list declares it (`DATE:<CCYYMMDD>`).
  * - `REF`: an undashed nine-digit SSN after the `SY` qualifier, not declared `ID`.
+ * - `(ssn)`: a dashed SSN shape anywhere in the file, with no allow-list clearing.
  *
  * A file that is an interchange (it starts with `ISA` and holds the whole 106-byte header) is split
  * with the delimiters its ISA declares. Any other file (a TypeScript test holding segment text in
@@ -69,7 +70,7 @@ const DATE_SEGMENTS = new Set<string>(["DTP", "DTM", "BHT", "GS"]);
 const SERVICE_DATE_CUTOFF_YEAR = 2024;
 
 /** Every place a finding may name: the segment ids this detector reads. */
-const PLACES = ["NM1", "PER", "DMG", "REF", "DTP", "DTM", "BHT", "GS"] as const;
+const PLACES = ["NM1", "PER", "DMG", "REF", "DTP", "DTM", "BHT", "GS", "(ssn)"] as const;
 
 /** The segment ids the embedded pass looks for in a file that is not an interchange. */
 const EMBEDDED_SEGMENT_RE = /(?:^|[^0-9A-Za-z])(NM1|PER|DMG|DTP|DTM|BHT|GS)\*/g;
@@ -216,6 +217,16 @@ function checkSegment(elems: string[], allow: AllowList, out: Findings, embedded
   checkServiceDates(id, elems, allow, out);
 }
 
+/**
+ * A dashed SSN shape anywhere in the text, whatever the allow-list declares. The engine's own floor
+ * clears a dashed value whose digits are declared `ID`; this repository's scanner never cleared a
+ * dashed SSN, and a declared nine-digit id written with dashes in another slot (`REF*EA`) is still
+ * an SSN's shape, so this keeps that.
+ */
+function checkDashedSsn(text: string, out: Findings): void {
+  for (const _match of text.matchAll(/\b\d{3}-\d{2}-\d{4}\b/g)) out.add("(ssn)", "ssn");
+}
+
 /** `REF*SY*<nine digits>` anywhere in the text: an SSN that must be declared `ID`. */
 function checkRefSsn(text: string, allow: AllowList, out: Findings): void {
   for (const m of text.matchAll(/REF.SY.([0-9]{9})\b/g)) {
@@ -248,6 +259,7 @@ export const x12FieldDetector: PhiDetector = {
       scanEmbedded(text, allow, out);
     }
     checkRefSsn(text, allow, out);
+    checkDashedSsn(text, out);
     return out.list;
   },
 };
