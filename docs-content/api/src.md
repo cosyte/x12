@@ -16998,18 +16998,18 @@ The decoded decimal, or `undefined` for both non-`"decoded"` states.
 
 ### X12DecimalWarningSink
 
-Where [elementDecimal](#elementdecimal) / [elementDecimalOrZero](#elementdecimalorzero) put an
-`X12_UNPARSEABLE_DECIMAL` warning, and the segment-level position it is
-anchored to. The helpers add the failing `elementIndex` themselves, so a
+Where [elementDecimal](#elementdecimal) puts an `X12_UNPARSEABLE_DECIMAL` warning, and
+the segment-level position it is anchored to. The helper adds the failing
+`elementIndex` itself, so a
 caller passes the position of the SEGMENT it is decoding and never has to
 remember to narrow it per element.
 
 #### Example
 
 ```ts
-import { elementDecimalOrZero, type X12DecimalWarningSink } from "@cosyte/x12";
+import { elementDecimal, type X12DecimalWarningSink } from "@cosyte/x12";
 const sink: X12DecimalWarningSink = { warnings, position: { segmentIndex: 3 } };
-elementDecimalOrZero(seg, 2, delim, sink);
+elementDecimal(seg, 2, delim, sink);
 ```
 
 #### Properties
@@ -32834,58 +32834,6 @@ elementDecimal(seg, 2, delim)?.toString(); // BPR-02 verbatim decimal
 
 ***
 
-### elementDecimalOrZero()
-
-> **elementDecimalOrZero**(`seg`, `n`, `delimiters`, `sink?`): [`X12Decimal`](#x12decimal)
-
-Read element N (1-indexed) as an [X12Decimal](#x12decimal), defaulting to
-`X12Decimal.ZERO` when absent. Convenient for fields the walker treats
-as "missing means zero" (charge totals, etc.).
-
-**The `0` this returns for a PRESENT-but-unparseable element is a
-stand-in, not a reading.** A slot typed `X12Decimal` cannot express
-"did not decode", so a consumer looking only at the model cannot tell
-that `0` from a `0` the sender sent: on a paid amount that is a fabricated
-amount presented as read. When `sink` is supplied the case emits
-`X12_UNPARSEABLE_DECIMAL`, which is the only signal that distinguishes
-them. Pass one, or use [readElementDecimal](#readelementdecimal) and decide for
-yourself.
-
-An ABSENT element still returns `X12Decimal.ZERO` and does NOT warn: that
-is the documented "missing means zero" convention of the slots that use
-this helper, and it is unchanged.
-
-#### Parameters
-
-##### seg
-
-[`X12Segment`](#x12segment)
-
-##### n
-
-`number`
-
-##### delimiters
-
-[`Delimiters`](#delimiters)
-
-##### sink?
-
-[`X12DecimalWarningSink`](#x12decimalwarningsink)
-
-#### Returns
-
-[`X12Decimal`](#x12decimal)
-
-#### Example
-
-```ts
-import { elementDecimalOrZero } from "@cosyte/x12";
-elementDecimalOrZero(seg, 2, delim).toString();
-```
-
-***
-
 ### elementOptional()
 
 > **elementOptional**(`seg`, `n`, `delimiters`): `string` \| `undefined`
@@ -34859,8 +34807,8 @@ there is no value. This is the chokepoint every decimal read in the
 library goes through, and the only surface that distinguishes an element
 the sender omitted from one this library could not decode.
 
-Pure: it never warns and never throws. [elementDecimal](#elementdecimal) and
-[elementDecimalOrZero](#elementdecimalorzero) wrap it and add the diagnostic.
+Pure: it never warns and never throws. [elementDecimal](#elementdecimal) wraps it and
+adds the diagnostic.
 
 #### Parameters
 
@@ -36161,10 +36109,9 @@ against the input rather than against the walker's control flow.
 `position.elementIndex` is the 1-indexed element that failed, so a
 consumer can go read the verbatim bytes off the segment. The message
 takes NO discriminant and deliberately does not name what landed in the
-slot instead: this library's own readers now either leave the slot
-`undefined` or drop the row entirely, and a reader built on
-"./segment.js".elementDecimalOrZero still substitutes
-`X12Decimal.ZERO`. The one thing true of all of them is that whatever
+slot instead: this library's own readers either leave the slot
+`undefined` or drop the row entirely, and a reader of the caller's own may
+do something else. The one thing true of all of them is that whatever
 occupies that slot is not the sender's. Read the model field itself to
 see which happened.
 

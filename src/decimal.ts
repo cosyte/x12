@@ -246,8 +246,7 @@ export class X12Decimal {
    * ```
    */
   // Frozen, unlike every other instance: this one object is shared by every
-  // caller (`elementDecimalOrZero` answers it for an empty or unreadable
-  // amount, `sumDecimals` for an empty list), so a property set on it would
+  // caller (`sumDecimals` answers it for an empty list), so a property set on it would
   // reach every reader in the process. Frozen once, here, so no construction
   // pays for it.
   public static readonly ZERO: X12Decimal = Object.freeze(

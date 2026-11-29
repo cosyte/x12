@@ -2,7 +2,7 @@
  * #66 - a decimal element that is PRESENT and does
  * not decode must never reach a consumer as a confident number.
  *
- * The defect this file closes: `elementDecimalOrZero` turned an unparseable
+ * The defect this file closes: `elementDecimalOrZero`, since removed, turned an unparseable
  * decimal into `X12Decimal.ZERO` with no diagnostic on any channel, so a paid
  * amount of `1,234.56` (a thousands separator, which X12 forbids in an R-type
  * element) read back as `0` and looked exactly like a payer that paid nothing.
@@ -13,14 +13,10 @@
  * Three things are asserted here, and they are deliberately different in kind:
  *
  * 1. **The primitive.** `readElementDecimal` separates the three spec-distinct
- *    outcomes, and the two warning-emitting wrappers fire on exactly one of
- *    them. An ABSENT element still returns `X12Decimal.ZERO` from
- *    `elementDecimalOrZero` and still does NOT warn: that is the helper's
- *    documented behaviour and is unchanged. What DID change, one slice later
- *    under #83, is that no reader in this library
- *    calls that helper any more - every model slot it used to feed is
- *    `X12Decimal | undefined` and reads `undefined`. The reader cases below
- *    were updated with it; the helper cases were not.
+ *    outcomes, and the warning-emitting wrapper fires on exactly one of
+ *    them. Under #83 every model slot the zero-substituting helper used to
+ *    feed became `X12Decimal | undefined` and reads `undefined`, and that
+ *    helper is no longer exported.
  * 2. **The readers.** Every one of the six transaction readers that decodes a
  *    decimal is driven from literal EDI, not from a round trip. A round trip
  *    cannot exhibit this defect at all, because a builder cannot emit an
@@ -49,7 +45,6 @@ import {
   X12Decimal,
   decodeSegment,
   elementDecimal,
-  elementDecimalOrZero,
   get271Eligibility,
   get277Status,
   get820Payments,
@@ -128,46 +123,6 @@ describe("readElementDecimal - three spec-distinct outcomes, not two", () => {
 
   it("never throws and never warns - it is the pure half of the pair", () => {
     expect(() => readElementDecimal(seg("BPR*I*N/A"), 2, DELIMS)).not.toThrow();
-  });
-});
-
-describe("elementDecimalOrZero - a stand-in 0 is no longer silent", () => {
-  it.each(UNPARSEABLE)("warns X12_UNPARSEABLE_DECIMAL on %j and still returns 0", (value) => {
-    const { sink, warnings } = newSink();
-    const out = elementDecimalOrZero(seg(`BPR*I*${value}*C`), 2, DELIMS, sink);
-
-    // The 0 is unchanged - the slot is typed X12Decimal and cannot express
-    // "did not decode". What changed is that it is now announced.
-    expect(out.toString()).toBe("0");
-    expect(warnings).toHaveLength(1);
-    expect(warnings[0]?.code).toBe(X12_WARNING_CODES.X12_UNPARSEABLE_DECIMAL);
-  });
-
-  it("anchors the warning at the FAILING element, not just the segment", () => {
-    const { sink, warnings } = newSink();
-    elementDecimalOrZero(seg("CLP*PT-1*1*1,000.00*450.00"), 3, DELIMS, sink);
-    expect(warnings[0]?.position).toEqual({
-      segmentIndex: 7,
-      transactionIndex: 0,
-      elementIndex: 3,
-    });
-  });
-
-  it("does NOT warn when the element is absent - `missing means zero` is unchanged", () => {
-    const { sink, warnings } = newSink();
-    expect(elementDecimalOrZero(seg("BPR*I"), 2, DELIMS, sink).toString()).toBe("0");
-    expect(elementDecimalOrZero(seg("BPR*I**C"), 2, DELIMS, sink).toString()).toBe("0");
-    expect(warnings).toEqual([]);
-  });
-
-  it("does NOT warn on a value that decodes, including a genuine zero", () => {
-    const { sink, warnings } = newSink();
-    expect(elementDecimalOrZero(seg("BPR*I*0.00*C"), 2, DELIMS, sink).toString()).toBe("0.00");
-    expect(warnings).toEqual([]);
-  });
-
-  it("is silent with no sink, which is why every reader in this library passes one", () => {
-    expect(elementDecimalOrZero(seg("BPR*I*1,234.56*C"), 2, DELIMS).toString()).toBe("0");
   });
 });
 
@@ -493,7 +448,7 @@ const READER_FILES = [
   "src/transactions/premium/get-820.ts",
 ] as const;
 
-const CALL_RE = /\belementDecimal(?:OrZero)?\s*\(/gu;
+const CALL_RE = /\belementDecimal\s*\(/gu;
 
 interface DecimalCall {
   readonly file: string;
@@ -539,9 +494,9 @@ describe("source scan: every decimal read in a reader carries a warning sink", (
   it("the scan is a real filter: a 3-argument call is what it catches", () => {
     // Negative control. Without this the scan could be green because it
     // matches nothing, which is how two allowlists in this repo went slack.
-    const forged = "const x = elementDecimalOrZero(seg, 2, delimiters);";
+    const forged = "const x = elementDecimal(seg, 2, delimiters);";
     expect(decimalCalls(forged, "forged.ts")[0]?.argCount).toBe(3);
-    const honest = "const x = elementDecimalOrZero(seg, 2, delimiters, sink);";
+    const honest = "const x = elementDecimal(seg, 2, delimiters, sink);";
     expect(decimalCalls(honest, "honest.ts")[0]?.argCount).toBe(4);
   });
 
@@ -584,8 +539,8 @@ describe("no diagnostic churn on well-formed input", () => {
 
   it("a decoded X12Decimal is still BigInt-exact, never parseFloat", () => {
     const { sink } = newSink();
-    const out = elementDecimalOrZero(seg("BPR*I*0.1"), 2, DELIMS, sink);
-    expect(out.toString()).toBe("0.1");
-    expect(out.toString()).toBe(X12Decimal.fromString("0.1")?.toString());
+    const out = elementDecimal(seg("BPR*I*0.1"), 2, DELIMS, sink);
+    expect(out?.toString()).toBe("0.1");
+    expect(out?.toString()).toBe(X12Decimal.fromString("0.1")?.toString());
   });
 });

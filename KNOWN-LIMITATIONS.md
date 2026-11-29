@@ -41,7 +41,6 @@ caller had to do about it.
 - [An `AMT` or `ADX` whose amount does not decode loses its whole row, and says so](#an-amt-or-adx-whose-amount-does-not-decode-loses-its-whole-row-and-says-so)
 - [A row the sender stated can still be discarded, and says so](#a-row-the-sender-stated-can-still-be-discarded-and-says-so)
 - [An 835 balance equation with an undecoded term is reported as unevaluable](#an-835-balance-equation-with-an-undecoded-term-is-reported-as-unevaluable)
-- [The public `elementDecimalOrZero` helper still substitutes zero](#the-public-elementdecimalorzero-helper-still-substitutes-zero)
 - [An 837 service line whose service segment never decoded has no charge, and warns](#an-837-service-line-whose-service-segment-never-decoded-has-no-charge-and-warns)
 - [An 837 `LX` that opens no service line raises `X12_837_SERVICE_LINE_DROPPED`](#an-837-lx-that-opens-no-service-line-raises-x12_837_service_line_dropped)
 - [A service segment with no service line open raises `X12_837_SERVICE_SEGMENT_WITHOUT_LX`](#a-service-segment-with-no-service-line-open-raises-x12_837_service_segment_without_lx)
@@ -655,13 +654,13 @@ Scoping facts that are easy to get wrong in the other direction:
   unwarned value at an element a reader decoded is what the sender sent.** The known slot of the
   other kind, an 837 service line whose `SVx` never decoded, is covered by a warning of its own
   rather than by this one. No census of never-read slots is published, on purpose.
-- **The public helpers are silent without a sink.** `elementDecimal` / `elementDecimalOrZero` take
-  an optional 4th `X12DecimalWarningSink`. Every reader inside this library passes one, and a
+- **The public helper is silent without a sink.** `elementDecimal` takes an optional 4th
+  `X12DecimalWarningSink`. Every reader inside this library passes one, and a
   source scan in `test/parser-decimal-silent-defaults.test.ts` keeps it that way. **A consumer
-  calling them directly and omitting it gets no warning**, which keeps their signature working.
+  calling it directly and omitting it gets no warning**, which keeps its signature working.
   `readElementDecimal` is the sink-free way to get the distinction in band.
 - **The scan is a syntactic tripwire, not a proof.** It counts the arguments of every
-  `elementDecimal` / `elementDecimalOrZero` call under `src/transactions/` after stripping
+  `elementDecimal` call under `src/transactions/` after stripping
   comments. It says nothing about a decimal decoded some other way, and no exhaustive census of such
   routes is published here, on purpose.
 
@@ -749,13 +748,6 @@ the payer's own amounts and an invented zero. Two bounds worth stating:
 - **`build835` cannot reach it from TypeScript.** Every balance term on `Build835Input` is a required
   `X12Decimal`. A JavaScript caller passing `undefined` gets `X12_835_BUILD_INVALID_SPEC`,
   deliberately not the build-side balance-mismatch code.
-
-### The public `elementDecimalOrZero` helper still substitutes zero
-
-**The public `elementDecimalOrZero` helper substitutes `X12Decimal.ZERO`, and no reader in this
-library calls it.** It stays exported with its documented behaviour, so a consumer walking segments
-itself can opt into the substitution knowingly. `elementDecimal` and `readElementDecimal` are the
-honest routes.
 
 ### An 837 service line whose service segment never decoded has no charge, and warns
 

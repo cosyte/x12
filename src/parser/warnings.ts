@@ -1601,10 +1601,9 @@ export function unknownMaintenanceType(position: X12Position): X12ParseWarning {
  * `position.elementIndex` is the 1-indexed element that failed, so a
  * consumer can go read the verbatim bytes off the segment. The message
  * takes NO discriminant and deliberately does not name what landed in the
- * slot instead: this library's own readers now either leave the slot
- * `undefined` or drop the row entirely, and a reader built on
- * {@link "./segment.js".elementDecimalOrZero} still substitutes
- * `X12Decimal.ZERO`. The one thing true of all of them is that whatever
+ * slot instead: this library's own readers either leave the slot
+ * `undefined` or drop the row entirely, and a reader of the caller's own may
+ * do something else. The one thing true of all of them is that whatever
  * occupies that slot is not the sender's. Read the model field itself to
  * see which happened.
  *

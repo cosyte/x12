@@ -37,6 +37,9 @@
 
 import { describe, expect, it } from "vitest";
 
+import * as x12Root from "../src/index.js";
+import * as x12Parse from "../src/parse.js";
+
 import {
   CLAIM_837_BUILD_ERROR_CODES,
   Claim837BuildError,
@@ -48,7 +51,6 @@ import {
   build837P,
   decodeSegment,
   elementDecimal,
-  elementDecimalOrZero,
   get820Payments,
   get835,
   get837Claims,
@@ -647,13 +649,10 @@ describe("🩺 build835: an undefined balance term is refused as an invalid spec
 // The public helper that still fabricates, and the reason it survives.
 // ---------------------------------------------------------------------------
 
-describe("elementDecimalOrZero is unchanged, and no reader in this library calls it any more", () => {
-  it("still substitutes X12Decimal.ZERO, because a caller may still want that", () => {
-    // The helper is a public export and its documented behaviour IS the
-    // fabrication. What changed is that this library's own readers stopped
-    // asking for it; a consumer walking segments itself can still opt in, now
-    // knowingly rather than by inheriting the readers' convention.
-    expect(elementDecimalOrZero(seg("BPR*I"), 2, DELIMS).toString()).toBe("0");
+describe("no export substitutes zero for an absent or unreadable amount", () => {
+  it("exports no elementDecimalOrZero from either entry point", () => {
+    expect(Object.keys(x12Root)).not.toContain("elementDecimalOrZero");
+    expect(Object.keys(x12Parse)).not.toContain("elementDecimalOrZero");
   });
 
   it("`elementDecimal` on the same segment answers undefined - the two are the choice", () => {
@@ -663,8 +662,7 @@ describe("elementDecimalOrZero is unchanged, and no reader in this library calls
       position: { segmentIndex: 1 },
     });
     expect(out).toBeUndefined();
-    // An ABSENT element does not warn on either helper. Only the two model
-    // slots differ, which is exactly what this change moved.
+    // An ABSENT element does not warn.
     expect(warnings).toEqual([]);
   });
 });

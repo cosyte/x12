@@ -152,7 +152,6 @@ export {
   componentOptional,
   decodeSegment,
   elementDecimal,
-  elementDecimalOrZero,
   elementOptional,
   elementValue,
   getAllSegmentValues,

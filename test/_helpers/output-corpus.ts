@@ -68,7 +68,6 @@ import {
   componentOptional,
   decodeSegment,
   elementDecimal,
-  elementDecimalOrZero,
   elementOptional,
   elementValue,
   escapeRelease,
@@ -299,7 +298,6 @@ function observeSegment(
     const warnings: X12ParseWarning[] = [];
     const sink = { warnings, position: { segmentIndex: 7 } };
     read.push(attempt(() => elementDecimal(seg, n, d, sink)));
-    read.push(attempt(() => elementDecimalOrZero(seg, n, d, sink)));
     read.push(record(warnings));
     for (let p = 0; p <= 4; p += 1) read.push(attempt(() => componentOptional(seg, n, p, d)));
     const paths = [nn, `${nn}-1`, `${nn}-2`, `${nn}-3`, `${nn}[0]`, `${nn}[1]`, `${nn}[1]-2`];

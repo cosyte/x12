@@ -50,12 +50,6 @@ Re-exports [elementDecimal](../src.md#elementdecimal)
 
 ***
 
-### elementDecimalOrZero
-
-Re-exports [elementDecimalOrZero](../src.md#elementdecimalorzero)
-
-***
-
 ### elementOptional
 
 Re-exports [elementOptional](../src.md#elementoptional)

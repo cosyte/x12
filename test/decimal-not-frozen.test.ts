@@ -9,13 +9,13 @@
  * Neither touches the value.
  *
  * The shared constant `X12Decimal.ZERO` stays frozen: the readers hand that one object to every
- * caller (an empty or unreadable amount read with `elementDecimalOrZero`, an empty sum), so a
+ * caller (an empty sum), so a
  * property set on it would reach every reader in the process.
  */
 
 import { describe, expect, it } from "vitest";
 
-import { X12Decimal, decodeSegment, elementDecimalOrZero, get835, parseX12 } from "../src/index.js";
+import { X12Decimal, get835, parseX12 } from "../src/index.js";
 import { sumDecimals } from "../src/decimal.js";
 import { remit835Text } from "../bench/corpus.mjs";
 
@@ -80,12 +80,9 @@ describe("X12Decimal instances", () => {
     expect(Reflect.set(ZERO, "note", "x")).toBe(false);
     expect(Object.keys(ZERO)).toEqual([]);
 
-    const d = { element: "*", repetition: "^", component: ":", segment: "~" };
-    const amt = decodeSegment("AMT*AU*", d, () => undefined, { segmentIndex: 1 });
-    const zero = elementDecimalOrZero(amt, 2, d);
+    const zero = sumDecimals([]);
     expect(zero).toBe(ZERO);
-    expect(zero.toString()).toBe("0");
+    expect(zero?.toString()).toBe("0");
     expect(JSON.stringify(zero)).toBe("{}");
-    expect(sumDecimals([])).toBe(ZERO);
   });
 });
