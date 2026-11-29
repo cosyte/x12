@@ -22216,8 +22216,9 @@ are reachable from a row without a second hand-maintained list.
 `directions` states what is implemented and NEVER implies the other
 direction: a transaction this package only reads carries `["read"]` alone.
 
-`tr3` is `null` only where no implementation guide identifier names the
-document at all, and `note` then says why.
+`tr3` is absent only where no implementation guide identifier names the
+document at all, and `note` then says why. An absent value is an omitted
+key: no row holds `null` or a key set to `undefined`.
 
 #### Example
 
@@ -22251,11 +22252,11 @@ Identifiers 45 CFR 162.920 names for this transaction; empty iff `not-adopted`.
 
 The directions actually implemented. Never empty.
 
-##### note
+##### note?
 
-> `readonly` **note**: `string` \| `null`
+> `readonly` `optional` **note?**: `string`
 
-Why this row is not the simple case, where it is not. Never an empty string.
+Why this row is not the simple case; absent where it is. Never an empty string.
 
 ##### title
 
@@ -22263,11 +22264,11 @@ Why this row is not the simple case, where it is not. Never an empty string.
 
 Human-readable document title. Never empty.
 
-##### tr3
+##### tr3?
 
-> `readonly` **tr3**: `string` \| `null`
+> `readonly` `optional` **tr3?**: `string`
 
-The identifier this package implements, errata suffix included.
+The identifier this package implements, errata suffix included; absent where none names it.
 
 ##### transaction
 
@@ -22275,11 +22276,11 @@ The identifier this package implements, errata suffix included.
 
 Transaction set number, spelled as this package's export names spell it.
 
-##### variant
+##### variant?
 
-> `readonly` **variant**: `string` \| `null`
+> `readonly` `optional` **variant?**: `string`
 
-The variant within that transaction, or `null` where there is only one.
+The variant within that transaction; absent where there is only one.
 
 ***
 

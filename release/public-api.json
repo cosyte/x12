@@ -9241,11 +9241,11 @@
         "adoption: X12Tr3Adoption",
         "cfrAdopted: readonly string[]",
         "directions: readonly X12Tr3Direction[]",
-        "note: string | null",
+        "note?: string | undefined",
         "title: string",
-        "tr3: string | null",
+        "tr3?: string | undefined",
         "transaction: string",
-        "variant: string | null"
+        "variant?: string | undefined"
       ]
     },
     {

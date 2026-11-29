@@ -139,9 +139,11 @@ const ROW_BY_KEY: ReadonlyMap<string, X12Tr3Conformance> = new Map(
   ROWS.map((row) => [keyOf(row), row]),
 );
 
-function row(transaction: string, variant: string | null): X12Tr3Conformance {
-  const found = ROW_BY_KEY.get(keyOf({ transaction, variant }));
-  if (found === undefined) throw new Error(`no conformance row for ${transaction}/${variant}`);
+function row(transaction: string, variant?: string): X12Tr3Conformance {
+  const found = ROW_BY_KEY.get(`${transaction}|${variant ?? ""}`);
+  if (found === undefined) {
+    throw new Error(`no conformance row for ${transaction}/${variant ?? ""}`);
+  }
   return found;
 }
 
@@ -823,7 +825,8 @@ const EMITTED_ST03: ReadonlyMap<string, string> = new Map([
 
 describe("AC1: the manifest names the identifier each transaction implements", () => {
   it("carries exactly the expected rows, in order, with their identifiers", () => {
-    expect(ROWS.map((r) => [r.transaction, r.variant, r.tr3])).toEqual(
+    // The expected table writes an absent variant or identifier as `null`; the row omits the key.
+    expect(ROWS.map((r) => [r.transaction, r.variant ?? null, r.tr3 ?? null])).toEqual(
       EXPECTED_ROWS.map((r) => [...r]),
     );
   });
@@ -839,15 +842,15 @@ describe("AC1: the manifest names the identifier each transaction implements", (
     // A row that dropped the suffix would name the base document, which is a
     // different specification and, for four of these, a different conformance
     // claim.
-    expect(row("270", null).tr3).toBe("005010X279A1");
-    expect(row("834", null).tr3).toBe("005010X220A1");
-    expect(row("835", null).tr3).toBe("005010X221A1");
+    expect(row("270").tr3).toBe("005010X279A1");
+    expect(row("834").tr3).toBe("005010X220A1");
+    expect(row("835").tr3).toBe("005010X221A1");
     expect(row("837", "I").tr3).toBe("005010X223A3");
   });
 
   it("spells every identifier in the published form", () => {
     for (const r of ROWS) {
-      if (r.tr3 === null) continue;
+      if (r.tr3 === undefined) continue;
       // AC-17: the two 006020 rows are spelled as 162.920(a)(19) and (a)(20) print them.
       expect(r.tr3, `${keyOf(r)} identifier`).toMatch(/^00(?:5010|6020)X\d{3}(?:[A-Z]\d)?$/);
     }
@@ -869,7 +872,7 @@ describe("AC2: each row records how its identifier stands against 45 CFR 162.920
 
   it("derives adoption from the section's own list, both directions", () => {
     for (const r of ROWS) {
-      const named = r.tr3 !== null && r.cfrAdopted.includes(r.tr3);
+      const named = r.tr3 !== undefined && r.cfrAdopted.includes(r.tr3);
       if (r.adoption === "incorporated-by-reference") {
         expect(named, `${keyOf(r)} is incorporated but the section does not name its tr3`).toBe(
           true,
@@ -900,10 +903,10 @@ describe("AC2: each row records how its identifier stands against 45 CFR 162.920
   });
 
   it("keeps the adopted identifier alongside the errata rather than replacing it", () => {
-    expect(row("270", null).cfrAdopted).toEqual(["005010X279"]);
-    expect(row("271", null).cfrAdopted).toEqual(["005010X279"]);
-    expect(row("834", null).cfrAdopted).toEqual(["005010X220"]);
-    expect(row("835", null).cfrAdopted).toEqual(["005010X221"]);
+    expect(row("270").cfrAdopted).toEqual(["005010X279"]);
+    expect(row("271").cfrAdopted).toEqual(["005010X279"]);
+    expect(row("834").cfrAdopted).toEqual(["005010X220"]);
+    expect(row("835").cfrAdopted).toEqual(["005010X221"]);
     expect(row("837", "P").cfrAdopted).toEqual(["005010X222"]);
     expect(row("837", "I").cfrAdopted).toEqual(["005010X223", "005010X223A1"]);
     expect(row("837", "D").cfrAdopted).toEqual(["005010X224", "005010X224A1"]);
@@ -937,7 +940,7 @@ describe("AC3: an asymmetric transaction states the asymmetry", () => {
   });
 
   it("would red if a row claimed a direction the entry point does not implement", () => {
-    const declared = declaredDirections([{ ...row("999", null), directions: ["read", "build"] }]);
+    const declared = declaredDirections([{ ...row("999"), directions: ["read", "build"] }]);
     const implemented = directionsByTransaction(entryPointDirections(["parse999"]));
     expect(sorted(declared.get("999") ?? [])).not.toEqual(sorted(implemented.get("999") ?? []));
   });
@@ -1062,14 +1065,14 @@ describe("AC6: an errata row keeps the adopted identifier and says why", () => {
   it("carries a non-empty note on every row whose identifier the section does not name", () => {
     for (const r of ROWS) {
       if (r.cfrAdopted.length === 0) continue;
-      if (r.tr3 !== null && r.cfrAdopted.includes(r.tr3)) continue;
-      expect(r.note, `${keyOf(r)} names an unadopted identifier with no note`).not.toBeNull();
+      if (r.tr3 !== undefined && r.cfrAdopted.includes(r.tr3)) continue;
+      expect(r.note, `${keyOf(r)} names an unadopted identifier with no note`).toBeDefined();
       expect((r.note ?? "").length, `${keyOf(r)} note is empty`).toBeGreaterThan(0);
     }
   });
 
   it("records the eligibility contradiction on the 270 and the 271", () => {
-    for (const r of [row("270", null), row("271", null)]) {
+    for (const r of [row("270"), row("271")]) {
       const note = r.note ?? "";
       expect(note).toContain("005010X279A1");
       expect(note).toContain("005010X279");
@@ -1080,7 +1083,7 @@ describe("AC6: an errata row keeps the adopted identifier and says why", () => {
   });
 
   it("asserts no winner between the two readings", () => {
-    for (const r of [row("270", null), row("271", null)]) {
+    for (const r of [row("270"), row("271")]) {
       const note = (r.note ?? "").toLowerCase();
       for (const verdict of ["prevails", "takes precedence", "overrides", "supersedes", "wins"]) {
         expect(
@@ -1124,7 +1127,7 @@ describe("AC7: the unadopted transactions are reported as unadopted", () => {
     // Not adopted is not the same as not implemented: the 277CA and the 999
     // have published guides, they are simply not incorporated by reference.
     expect(row("277", "277CA").tr3).toBe("005010X214");
-    expect(row("999", null).tr3).toBe("005010X231A1");
+    expect(row("999").tr3).toBe("005010X231A1");
   });
 });
 
@@ -1205,7 +1208,7 @@ describe("AC8: every build row agrees with the emitted ST-03", () => {
     expect(group?.transactions[0]?.st.elements).toEqual(["ST", "997", "0019"]);
     // GS-08 is the base standard version, which names no implementation guide.
     expect(group?.gs.elements[8]).toBe("005010");
-    expect(row("997", null).tr3).toBeNull();
+    expect(Object.hasOwn(row("997"), "tr3")).toBe(false);
   });
 
   it("reads the TA1 row against a builder that emits no transaction set", () => {
@@ -1218,19 +1221,19 @@ describe("AC8: every build row agrees with the emitted ST-03", () => {
     });
     expect(ta1.elements[0]).toBe("TA1");
     expect(Object.hasOwn(ta1, "groups")).toBe(false);
-    expect(row("TA1", null).tr3).toBeNull();
+    expect(Object.hasOwn(row("TA1"), "tr3")).toBe(false);
   });
 });
 
 // ---------------------------------------------------------------------------
-// AC9: no empty values anywhere, and a null identifier says why.
+// AC9: no empty values anywhere, and an absent identifier says why.
 // ---------------------------------------------------------------------------
 
 describe("AC9: a row is never empty where it looks populated", () => {
-  it("carries a null identifier with a note, and never an empty string", () => {
+  it("carries an absent identifier with a note, and never an empty string", () => {
     for (const r of ROWS) {
-      if (r.tr3 === null) {
-        expect((r.note ?? "").length, `${keyOf(r)} has a null tr3 and no note`).toBeGreaterThan(0);
+      if (r.tr3 === undefined) {
+        expect((r.note ?? "").length, `${keyOf(r)} has no tr3 and no note`).toBeGreaterThan(0);
       } else {
         expect(r.tr3.length, `${keyOf(r)} carries an empty identifier`).toBeGreaterThan(0);
       }
@@ -1238,14 +1241,14 @@ describe("AC9: a row is never empty where it looks populated", () => {
   });
 
   it("is the 997 row and the TA1 row, and the 997's note says why", () => {
-    expect(ROWS.filter((r) => r.tr3 === null).map(keyOf)).toEqual(["997|", "TA1|"]);
-    const base = row("997", null).note ?? "";
+    expect(ROWS.filter((r) => r.tr3 === undefined).map(keyOf)).toEqual(["997|", "TA1|"]);
+    const base = row("997").note ?? "";
     expect(base).toContain("base standard");
     expect(base.toLowerCase()).toContain("no implementation guide identifier names it");
   });
 
   it("is the TA1 row's note that says why it carries no identifier", () => {
-    const note = row("TA1", null).note ?? "";
+    const note = row("TA1").note ?? "";
     expect(note.toLowerCase()).toContain("envelope");
     expect(note.toLowerCase()).toContain("no implementation guide identifier names it");
   });
@@ -1278,10 +1281,10 @@ describe("AC9: a row is never empty where it looks populated", () => {
 
 describe("AC10: the 276 and 277 halves of 005010X212 each carry a row", () => {
   it("carries a 276 row naming the same guide as the 277", () => {
-    expect(row("276", null).tr3).toBe("005010X212");
-    expect(row("276", null).tr3).toBe(row("277", null).tr3);
-    expect(row("276", null).title).toContain("Request");
-    expect(row("277", null).title).toContain("Response");
+    expect(row("276").tr3).toBe("005010X212");
+    expect(row("276").tr3).toBe(row("277").tr3);
+    expect(row("276").title).toContain("Request");
+    expect(row("277").title).toContain("Response");
   });
 
   it("has a 276 reader and a 276 builder to justify it", () => {
@@ -1299,7 +1302,7 @@ describe("AC10: the 276 and 277 halves of 005010X212 each carry a row", () => {
 
   it("records on both rows that the adopted identifier covers the pair", () => {
     for (const transaction of ["276", "277"]) {
-      const note = row(transaction, null).note ?? "";
+      const note = row(transaction).note ?? "";
       expect(note).toContain("005010X212");
       expect(note).toContain("276");
       expect(note).toContain("277");
@@ -1308,11 +1311,11 @@ describe("AC10: the 276 and 277 halves of 005010X212 each carry a row", () => {
   });
 
   it("gives the two halves the same adoption and the same adopted identifiers", () => {
-    expect(row("276", null).adoption).toBe(row("277", null).adoption);
-    expect(row("276", null).cfrAdopted).toEqual(row("277", null).cfrAdopted);
+    expect(row("276").adoption).toBe(row("277").adoption);
+    expect(row("276").cfrAdopted).toEqual(row("277").cfrAdopted);
     // And they are NOT the same array object, so a consumer holding one cannot
     // change what a reader of the other sees.
-    expect(row("276", null).cfrAdopted).not.toBe(row("277", null).cfrAdopted);
+    expect(row("276").cfrAdopted).not.toBe(row("277").cfrAdopted);
   });
 });
 
@@ -1351,14 +1354,14 @@ describe("AC11: the manifest cannot be mutated", () => {
     // readonly types is exactly the case AC11 is about, and there is no way to
     // attempt the mutation while respecting them.
     const list = x12.X12_TR3_CONFORMANCE as X12Tr3Conformance[];
-    const first = list[0] as { transaction: string; tr3: string | null; note: string | null };
+    const first = list[0] as { transaction: string; tr3?: string; note?: string };
     const directions = list[0]?.directions as X12Tr3Direction[];
     const adopted = list[0]?.cfrAdopted as string[];
 
-    attempt(() => list.push(row("835", null)));
+    attempt(() => list.push(row("835")));
     attempt(() => list.pop());
     attempt(() => {
-      list[0] = row("999", null);
+      list[0] = row("999");
     });
     attempt(() => {
       first.transaction = "000";
@@ -1367,7 +1370,7 @@ describe("AC11: the manifest cannot be mutated", () => {
       first.tr3 = "005010X999";
     });
     attempt(() => {
-      first.note = null;
+      delete first.note;
     });
     attempt(() => directions.push("build"));
     attempt(() => {
@@ -1380,14 +1383,14 @@ describe("AC11: the manifest cannot be mutated", () => {
 
     expect(JSON.stringify(x12.X12_TR3_CONFORMANCE)).toBe(before);
     expect(x12.X12_TR3_CONFORMANCE).toHaveLength(EXPECTED_ROWS.length);
-    expect(row("270", null).tr3).toBe("005010X279A1");
-    expect(row("270", null).cfrAdopted).toEqual(["005010X279"]);
-    expect(row("270", null).directions).toEqual(["read", "build"]);
+    expect(row("270").tr3).toBe("005010X279A1");
+    expect(row("270").cfrAdopted).toEqual(["005010X279"]);
+    expect(row("270").directions).toEqual(["read", "build"]);
   });
 
   it("does not share one array between two rows", () => {
-    const a = row("270", null);
-    const b = row("271", null);
+    const a = row("270");
+    const b = row("271");
     expect(a.directions).not.toBe(b.directions);
     expect(a.cfrAdopted).not.toBe(b.cfrAdopted);
   });
@@ -1437,9 +1440,9 @@ describe("AC12: the manifest and its types come from the entry point", () => {
 const PRE_EXISTING_ROWS_SHA256 = "12bae3f43eb8019abac5cfe5bb7b727230829a7cc122b1cd3a0b1e4e67a5c886";
 
 describe("AC-17: the claims attachments rows, and every pre-existing row unchanged", () => {
-  const ATTACHMENT_ROWS: readonly (readonly [string, string, string | null])[] = [
+  const ATTACHMENT_ROWS: readonly (readonly [string, string, string | undefined])[] = [
     ["006020X313", "277", "RFAI"],
-    ["006020X314", "275", null],
+    ["006020X314", "275", undefined],
   ];
 
   for (const [identifier, transaction, variant] of ATTACHMENT_ROWS) {
@@ -1464,7 +1467,7 @@ describe("AC-17: the claims attachments rows, and every pre-existing row unchang
       }
     }
     // D4: the short spelling is recorded, on the note, as a variant.
-    expect(row("275", null).note).toContain("06020X314");
+    expect(row("275").note).toContain("06020X314");
   });
 
   it("AC-17: leaves every pre-existing row exactly as it was", () => {
@@ -1473,7 +1476,37 @@ describe("AC-17: the claims attachments rows, and every pre-existing row unchang
       (r) => r.tr3 !== "006020X313" && r.tr3 !== "006020X314" && r.transaction !== "997",
     );
     expect(preExisting).toHaveLength(15);
-    const digest = createHash("sha256").update(JSON.stringify(preExisting)).digest("hex");
+    // The digest was measured when an absent variant, identifier or note was `null`, so each row
+    // is written back in that form, key order included, before it is hashed: what it pins is
+    // every value, and how absence is spelled is held by the test of absent keys below.
+    const asMeasured = preExisting.map((r) => ({
+      transaction: r.transaction,
+      variant: r.variant ?? null,
+      title: r.title,
+      tr3: r.tr3 ?? null,
+      directions: r.directions,
+      adoption: r.adoption,
+      cfrAdopted: r.cfrAdopted,
+      note: r.note ?? null,
+    }));
+    const digest = createHash("sha256").update(JSON.stringify(asMeasured)).digest("hex");
     expect(digest).toBe(PRE_EXISTING_ROWS_SHA256);
+  });
+});
+
+describe("an absent value is an omitted key", () => {
+  it("holds no null anywhere in a row, and no key set to undefined", () => {
+    for (const r of ROWS) {
+      for (const [key, value] of Object.entries(r)) {
+        expect(value, `${keyOf(r)} ${key}`).not.toBeNull();
+        expect(value, `${keyOf(r)} ${key}`).not.toBeUndefined();
+      }
+    }
+  });
+
+  it("omits the variant of a transaction with one shape, and the identifier no guide names", () => {
+    expect(Object.keys(row("835"))).not.toContain("variant");
+    expect(Object.keys(row("TA1"))).not.toContain("tr3");
+    expect(Object.keys(row("837", "P"))).toContain("variant");
   });
 });

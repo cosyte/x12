@@ -295,9 +295,9 @@ interface ReaderCase {
 
 function tr3Of(transaction: string, variant: string | null): string {
   const row = X12_TR3_CONFORMANCE.find(
-    (r) => r.transaction === transaction && r.variant === variant,
+    (r) => r.transaction === transaction && (r.variant ?? null) === variant,
   );
-  if (row?.tr3 === undefined || row.tr3 === null) throw new Error(`no row ${transaction}`);
+  if (row?.tr3 === undefined) throw new Error(`no row ${transaction}`);
   return row.tr3;
 }
 
@@ -748,7 +748,7 @@ describe("AC-4: every identifier the conformance table implements reads with no 
     "999/": ["parse999"],
   };
   const READ_ROWS = X12_TR3_CONFORMANCE.filter(
-    (row) => row.directions.includes("read") && row.tr3 !== null,
+    (row) => row.directions.includes("read") && row.tr3 !== undefined,
   );
 
   it("AC-4: every read row with a guide is mapped to its readers here, so none is skipped", () => {

@@ -84,9 +84,9 @@ function only(raw: string): X12TransactionSet {
 
 function tr3Of(transaction: string, variant: string | null): string {
   const row = X12_TR3_CONFORMANCE.find(
-    (r) => r.transaction === transaction && r.variant === variant,
+    (r) => r.transaction === transaction && (r.variant ?? null) === variant,
   );
-  if (row?.tr3 === undefined || row.tr3 === null) throw new Error(`no row ${transaction}`);
+  if (row?.tr3 === undefined) throw new Error(`no row ${transaction}`);
   return row.tr3;
 }
 

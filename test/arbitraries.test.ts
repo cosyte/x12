@@ -261,24 +261,21 @@ describe("transactionSetType", () => {
       ),
     );
     // A row that names no guide refuses the same way: it is only left out when listed.
-    expect(() => deriveTransactionSetTypes([{ transaction: "123", tr3: null }], {}, {})).toThrow(
+    expect(() => deriveTransactionSetTypes([{ transaction: "123" }], {}, {})).toThrow(
       /the 123 row of X12_TR3_CONFORMANCE \(no guide\) has no GS-01/u,
     );
     // A listed row is left out, and a row with its GS-01 becomes a type.
     expect(
       deriveTransactionSetTypes(
-        [
-          { transaction: "123", tr3: null },
-          { transaction: "456", tr3: "005010X998" },
-        ],
+        [{ transaction: "123" }, { transaction: "456", tr3: "005010X998" }],
         { "456": "ZZ" },
         { "123": "names no guide" },
       ),
     ).toEqual([{ id: "456", functionalIdCode: "ZZ", version: "005010X998" }]);
     // A row with a GS-01 but no guide cannot be a type, so it needs a listed reason as well.
-    expect(() =>
-      deriveTransactionSetTypes([{ transaction: "456", tr3: null }], { "456": "ZZ" }, {}),
-    ).toThrow(/the 456 row of X12_TR3_CONFORMANCE \(no guide\) has no guide/u);
+    expect(() => deriveTransactionSetTypes([{ transaction: "456" }], { "456": "ZZ" }, {})).toThrow(
+      /the 456 row of X12_TR3_CONFORMANCE \(no guide\) has no guide/u,
+    );
     // A table key off the prototype is not a GS-01.
     expect(() =>
       deriveTransactionSetTypes([{ transaction: "constructor", tr3: "005010X997" }], {}, {}),

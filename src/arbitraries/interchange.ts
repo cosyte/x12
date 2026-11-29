@@ -78,7 +78,7 @@ export interface TransactionSetType {
  * @internal
  */
 export function deriveTransactionSetTypes(
-  rows: readonly { readonly transaction: string; readonly tr3: string | null }[],
+  rows: readonly { readonly transaction: string; readonly tr3?: string | undefined }[],
   identifiers: Readonly<Record<string, string>>,
   omitted: Readonly<Record<string, string>>,
 ): readonly TransactionSetType[] {
@@ -94,7 +94,7 @@ export function deriveTransactionSetTypes(
         `@cosyte/x12/arbitraries: ${named} has no GS-01 functional identifier and no listed reason to leave it out`,
       );
     }
-    if (row.tr3 === null) {
+    if (row.tr3 === undefined) {
       throw new Error(
         `@cosyte/x12/arbitraries: ${named} has no guide for GS-08 and ST-03 and no listed reason to leave it out`,
       );
