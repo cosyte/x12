@@ -5228,7 +5228,7 @@
       "kind": "type",
       "type": "",
       "members": [
-        "\"licence-required\"",
+        "\"license-required\"",
         "\"not-established\"",
         "\"permitted\""
       ]

@@ -1951,7 +1951,7 @@ Two further bounds on the same data, neither of them a defect:
 is the Remittance Advice Remark Codes alone. The other six bundled lists (CARC, the two claim-status
 lists, the service type codes, the CLP-02 dispositions and the INS-03 maintenance types) keep their
 codes, their metadata and, for CARC, the published per-code dates, and map every code to `undefined`.
-Their records, in the table below, say `licence-required` or `not-established`, and the package
+Their records, in the table below, say `license-required` or `not-established`, and the package
 treats both as not redistributable.
 
 ### A bundled code still resolves without its description
@@ -2000,11 +2000,11 @@ cache or re-publish reads that list's answer rather than a single sentence cover
 
 | Bundled list                          | External code list | Maintained by | Redistribution        | Approach for permission |
 | ------------------------------------- | ------------------ | ------------- | --------------------- | ----------------------- |
-| CARC (Claim Adjustment Reason Codes)  | 139                | ASC X12       | licence required      | ASC X12 (see below)     |
+| CARC (Claim Adjustment Reason Codes)  | 139                | ASC X12       | license required      | ASC X12 (see below)     |
 | RARC (Remittance Advice Remark Codes) | 411                | CMS           | permitted, no licence | none needed             |
-| CSCC (Claim Status Category Codes)    | 507                | ASC X12       | licence required      | ASC X12 (see below)     |
-| CSC (Claim Status Codes)              | 508                | ASC X12       | licence required      | ASC X12 (see below)     |
-| Service type (EB-03)                  | 958                | ASC X12       | licence required      | ASC X12 (see below)     |
+| CSCC (Claim Status Category Codes)    | 507                | ASC X12       | license required      | ASC X12 (see below)     |
+| CSC (Claim Status Codes)              | 508                | ASC X12       | license required      | ASC X12 (see below)     |
+| Service type (EB-03)                  | 958                | ASC X12       | license required      | ASC X12 (see below)     |
 | CLP-02 claim status                   | none               | ASC X12       | **not established**   | ASC X12 (see below)     |
 | INS-03 maintenance type               | none               | ASC X12       | **not established**   | ASC X12 (see below)     |
 

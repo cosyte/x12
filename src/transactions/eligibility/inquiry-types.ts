@@ -334,7 +334,7 @@ export interface X12InquiryRequest {
  * A requested Service Type Code (EQ-01, X12 external code source 1365). The
  * verbatim `code` is ALWAYS preserved; `description` is `undefined`, because
  * the Service Type list ships no description text (its redistribution record
- * is `"licence-required"`). Call `lookupServiceType(st.code, { descriptions })`
+ * is `"license-required"`). Call `lookupServiceType(st.code, { descriptions })`
  * with a table you hold to show your own text.
  *
  * @example

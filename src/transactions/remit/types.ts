@@ -286,7 +286,7 @@ export interface X12RemitClaim {
  * = provider write-off; `PR` = patient owes; `OA` / `PI` = other / payer
  * edit. `reasonCode` is the CARC value (verbatim); `reasonDescription`
  * is `undefined`, because the CARC list ships no description text (its
- * redistribution record is `"licence-required"`). To show your own text,
+ * redistribution record is `"license-required"`). To show your own text,
  * call `lookupCarc(a.reasonCode, { descriptions })` with a table you hold.
  *
  * @example

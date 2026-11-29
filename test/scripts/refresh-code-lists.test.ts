@@ -109,7 +109,7 @@ const PERMITTED: CodeListRedistribution = {
   approach: undefined,
 };
 const LICENCE_REQUIRED: CodeListRedistribution = {
-  status: "licence-required",
+  status: "license-required",
   terms: "the maintainer requires a purchased licence",
   approach: "The Licensor, at its published licensing page",
 };
@@ -144,7 +144,7 @@ describe("AC-1: the terms and the maintainer are recorded per list, not as one r
     expect(statuses.size).toBeGreaterThan(1);
     // And the two the package leans on hardest are the two that disagree.
     expect(CARC.meta.maintainingOrganization).toBe("ASC X12");
-    expect(CARC.meta.redistribution?.status).toBe("licence-required");
+    expect(CARC.meta.redistribution?.status).toBe("license-required");
     expect(RARC.meta.maintainingOrganization).toBe("CMS");
     expect(RARC.meta.redistribution?.status).toBe("permitted");
   });
@@ -176,7 +176,7 @@ describe("AC-1: the terms and the maintainer are recorded per list, not as one r
     for (const id of LICENCE_REQUIRED_IDS) {
       const found = TARGETS.find((t) => t.snapshot.meta.id === id);
       expect(found, `${id} is a bundled target`).toBeDefined();
-      expect(found?.snapshot.meta.redistribution?.status, id).toBe("licence-required");
+      expect(found?.snapshot.meta.redistribution?.status, id).toBe("license-required");
       expect(found?.snapshot.meta.maintainingOrganization, id).toBe("ASC X12");
     }
   });
@@ -254,7 +254,7 @@ describe("AC-6: an unlabelled list cannot reach a release", () => {
       target("NO-LICENSOR", "someone", { ...LICENCE_REQUIRED, approach: undefined }),
     ]);
     expect(errors).toContain(
-      'NO-LICENSOR: redistribution status "licence-required" names no licensor to approach',
+      'NO-LICENSOR: redistribution status "license-required" names no licensor to approach',
     );
   });
 
@@ -277,7 +277,7 @@ describe("a description ships only where the list's own record permits it", () =
     'code "1" carries a description, but the list\'s redistribution record is not "permitted"';
 
   it.each([
-    ["licence-required", LICENCE_REQUIRED],
+    ["license-required", LICENCE_REQUIRED],
     ["not-established", NOT_ESTABLISHED],
   ] as const)("a %s list carrying a description fails validation, named", (status, record) => {
     const errors = validateCodeLists([describedTarget("ADDED", record, "Synthetic text")]);
@@ -355,7 +355,7 @@ describe("AC-7: the regeneration path answers each list independently", () => {
       expect(out).toContain("RARC");
       expect(out).toContain("PERMITTED");
       expect(out).toContain("CARC");
-      expect(out).toContain("licence-required");
+      expect(out).toContain("license-required");
       expect(out).toContain("not-established");
       // Refused BY NAME, and the permitted list is not among them.
       expect(out).toMatch(/bundled lists may not be regenerated here: /u);

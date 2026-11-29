@@ -19,7 +19,7 @@
  * 005010X214 transactions. It is updated a few times a year.
  *
  * **No description text ships.** This list's redistribution record is
- * `"licence-required"`, so the snapshot keeps the codes and the metadata and
+ * `"license-required"`, so the snapshot keeps the codes and the metadata and
  * maps every code to `undefined`. Pass your own descriptions to the lookup as
  * `options.descriptions`.
  */
@@ -42,7 +42,7 @@ import { CLAIM_STATUS_REDISTRIBUTION } from "./redistribution.js";
  * import { CLAIM_STATUS_CATEGORY_CODES } from "@cosyte/x12";
  * Object.hasOwn(CLAIM_STATUS_CATEGORY_CODES.codes, "A2"); // true (bundled)
  * CLAIM_STATUS_CATEGORY_CODES.codes["A2"];                // undefined (no description ships)
- * CLAIM_STATUS_CATEGORY_CODES.meta.redistribution?.status; // "licence-required"
+ * CLAIM_STATUS_CATEGORY_CODES.meta.redistribution?.status; // "license-required"
  * ```
  */
 export const CLAIM_STATUS_CATEGORY_CODES: CodeListSnapshot = Object.freeze({

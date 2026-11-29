@@ -17,7 +17,7 @@
  * the model).
  *
  * **No description text ships.** This list's redistribution record is
- * `"licence-required"`, so the snapshot keeps the codes and the metadata and
+ * `"license-required"`, so the snapshot keeps the codes and the metadata and
  * maps every code to `undefined`. Pass your own descriptions to the lookup as
  * `options.descriptions`.
  */
@@ -39,7 +39,7 @@ import { SERVICE_TYPE_REDISTRIBUTION } from "./redistribution.js";
  * import { SERVICE_TYPE_CODES } from "@cosyte/x12";
  * Object.hasOwn(SERVICE_TYPE_CODES.codes, "30"); // true (bundled)
  * SERVICE_TYPE_CODES.codes["30"];                // undefined (no description ships)
- * SERVICE_TYPE_CODES.meta.redistribution?.status; // "licence-required"
+ * SERVICE_TYPE_CODES.meta.redistribution?.status; // "license-required"
  * ```
  */
 export const SERVICE_TYPE_CODES: CodeListSnapshot = Object.freeze({

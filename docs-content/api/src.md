@@ -11998,7 +11998,7 @@ CARC.meta.id;                        // "CARC"
 CARC.meta.snapshotDate;              // ISO date string this snapshot was captured
 CARC.meta.publishedDate;             // ISO date string of the underlying publication
 CARC.meta.maintainingOrganization;   // "ASC X12"
-CARC.meta.redistribution?.status;    // "licence-required"
+CARC.meta.redistribution?.status;    // "license-required"
 CARC.meta.completeness;              // "cited-subset"
 ```
 
@@ -17509,7 +17509,7 @@ r.value;     // "GRP0001", synthetic
 A decoded Service Type Code (EB-03, X12 external code source 1365). The
 verbatim code is always preserved; `description` is `undefined`, because
 the Service Type list ships no description text (its redistribution record
-is `"licence-required"`). Call `lookupServiceType(st.code, { descriptions })`
+is `"license-required"`). Call `lookupServiceType(st.code, { descriptions })`
 with a table you hold to show your own text.
 
 #### Example
@@ -18628,7 +18628,7 @@ EQ-01 - one or more requested Service Type Codes (a repeating element).
 A requested Service Type Code (EQ-01, X12 external code source 1365). The
 verbatim `code` is ALWAYS preserved; `description` is `undefined`, because
 the Service Type list ships no description text (its redistribution record
-is `"licence-required"`). Call `lookupServiceType(st.code, { descriptions })`
+is `"license-required"`). Call `lookupServiceType(st.code, { descriptions })`
 with a table you hold to show your own text.
 
 #### Example
@@ -20078,7 +20078,7 @@ triples (reason code + amount + optional quantity) all under the same
 = provider write-off; `PR` = patient owes; `OA` / `PI` = other / payer
 edit. `reasonCode` is the CARC value (verbatim); `reasonDescription`
 is `undefined`, because the CARC list ships no description text (its
-redistribution record is `"licence-required"`). To show your own text,
+redistribution record is `"license-required"`). To show your own text,
 call `lookupCarc(a.reasonCode, { descriptions })` with a table you hold.
 
 #### Example
@@ -21162,7 +21162,7 @@ Pairs a **CSCC** (Claim Status Category Code, X12 source 507) with a
 **CSC** (Claim Status Code, X12 source 508) and the responsible entity.
 The verbatim codes are always preserved. `categoryDescription` and
 `statusDescription` are `undefined`, because neither list ships description
-text (both redistribution records are `"licence-required"`); call
+text (both redistribution records are `"license-required"`); call
 `lookupClaimStatusCategory` and `lookupClaimStatus` with your own
 `descriptions` table to show your own text.
 
@@ -24632,14 +24632,14 @@ SERVICE_TYPE_CODES.meta.completeness; // "cited-subset"
 
 ### CodeListRedistributionStatus
 
-> **CodeListRedistributionStatus** = `"permitted"` \| `"licence-required"` \| `"not-established"`
+> **CodeListRedistributionStatus** = `"permitted"` \| `"license-required"` \| `"not-established"`
 
 What the recorded evidence says about redistributing a bundled list's
 descriptions.
 
 - `"permitted"` - the maintainer publishes the list without a license
   requirement, so the descriptions may be redistributed.
-- `"licence-required"` - the maintainer requires a purchased license or
+- `"license-required"` - the maintainer requires a purchased license or
   express permission before the descriptions may be reproduced.
 - `"not-established"` - the sources obtained for this package do not settle
   it. This is a real answer and is treated as NOT redistributable.
@@ -24648,7 +24648,7 @@ descriptions.
 
 ```ts
 import { CARC, RARC } from "@cosyte/x12";
-CARC.meta.redistribution?.status; // "licence-required"
+CARC.meta.redistribution?.status; // "license-required"
 RARC.meta.redistribution?.status; // "permitted"
 ```
 
@@ -26157,7 +26157,7 @@ per-code validity dates were read and from which maintainer page. The
 the `{ code, description }` shape consumed by the 835 helper.
 
 `meta.maintainingOrganization` and `meta.redistribution` record that this
-list is X12's and that its record is `"licence-required"`, so `codes` maps
+list is X12's and that its record is `"license-required"`, so `codes` maps
 every bundled code to `undefined`: the codes ship, the descriptions do not,
 and the record names the licensor to approach.
 
@@ -26172,7 +26172,7 @@ CARC.codes["45"];                    // undefined (no description ships)
 CARC.dates["45"]?.start;             // "1995-01-01"
 Object.keys(CARC.codes).length;      // count of bundled codes
 CARC.meta.maintainingOrganization;   // "ASC X12"
-CARC.meta.redistribution?.status;    // "licence-required"
+CARC.meta.redistribution?.status;    // "license-required"
 ```
 
 ***
@@ -26742,7 +26742,7 @@ description text.
 import { CLAIM_STATUS_CATEGORY_CODES } from "@cosyte/x12";
 Object.hasOwn(CLAIM_STATUS_CATEGORY_CODES.codes, "A2"); // true (bundled)
 CLAIM_STATUS_CATEGORY_CODES.codes["A2"];                // undefined (no description ships)
-CLAIM_STATUS_CATEGORY_CODES.meta.redistribution?.status; // "licence-required"
+CLAIM_STATUS_CATEGORY_CODES.meta.redistribution?.status; // "license-required"
 ```
 
 ***
@@ -26760,7 +26760,7 @@ it to tell a known CSC from an unknown one; it ships no description text.
 import { CLAIM_STATUS_CODES } from "@cosyte/x12";
 Object.hasOwn(CLAIM_STATUS_CODES.codes, "20"); // true (bundled)
 CLAIM_STATUS_CODES.codes["20"];                // undefined (no description ships)
-CLAIM_STATUS_CODES.meta.redistribution?.status; // "licence-required"
+CLAIM_STATUS_CODES.meta.redistribution?.status; // "license-required"
 ```
 
 ***
@@ -28246,7 +28246,7 @@ lookupAaaRejectReason("42"); // undefined (snapshot ships empty)
 
 Look up a CARC code. A bundled code returns `{ code, description, dates }`
 with `description: undefined`, because this list ships no description text
-(its record is `"licence-required"`); pass your own table as
+(its record is `"license-required"`); pass your own table as
 `options.descriptions` to fill it. Returns `undefined` when the code is not
 in the bundled subset and your table does not describe it - the verbatim
 code is still preserved on the parsed model and the 835 walker emits
@@ -29120,7 +29120,7 @@ it beside each verbatim service type code; it ships no description text.
 import { SERVICE_TYPE_CODES } from "@cosyte/x12";
 Object.hasOwn(SERVICE_TYPE_CODES.codes, "30"); // true (bundled)
 SERVICE_TYPE_CODES.codes["30"];                // undefined (no description ships)
-SERVICE_TYPE_CODES.meta.redistribution?.status; // "licence-required"
+SERVICE_TYPE_CODES.meta.redistribution?.status; // "license-required"
 ```
 
 ***

@@ -86,7 +86,7 @@ adj?.amount?.toString(); // => "50.00"
 The `groupCode` (`PR`: the patient owes it, `CO`: the provider's contract writes it off, and so on)
 is what tells you who owes the money. Never infer it, read it. The `reasonDescription` on each
 adjustment is `undefined`: the bundled CARC list ships its codes and no description text, because
-its own redistribution record says `licence-required`. Pass your own table to
+its own redistribution record says `license-required`. Pass your own table to
 `lookupCarc(code, { descriptions })` to show text beside a code. An unrecognized code is preserved
 verbatim and raises `X12_UNKNOWN_CARC` (the value is never dropped).
 

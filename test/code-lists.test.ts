@@ -157,7 +157,7 @@ describe("AC-3: a consumer reads the maintainer and the terms as two separate va
 
   it("Claim Adjustment Reason Codes: maintained by X12, and a licence must be purchased", () => {
     expect(CARC.meta.maintainingOrganization).toBe("ASC X12");
-    expect(CARC.meta.redistribution?.status).toBe("licence-required");
+    expect(CARC.meta.redistribution?.status).toBe("license-required");
     expect(codeListRedistributionIsPermitted(CARC.meta)).toBe(false);
   });
 
