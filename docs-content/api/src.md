@@ -1496,7 +1496,7 @@ thrower populates full positional context.
 
 ###### code
 
-[`X12FatalCode`](#x12fatalcode)
+[`X12FatalCode`](#x12fatalcode) \| [`X12WarningCode`](#x12warningcode)
 
 ###### message
 
@@ -1522,7 +1522,11 @@ thrower populates full positional context.
 
 ##### code
 
-> `readonly` **code**: [`X12FatalCode`](#x12fatalcode)
+> `readonly` **code**: [`X12FatalCode`](#x12fatalcode) \| [`X12WarningCode`](#x12warningcode)
+
+One of the four Tier-3 fatal codes, or, when strict mode escalated a
+warning, that warning's code. A consumer narrows on this one field and
+keeps a default branch, because both sets are open.
 
 ##### position
 
@@ -22706,8 +22710,8 @@ Callback `parseX12` calls once for each Tier-2 warning it collected, in the
 order the parser found them. The calls come after the whole input has been
 decoded and before `parseX12` returns, so by the first call every warning is
 already in `X12Interchange.warnings`. A callback that throws is ignored and
-the parse goes on. In strict mode a warning is thrown instead, and the
-callback is not called.
+the parse goes on. In strict mode the first warning is thrown as it is
+raised, and the callback is not called.
 
 #### Parameters
 
@@ -23000,8 +23004,9 @@ const status: X12DecimalStatus = "unparseable";
 
 > **X12FatalCode** = *typeof* [`FATAL_CODES`](#fatal_codes)\[keyof *typeof* [`FATAL_CODES`](#fatal_codes)\]
 
-Discriminant type for `X12ParseError.code`. Narrowing a caught error by
-this code lets consumers write exhaustive `switch` blocks (enabled by the
+The four Tier-3 fatal codes. `X12ParseError.code` is this or, when strict
+mode escalated a warning, an `X12WarningCode`. Narrowing on it lets
+consumers write exhaustive `switch` blocks (enabled by the
 `switch-exhaustiveness-check` lint rule) and guarantees a typo-free
 comparison against the `FATAL_CODES` registry.
 
@@ -32339,7 +32344,7 @@ and (optionally)
 `options.onWarning`, never thrown. Four unrecoverable structural errors
 throw [X12ParseError](#x12parseerror): `X12_EMPTY_INPUT`, `X12_NO_ISA_HEADER`,
 `X12_ISA_TOO_SHORT`, `X12_INVALID_DELIMITERS`. Opt into strict mode with
-`{ strict: true }` to escalate every Tier-2 warning into an
+`{ strict: true }` to throw the first Tier-2 warning, as it is raised, as an
 `X12ParseError` carrying the warning's code. A strict-mode escalation
 carries an empty `snippet`: the warning it wraps is registry-built and
 fully located by `position`, so there is nothing to redact.
@@ -32389,7 +32394,7 @@ and (optionally)
 `options.onWarning`, never thrown. Four unrecoverable structural errors
 throw [X12ParseError](#x12parseerror): `X12_EMPTY_INPUT`, `X12_NO_ISA_HEADER`,
 `X12_ISA_TOO_SHORT`, `X12_INVALID_DELIMITERS`. Opt into strict mode with
-`{ strict: true }` to escalate every Tier-2 warning into an
+`{ strict: true }` to throw the first Tier-2 warning, as it is raised, as an
 `X12ParseError` carrying the warning's code. A strict-mode escalation
 carries an empty `snippet`: the warning it wraps is registry-built and
 fully located by `position`, so there is nothing to redact.

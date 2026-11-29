@@ -9,6 +9,7 @@
  */
 
 import type { X12Position } from "./types.js";
+import type { X12ParseWarning, X12WarningCode } from "./warnings.js";
 
 /**
  * Stable string codes for every Tier-3 fatal `parseX12` may throw. There are
@@ -35,8 +36,9 @@ export const FATAL_CODES = {
 } as const;
 
 /**
- * Discriminant type for `X12ParseError.code`. Narrowing a caught error by
- * this code lets consumers write exhaustive `switch` blocks (enabled by the
+ * The four Tier-3 fatal codes. `X12ParseError.code` is this or, when strict
+ * mode escalated a warning, an `X12WarningCode`. Narrowing on it lets
+ * consumers write exhaustive `switch` blocks (enabled by the
  * `switch-exhaustiveness-check` lint rule) and guarantees a typo-free
  * comparison against the `FATAL_CODES` registry.
  *
@@ -116,7 +118,12 @@ export function snippet(input: string): string {
  * ```
  */
 export class X12ParseError extends Error {
-  public readonly code: X12FatalCode;
+  /**
+   * One of the four Tier-3 fatal codes, or, when strict mode escalated a
+   * warning, that warning's code. A consumer narrows on this one field and
+   * keeps a default branch, because both sets are open.
+   */
+  public readonly code: X12FatalCode | X12WarningCode;
   public readonly position: X12Position;
   public readonly snippet: string;
 
@@ -127,7 +134,7 @@ export class X12ParseError extends Error {
    * @internal
    */
   public constructor(
-    code: X12FatalCode,
+    code: X12FatalCode | X12WarningCode,
     message: string,
     position: X12Position,
     snippetText: string,
@@ -138,4 +145,15 @@ export class X12ParseError extends Error {
     this.position = position;
     this.snippet = snippetText;
   }
+}
+
+/**
+ * The error strict mode throws for a Tier-2 warning: its code, its
+ * registry-built message and its position, with no snippet. `parseX12` and
+ * `readTransactionSets` both throw it as the warning is raised.
+ *
+ * @internal
+ */
+export function strictError(w: X12ParseWarning): X12ParseError {
+  return new X12ParseError(w.code, w.message, w.position, "");
 }

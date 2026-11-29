@@ -47,7 +47,9 @@ Log `w.code`, `w.position` and `w.message`: none of them holds a value from the 
 
 Pass `{ strict: true }` and the first deviation `parseX12` would have warned about throws an
 `X12ParseError` carrying the same code instead, which makes a strict run a conformance gate for a
-partner whose files should be clean:
+partner whose files should be clean. It throws as the parser raises that warning, so nothing after
+it is decoded, and `err.code` is typed `X12FatalCode | X12WarningCode`, so narrowing on it needs no
+cast:
 
 ```ts runnable
 import { parseX12, X12ParseError } from "@cosyte/x12";

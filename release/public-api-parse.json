@@ -230,7 +230,7 @@
       "type": "",
       "members": [
         "cause?: unknown",
-        "code: X12FatalCode",
+        "code: X12FatalCode | X12WarningCode",
         "message: string",
         "name: string",
         "position: X12Position",

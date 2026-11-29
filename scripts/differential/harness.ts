@@ -615,7 +615,12 @@ function comparePair(
 /** The four Tier-3 codes are the whole of this library's refusal surface. */
 function fatalCode(error: unknown): X12FatalCode | null {
   if (!(error instanceof X12ParseError)) return null;
-  return Object.values(FATAL_CODES).includes(error.code) ? error.code : null;
+  return isFatalCode(error.code) ? error.code : null;
+}
+
+/** Whether a parse error's code is one of the four Tier-3 codes, not a strict-mode warning's. */
+function isFatalCode(code: string): code is X12FatalCode {
+  return Object.values<string>(FATAL_CODES).includes(code);
 }
 
 /** What the run needs about the library itself, supplied by the caller. */

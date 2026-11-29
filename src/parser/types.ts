@@ -60,8 +60,8 @@ export interface X12Position {
  * order the parser found them. The calls come after the whole input has been
  * decoded and before `parseX12` returns, so by the first call every warning is
  * already in `X12Interchange.warnings`. A callback that throws is ignored and
- * the parse goes on. In strict mode a warning is thrown instead, and the
- * callback is not called.
+ * the parse goes on. In strict mode the first warning is thrown as it is
+ * raised, and the callback is not called.
  *
  * @example
  * ```ts

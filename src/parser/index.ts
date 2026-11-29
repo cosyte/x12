@@ -16,11 +16,17 @@ import { Buffer } from "node:buffer";
 import { getDefaultProfile } from "../profiles/default.js";
 
 import { detectDelimiters } from "./delimiters.js";
-import { FATAL_CODES, X12ParseError } from "./errors.js";
+import { FATAL_CODES, X12ParseError, strictError } from "./errors.js";
 import { decodeEnvelope, type DecodedEnvelope } from "./envelope.js";
 import { rememberSource } from "./source.js";
 import type { Delimiters, X12Interchange, X12ParseOptions } from "./types.js";
+import type { X12ParseWarning } from "./warnings.js";
 import type { X12Profile } from "../profiles/types.js";
+
+/** Strict mode's answer to a warning: throw it. @internal */
+function throwStrict(w: X12ParseWarning): never {
+  throw strictError(w);
+}
 
 /**
  * Parse a raw X12 healthcare interchange (a string, or its bytes as a `Buffer`
@@ -30,7 +36,7 @@ import type { X12Profile } from "../profiles/types.js";
  * `options.onWarning`, never thrown. Four unrecoverable structural errors
  * throw {@link X12ParseError}: `X12_EMPTY_INPUT`, `X12_NO_ISA_HEADER`,
  * `X12_ISA_TOO_SHORT`, `X12_INVALID_DELIMITERS`. Opt into strict mode with
- * `{ strict: true }` to escalate every Tier-2 warning into an
+ * `{ strict: true }` to throw the first Tier-2 warning, as it is raised, as an
  * `X12ParseError` carrying the warning's code. A strict-mode escalation
  * carries an empty `snippet`: the warning it wraps is registry-built and
  * fully located by `position`, so there is nothing to redact.
@@ -84,42 +90,21 @@ export function parseX12(raw: string | Uint8Array, options: X12ParseOptions = {}
   // X12_NO_ISA_HEADER / X12_ISA_TOO_SHORT / X12_INVALID_DELIMITERS).
   const delimiters = detectDelimiters(text);
 
-  // Step 4: decode the envelope (lenient; collects warnings, never
-  // throws).
-  const decoded = decodeEnvelope(text, delimiters, options.lazy !== false);
+  // Step 4: decode the envelope. Lenient, it collects warnings and never
+  // throws. In strict mode the first warning is thrown as it is raised, as an
+  // X12ParseError carrying the warning's code, and the walk goes no further.
+  // The escalated error carries NO snippet: a Tier-2 warning is fully located
+  // by `position`, and strict-mode consumers routinely ship the error to an
+  // error reporter.
+  const decoded = decodeEnvelope(
+    text,
+    delimiters,
+    options.lazy !== false,
+    options.strict === true ? throwStrict : undefined,
+  );
 
-  // Step 5: in strict mode, escalate the first warning into a thrown
-  // X12ParseError carrying the warning code. Lenient mode forwards every
-  // warning to the optional callback inline and returns the result.
-  if (options.strict === true) {
-    const first = decoded.warnings[0];
-    if (first !== undefined) {
-      // Justification for `as unknown as X12FatalCode`: strict mode
-      // escalates Tier-2 warnings into thrown errors. The thrown error
-      // reuses the existing X12ParseError shape so consumers have one
-      // catch surface. `code` is typed as `X12FatalCode` (the 4 Tier-3
-      // codes) at compile time; at runtime under strict mode it also
-      // carries any `X12WarningCode`. Lenient-mode callers still get
-      // exhaustive-switch checks on `X12FatalCode`; strict-mode
-      // consumers narrow on the runtime string. Mirrors the strict
-      // escalation in `@cosyte/hl7`.
-      // The escalated error carries NO snippet. `snippet` is the library's
-      // one deliberate PHI exception and it exists for the Tier-3 structural
-      // fatals, which are raised before the envelope is readable and are
-      // undebuggable without a few bytes of context. A Tier-2 warning is
-      // already fully located by `position`, and attaching 64 bytes of the
-      // interchange to it would put document bytes back onto a diagnostic
-      // surface that strict-mode consumers routinely ship to an error
-      // reporter.
-      throw new X12ParseError(
-        first.code as unknown as (typeof FATAL_CODES)[keyof typeof FATAL_CODES],
-        first.message,
-        first.position,
-        "",
-      );
-    }
-  }
-
+  // Lenient mode forwards every warning to the optional callback and returns
+  // the result.
   if (options.onWarning !== undefined) {
     const cb = options.onWarning;
     for (const w of decoded.warnings) {

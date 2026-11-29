@@ -658,9 +658,10 @@ const SILENT_POSITION: X12Position = Object.freeze({ segmentIndex: 0, interchang
 /**
  * Decode an interchange body - everything past the ISA - into the typed
  * `groups`/`iea`/`trailingBytes` shape and the warnings collected along
- * the way. Pure function with the caller-supplied delimiters; never
- * throws (lenient mode is the only mode at this layer - Tier-3 fatals
- * arose earlier in `detectDelimiters`).
+ * the way. Pure function with the caller-supplied delimiters. It throws
+ * only what `onRaise` throws: `onRaise` is called with each warning as it is
+ * raised, before the walk goes on, which is how strict mode stops at the
+ * first one (Tier-3 fatals arose earlier in `detectDelimiters`).
  *
  * @internal
  */
@@ -668,8 +669,9 @@ export function decodeEnvelope(
   raw: string,
   delimiters: Delimiters,
   lazy: boolean,
+  onRaise?: (w: X12ParseWarning) => void,
 ): DecodedEnvelope {
-  return walkEnvelope(raw, delimiters, undefined, undefined, lazy);
+  return walkEnvelope(raw, delimiters, undefined, undefined, lazy, onRaise);
 }
 
 /** What {@link decodeEnvelope} and {@link decodeBuiltEnvelope} answer. @internal */
@@ -703,7 +705,7 @@ export function decodeBuiltEnvelope(
   segments: readonly string[],
   elements: readonly (readonly string[] | undefined)[],
 ): DecodedEnvelope {
-  return walkEnvelope(isa, delimiters, segments, elements, false);
+  return walkEnvelope(isa, delimiters, segments, elements, false, undefined);
 }
 
 /**
@@ -717,8 +719,9 @@ function walkEnvelope(
   framed: readonly string[] | undefined,
   split: readonly (readonly string[] | undefined)[] | undefined,
   lazy: boolean,
+  onRaise?: (w: X12ParseWarning) => void,
 ): DecodedEnvelope {
-  const walk = startWalk(raw, delimiters, lazy, undefined);
+  const walk = startWalk(raw, delimiters, lazy, undefined, onRaise);
   const segments = framed ?? splitSegments(raw, ISA_MIN_LENGTH, delimiters).segments;
   for (let i = 0; i < segments.length; i++) {
     if (walk.step(el(segments, i), split?.[i])) return walk.close(segments.slice(i + 1));
@@ -766,6 +769,24 @@ function countingList<T>(onItem: (item: T, index: number) => void): WalkList<T> 
   };
 }
 
+/**
+ * A {@link WalkList} that hands each item to `onItem` before it keeps it, so `onItem` sees each
+ * item as it is raised and a throw there keeps nothing more. @internal
+ */
+function raisingList<T>(onItem: (item: T) => void): WalkList<T> {
+  const kept: T[] = [];
+  return {
+    push(item: T): number {
+      onItem(item);
+      return kept.push(item);
+    },
+    get length(): number {
+      return kept.length;
+    },
+    slice: (): T[] => kept.slice(),
+  };
+}
+
 /** One walk over an interchange: each segment after the ISA in order, then its close. @internal */
 export interface EnvelopeWalk {
   /** Walk one segment, `presplit` its elements when already split; `true` once it was the `IEA`. */
@@ -781,7 +802,8 @@ export interface EnvelopeWalk {
  * Start a walk over the interchange whose ISA opens `raw`. With `stream` the walk hands each
  * transaction set and warning on as it finds them and keeps neither, nor any closed group; with
  * `lazy` a transaction set's segments are split the first time they are read (see
- * {@link transactionOf}).
+ * {@link transactionOf}). Without `stream`, `onRaise` is called with each warning as it is
+ * raised and before it is kept, so a throw there ends the walk at that warning.
  *
  * @internal
  */
@@ -790,9 +812,14 @@ export function startWalk(
   delimiters: Delimiters,
   lazy: boolean,
   stream: WalkStream | undefined,
+  onRaise?: (w: X12ParseWarning) => void,
 ): EnvelopeWalk {
   const warnings: WalkList<X12ParseWarning> =
-    stream === undefined ? [] : countingList(stream.onWarning);
+    stream !== undefined
+      ? countingList(stream.onWarning)
+      : onRaise !== undefined
+        ? raisingList(onRaise)
+        : [];
   /**
    * Single chokepoint that collects every warning emitted from any sub-
    * pass (envelope walker + per-segment decode). Defined once here so the
