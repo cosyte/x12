@@ -1,6 +1,7 @@
 /**
  * The export-surface records under `release/` agree with a fresh build of the declarations, one
- * record per entry point, and the check names a drift without rewriting anything.
+ * record per entry point, and the check names a drift without rewriting anything. The check is the
+ * shared `cosyte-api-surface` bin from `@cosyte/script-utils`, which `pnpm api-surface` runs.
  *
  * The declarations are built by the real `tsup` with this repository's config into a throwaway
  * directory, so the test never reads a `dist/` left over from another run and never clobbers one.
@@ -16,11 +17,10 @@ import { dirname, join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { tsx } from "../_helpers/runtime.js";
+import { IS_DENO } from "../_helpers/runtime.js";
 
 const REPO_ROOT = join(import.meta.dirname, "..", "..");
-const SCRIPT = join(REPO_ROOT, "scripts", "api-surface.ts");
-/** A build plus a script run are well over the suite's default timeout. */
+/** A build plus a check run are well over the suite's default timeout. */
 const TIMEOUT = 180_000;
 
 /** Each entry point, with the declarations it builds and the record that holds them. */
@@ -45,6 +45,23 @@ function tsupBin(): string {
   return join(dirname(manifestPath), entry);
 }
 
+/**
+ * The command and arguments that run `cosyte-api-surface` with `args`: this Node and the bin's
+ * own entry file, read from the package's `bin` field rather than from `node_modules/.bin`, whose
+ * shim Node cannot start on Windows. Under Deno, where `process.execPath` is Deno itself, it is
+ * the `.bin` shim, the way `tsx()` in the runtime helper does it.
+ */
+function apiSurface(args: readonly string[]): [string, string[]] {
+  if (IS_DENO) return [join(REPO_ROOT, "node_modules", ".bin", "cosyte-api-surface"), [...args]];
+  const root = dirname(createRequire(import.meta.url).resolve("@cosyte/script-utils"));
+  const manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as {
+    bin?: Record<string, string>;
+  };
+  const entry = manifest.bin?.["cosyte-api-surface"];
+  if (entry === undefined) throw new Error(`${root} declares no cosyte-api-surface bin`);
+  return [process.execPath, [join(root, entry), ...args]];
+}
+
 let out: string;
 
 beforeAll(() => {
@@ -64,8 +81,7 @@ afterAll(() => {
 /** Run the check for one entry point against the fresh build, with a record of its own choice. */
 function check(entry: string, record: string): { status: number | null; output: string } {
   const r = spawnSync(
-    ...tsx([
-      SCRIPT,
+    ...apiSurface([
       "--entry",
       entry,
       "--declarations",
