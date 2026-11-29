@@ -31,7 +31,7 @@ a stable code instead of failing or guessing.
 
 ## Status
 
-**The 0.1 line**, published on npm from a public repository.
+**The 0.2 line**, published on npm from a public repository.
 
 On the 0.1 line the public API is settled and safe to depend on: the exported readers, builders,
 types and warning codes are the surface we keep stable, and the warning registry only ever gains

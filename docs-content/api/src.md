@@ -29589,7 +29589,7 @@ const w = unexpectedSegment({ segmentIndex: 12 }, UNEXPECTED_SEGMENT_CONTEXTS.GE
 
 ### VERSION
 
-> `const` **VERSION**: `string` = `"0.1.20"`
+> `const` **VERSION**: `string` = `"0.2.0"`
 
 Library version string, synced with `package.json#version` by the
 release's version step. Exported now so consumers (and the
