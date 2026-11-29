@@ -12497,7 +12497,10 @@ every list whose redistribution record is not `"permitted"`.
 
 ### DateParts
 
-The calendar components a value actually stated, and only those.
+The calendar components a value actually stated, and only those: the one
+`DateParts` shape `@cosyte/dates` defines, declared here with the same keys
+so this package keeps zero runtime dependencies. Pass it to that package's
+`toISO`, `toTemporal` or `toInstant` to convert it.
 
 A component the value did not state is ABSENT: the key is not there at all,
 rather than present holding `undefined`. So `Object.keys()` of a result is
@@ -12505,16 +12508,10 @@ exactly the set of stated components and the value's precision is recoverable
 from it. `month` is spec-native 1 to 12, never the JavaScript `Date` 0 to 11,
 and the names are singular.
 
-Deleting `offsetMinutes` leaves an object `Temporal.PlainDateTime.from` and
-luxon's `DateTime.fromObject` both accept with no key rename and no value
-adjustment. That compatibility is the reason for this shape. Neither library
-is a dependency of this package and neither is used at run time.
-
-The type carries every component the shared shape defines, so the same
-declaration serves each `@cosyte/*` parser. From an X12 date element this
-package populates `year`, `month` and `day` and nothing else: the two format
-qualifiers it decodes are a whole day and a range of whole days, so no value
-it reads states a time of day, a fraction of a second or a UTC offset.
+From an X12 date element this package populates `year`, `month` and `day`
+and nothing else: the two format qualifiers it decodes are a whole day and a
+range of whole days, so no value it reads states a time of day, a fraction
+of a second or a UTC offset.
 
 #### Example
 
@@ -12531,33 +12528,50 @@ parts?.month;             // 6, not 5
 
 > `readonly` `optional` **day?**: `number`
 
+1 to 31, and a day that exists in the given month of the given year.
+
+##### fraction?
+
+> `readonly` `optional` **fraction?**: `number`
+
+Sub-second precision as a fraction of one second: `0 <= fraction < 1`.
+
 ##### hour?
 
 > `readonly` `optional` **hour?**: `number`
 
-##### millisecond?
-
-> `readonly` `optional` **millisecond?**: `number`
+0 to 23.
 
 ##### minute?
 
 > `readonly` `optional` **minute?**: `number`
 
+0 to 59.
+
 ##### month?
 
 > `readonly` `optional` **month?**: `number`
+
+1 to 12, spec-native. January is 1.
 
 ##### offsetMinutes?
 
 > `readonly` `optional` **offsetMinutes?**: `number`
 
+Signed minutes from UTC, -1439 to 1439. ABSENT means the offset is unknown.
+It never means zero, and it is never filled in from the host zone.
+
 ##### second?
 
 > `readonly` `optional` **second?**: `number`
 
+0 to 59. Leap seconds are not representable.
+
 ##### year?
 
 > `readonly` `optional` **year?**: `number`
+
+Four digits, 1000 to 9999. Two-digit years are never interpreted.
 
 ***
 
@@ -13210,13 +13224,19 @@ ta1.elements[1];    // raw text of TA1-01 (post-element-split, pre-?-unescape)
 
 ***
 
-### ToDateOptions
+### ~~ToDateOptions~~
 
 The one option [toDate](#todate) takes, and the only way a zone reaches it.
 
 `assumeOffsetMinutes` is signed minutes east of UTC, so `0` means "treat this
 calendar day as UTC" and `-300` means UTC-5. It is the caller stating a fact
 this library does not have; without it there is no instant to return.
+
+#### Deprecated
+
+[toDate](#todate) is deprecated: pass [toObject](#toobject)'s parts,
+with their `offsetMinutes`, to `toInstant` from `@cosyte/dates`. This type
+is removed in the next minor release.
 
 #### Example
 
@@ -13229,7 +13249,7 @@ toDate({ formatQualifier: "D8", value: "20260601" }, easternStandard);
 
 #### Properties
 
-##### assumeOffsetMinutes?
+##### ~~assumeOffsetMinutes?~~
 
 > `readonly` `optional` **assumeOffsetMinutes?**: `number`
 
@@ -33352,7 +33372,7 @@ const w = statusInquiryReferenceRowDropped({ segmentIndex: 9, transactionIndex: 
 
 ***
 
-### toDate()
+### ~~toDate()~~
 
 > **toDate**(`value`, `options?`): `Date` \| `undefined`
 
@@ -33367,8 +33387,8 @@ is returned: `0` yields UTC midnight and `-300` yields 05:00Z the same day.
 
 The time is filled to midnight for INSTANT CONSTRUCTION ONLY. The carrier's
 own precision is unchanged, and `toObject` and `toISO` on the same value
-return exactly what they returned before. A four-digit year below 100 stays
-that year: `0050` is year 50, never 1950. It never throws.
+return exactly what they returned before. It answers `undefined` wherever
+[toObject](#toobject) does, and never throws.
 
 #### Parameters
 
@@ -33384,6 +33404,12 @@ that year: `0050` is year 50, never 1950. It never throws.
 
 `Date` \| `undefined`
 
+#### Deprecated
+
+A parser keeps no conversion helpers. Pass [toObject](#toobject)'s
+parts, with the `offsetMinutes` you know, to `toInstant` from
+`@cosyte/dates`. This function is removed in the next minor release.
+
 #### Example
 
 ```ts
@@ -33396,7 +33422,7 @@ toDate(day, { assumeOffsetMinutes: -300 }); // 2026-06-01T05:00:00.000Z
 
 ***
 
-### toISO()
+### ~~toISO()~~
 
 > **toISO**(`value`): `string` \| `undefined`
 
@@ -33405,8 +33431,8 @@ stated, or `undefined`.
 
 A `D8` value renders `YYYY-MM-DD` and NOTHING is appended: the element stated
 no UTC offset, so the string is deliberately zone-less and no `Z` is
-fabricated. The digits are the sender's, verbatim, so a year below 100 keeps
-its leading zeroes. It never throws.
+fabricated. The digits are the sender's, verbatim. It answers `undefined`
+wherever [toObject](#toobject) does, and never throws.
 
 #### Parameters
 
@@ -33418,12 +33444,17 @@ its leading zeroes. It never throws.
 
 `string` \| `undefined`
 
+#### Deprecated
+
+A parser keeps no conversion helpers. Pass [toObject](#toobject)'s
+parts to `toISO` from `@cosyte/dates`. This function is removed in the next
+minor release.
+
 #### Example
 
 ```ts
 import { toISO } from "@cosyte/x12";
 toISO({ formatQualifier: "D8", value: "20260601" }); // "2026-06-01"
-toISO({ formatQualifier: "D8", value: "00500101" }); // "0050-01-01"
 toISO({ formatQualifier: "RD8", value: "20260601-20260605" }); // undefined
 ```
 
@@ -33433,14 +33464,16 @@ toISO({ formatQualifier: "RD8", value: "20260601-20260605" }); // undefined
 
 > **toObject**(`value`): [`DateParts`](#dateparts) \| `undefined`
 
-The calendar components an X12 date carrier stated, or `undefined`.
+The calendar components an X12 date carrier stated, as the shared
+[DateParts](#dateparts), or `undefined`.
 
 Returns a frozen plain object holding exactly `year`, `month` and `day` for a
 `D8` value; `month` is 1 to 12. There is no `qualifier`, `formatQualifier`,
 `precision`, `raw` or `valid` key, and no key holding `undefined`. A range, an
 unhandled or absent format qualifier, a value that does not match its
-declared shape, a calendar-invalid day, `null` and `undefined` all answer
-`undefined`. It never throws.
+declared shape, a calendar-invalid day, a year below 1000, `null` and
+`undefined` all answer `undefined`. It never throws. Convert the parts with
+`@cosyte/dates`.
 
 #### Parameters
 
@@ -33458,6 +33491,7 @@ declared shape, a calendar-invalid day, `null` and `undefined` all answer
 import { toObject } from "@cosyte/x12";
 toObject({ formatQualifier: "D8", value: "20260601" }); // { year: 2026, month: 6, day: 1 }
 toObject({ formatQualifier: "D8", value: "20260230" }); // undefined (February 30 is not a day)
+toObject({ formatQualifier: "D8", value: "00500101" }); // undefined (a year below 1000)
 toObject({ formatQualifier: "RD8", value: "20260601-20260605" }); // undefined (a range)
 ```
 
