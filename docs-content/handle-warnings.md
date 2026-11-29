@@ -97,10 +97,9 @@ try {
 rejected; // => true
 ```
 
-An `X12ParseError` from a fatal carries `snippet`, a bounded copy of up to 64 characters of the
-start of the input, and on real traffic those bytes can be patient data. Log `err.code`, not the
-whole error. [Keeping PHI out of logs](./keeping-phi-out-of-logs.md#the-one-exception-a-fatals-snippet)
-has the detail.
+An `X12ParseError` carries a code and a `position`, and no bytes of the input: its deprecated
+`snippet` is always the empty string. Log `err.code` and `err.position`. [Keeping PHI out of
+logs](./keeping-phi-out-of-logs.md#a-parse-error-carries-no-input) has the detail.
 
 Everything a payer or clearinghouse does short of that (miscounts, dangling release characters,
 unknown CARC, RARC or HI codes, HL parent mismatches, balance mismatches, pre-005010 versions) is a

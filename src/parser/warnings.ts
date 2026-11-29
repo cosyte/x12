@@ -35,10 +35,9 @@
  * decided it may handle PHI goes to read them. The diagnostic says *what*
  * is wrong and *where*; the model says what the bytes were.
  *
- * `X12ParseError.snippet` on a **Tier-3 fatal** is the one deliberate
- * exception in the library, and it is bounded to 64 characters. Warnings
- * have no `snippet`, and a strict-mode escalation of a warning carries none
- * either. See `KNOWN-LIMITATIONS.md`.
+ * `X12ParseError` holds to the same rule: a fatal and a strict-mode
+ * escalation each carry a code and a position, and its deprecated `snippet`
+ * is always the empty string.
  */
 
 import { wireLookup } from "./lookup.js";

@@ -37,9 +37,8 @@ function throwStrict(w: X12ParseWarning): never {
  * throw {@link X12ParseError}: `X12_EMPTY_INPUT`, `X12_NO_ISA_HEADER`,
  * `X12_ISA_TOO_SHORT`, `X12_INVALID_DELIMITERS`. Opt into strict mode with
  * `{ strict: true }` to throw the first Tier-2 warning, as it is raised, as an
- * `X12ParseError` carrying the warning's code. A strict-mode escalation
- * carries an empty `snippet`: the warning it wraps is registry-built and
- * fully located by `position`, so there is nothing to redact.
+ * `X12ParseError` carrying the warning's code. No error carries bytes of the
+ * input: each is a code, a registry-built message and a `position`.
  *
  * The envelope decode reads ISA / GS / ST / SE / GE / IEA and detects the
  * four delimiters from fixed ISA byte positions. Transaction-set bodies
@@ -78,12 +77,10 @@ export function parseX12(raw: string | Uint8Array, options: X12ParseOptions = {}
 
   // Step 2: EMPTY_INPUT fatal check at the top of the pipeline.
   if (text.length === 0) {
-    throw new X12ParseError(
-      FATAL_CODES.X12_EMPTY_INPUT,
-      "Input is empty.",
-      { segmentIndex: 0, interchangeIndex: 0 },
-      "",
-    );
+    throw new X12ParseError(FATAL_CODES.X12_EMPTY_INPUT, "Input is empty.", {
+      segmentIndex: 0,
+      interchangeIndex: 0,
+    });
   }
 
   // Step 3: detect delimiters from fixed ISA positions (throws Tier-3
@@ -93,9 +90,6 @@ export function parseX12(raw: string | Uint8Array, options: X12ParseOptions = {}
   // Step 4: decode the envelope. Lenient, it collects warnings and never
   // throws. In strict mode the first warning is thrown as it is raised, as an
   // X12ParseError carrying the warning's code, and the walk goes no further.
-  // The escalated error carries NO snippet: a Tier-2 warning is fully located
-  // by `position`, and strict-mode consumers routinely ship the error to an
-  // error reporter.
   const decoded = decodeEnvelope(
     text,
     delimiters,

@@ -361,9 +361,9 @@ than something built from your document, and no warning factory in this library 
 parameter, so no element of yours can reach a diagnostic. The code and the `position` say what and
 where; the bytes stay on the model. `ALL_WARNING_MESSAGES` is exported so you can assert that.
 
-**The one deliberate exception.** `X12ParseError.snippet` on the four structural fatals is a bounded
-copy of the start of the input, so on real traffic it can carry PHI, and it is not redacted. Log
-`err.code` and `err.position` instead, or redact at your call site.
+**No parse error carries your document.** An `X12ParseError` carries a code and a `position`, never
+bytes of the input. `X12ParseError.snippet` is deprecated and always the empty string, and it is
+removed in the next minor release.
 
 **An attachment refuses to print.** The data of each BDS a 275 carries is read into
 `X12AttachmentData`, whose string, JSON, and `util.inspect` forms state its octet count and nothing

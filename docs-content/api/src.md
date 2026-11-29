@@ -1445,24 +1445,16 @@ X12Decimal.fromString("1,234.56");            // undefined (X12 forbids thousand
 
 Thrown by `parseX12` when the input violates one of the 4 unrecoverable
 Tier-3 structural rules (missing ISA, truncated ISA, invalid ISA
-delimiters, or empty input). Carries positional context plus a short
-snippet of the offending input so consumers can log actionable errors.
+delimiters, or empty input), and by strict mode for the first warning.
+Carries a code and a position, and never any bytes of the input.
 
 #### Remarks
 
-`snippet` is the library's ONE deliberate PHI exception, and it exists for
-the four Tier-3 structural fatals only. Those are raised before the
-envelope is readable and are undebuggable without a few bytes of context.
-It may contain PHI/PII when parsing real interchanges (member IDs appear in
-ISA-06/08 only as trading-partner IDs, not patient identity, but a real
-claim / eligibility body elsewhere in the input can carry PHI). Redact at
-the call site if required by your compliance posture; the library does not
-redact snippets itself.
-
-A strict-mode escalation of a Tier-2 warning carries `snippet: ""`. That
-error's `message` is the same frozen-registry entry the warning carried and
-`position` locates it, so there is nothing to attach and nothing to
-redact.
+`snippet` is deprecated and always the empty string. It once held up to 64
+characters of the start of the input on the four Tier-3 fatals, which on
+real traffic could carry PHI into an error reporter. The key stays for one
+minor release so code that reads it keeps compiling, and is then removed.
+Log `code` and `position`.
 
 #### Example
 
@@ -1472,7 +1464,7 @@ try {
   parseX12("");
 } catch (err) {
   if (err instanceof X12ParseError && err.code === "X12_EMPTY_INPUT") {
-    // handle empty input - err.position, err.snippet available
+    // handle empty input: err.code and err.position say what and where
   }
 }
 ```
@@ -1485,11 +1477,11 @@ try {
 
 ##### Constructor
 
-> **new X12ParseError**(`code`, `message`, `position`, `snippetText`): [`X12ParseError`](#x12parseerror)
+> **new X12ParseError**(`code`, `message`, `position`): [`X12ParseError`](#x12parseerror)
 
 **`Internal`**
 
-Construct a new `X12ParseError`. All four fields are required so every
+Construct a new `X12ParseError`. Every field is required so every
 thrower populates full positional context.
 
 ###### Parameters
@@ -1505,10 +1497,6 @@ thrower populates full positional context.
 ###### position
 
 [`X12Position`](#x12position)
-
-###### snippetText
-
-`string`
 
 ###### Returns
 
@@ -1532,9 +1520,16 @@ keeps a default branch, because both sets are open.
 
 > `readonly` **position**: [`X12Position`](#x12position)
 
-##### snippet
+##### ~~snippet~~
 
-> `readonly` **snippet**: `string`
+> `readonly` **snippet**: `string` = `""`
+
+Always the empty string: no error carries bytes of the input.
+
+###### Deprecated
+
+Read `code` and `position` instead. This key is removed in
+the next minor release.
 
 ***
 
@@ -23878,9 +23873,8 @@ const w = remitBalanceMismatch({ segmentIndex: 12 }, BALANCE_INVARIANTS.CLAIM);
 
 How many characters of a caller-supplied value survive into a refusal
 message, whether it comes from a `build*` function or from
-`defineProfile()`. Set to mirror the parser's own `SNIPPET_MAX_INPUT` (63),
-so the two bounded copies in this library agree rather than each picking a
-number. Comfortably wider than every slot it guards: an ISA-13 / IEA-02
+`defineProfile()`. It is 63, the bound the parse error's input copy once
+had. Comfortably wider than every slot it guards: an ISA-13 / IEA-02
 control number is 9, a TA1-05 note code 3, an ST-01 transaction set id 3, an
 834 maintenance type 2-3, an 837 service-line variant 1.
 
@@ -32345,9 +32339,8 @@ and (optionally)
 throw [X12ParseError](#x12parseerror): `X12_EMPTY_INPUT`, `X12_NO_ISA_HEADER`,
 `X12_ISA_TOO_SHORT`, `X12_INVALID_DELIMITERS`. Opt into strict mode with
 `{ strict: true }` to throw the first Tier-2 warning, as it is raised, as an
-`X12ParseError` carrying the warning's code. A strict-mode escalation
-carries an empty `snippet`: the warning it wraps is registry-built and
-fully located by `position`, so there is nothing to redact.
+`X12ParseError` carrying the warning's code. No error carries bytes of the
+input: each is a code, a registry-built message and a `position`.
 
 The envelope decode reads ISA / GS / ST / SE / GE / IEA and detects the
 four delimiters from fixed ISA byte positions. Transaction-set bodies
@@ -32395,9 +32388,8 @@ and (optionally)
 throw [X12ParseError](#x12parseerror): `X12_EMPTY_INPUT`, `X12_NO_ISA_HEADER`,
 `X12_ISA_TOO_SHORT`, `X12_INVALID_DELIMITERS`. Opt into strict mode with
 `{ strict: true }` to throw the first Tier-2 warning, as it is raised, as an
-`X12ParseError` carrying the warning's code. A strict-mode escalation
-carries an empty `snippet`: the warning it wraps is registry-built and
-fully located by `position`, so there is nothing to redact.
+`X12ParseError` carrying the warning's code. No error carries bytes of the
+input: each is a code, a registry-built message and a `position`.
 
 The envelope decode reads ISA / GS / ST / SE / GE / IEA and detects the
 four delimiters from fixed ISA byte positions. Transaction-set bodies

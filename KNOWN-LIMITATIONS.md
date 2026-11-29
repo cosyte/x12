@@ -60,7 +60,6 @@ caller had to do about it.
 - [`defineProfile()` refusals are bounded the same way](#defineprofile-refusals-are-bounded-the-same-way)
 - [A builder refuses a non-string element and never coerces it](#a-builder-refuses-a-non-string-element-and-never-coerces-it)
 - [A builder refuses a forged non-array, and a hole or `null` inside a list](#a-builder-refuses-a-forged-non-array-and-a-hole-or-null-inside-a-list)
-- [`X12ParseError.snippet` on a fatal can carry PHI](#x12parseerrorsnippet-on-a-fatal-can-carry-phi)
 - [Two classes of locator-like model field are unbounded on purpose](#two-classes-of-locator-like-model-field-are-unbounded-on-purpose)
 - [`X12Ack999Ik4.copyOfBadDataElement` can carry PHI](#x12ack999ik4copyofbaddataelement-can-carry-phi)
 - [The 997 follows the base standard alone, and its codes are carried, not checked](#the-997-follows-the-base-standard-alone-and-its-codes-are-carried-not-checked)
@@ -1427,17 +1426,6 @@ not claim it.
 
 Logging `err.code` rather than `err.message` remains the safest habit, and the parse side is
 stronger still, where no factory takes a value parameter at all.
-
-### `X12ParseError.snippet` on a fatal can carry PHI
-
-**`X12ParseError.snippet` on a Tier-3 fatal can carry PHI, by design, and the library does not
-redact it.** Warning messages come from a frozen registry and no factory takes a value parameter, so
-they cannot echo an element; the four structural fatals are different, because they are raised
-before the envelope is readable and each carries a bounded (≤ 64 character) copy of the start of
-the input so the error is actionable. On real traffic those bytes can be patient data. Redact at
-your call site, or log `err.code` and `err.position` and drop `err.snippet`. A **strict-mode
-escalation carries no snippet**: the error it raises wraps a registry-built warning, so `err.snippet`
-is `""`.
 
 ### Two classes of locator-like model field are unbounded on purpose
 

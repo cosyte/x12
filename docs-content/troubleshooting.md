@@ -77,9 +77,8 @@ warning you triage, not an exception you catch. See
 ## Keeping PHI out of logs
 
 Log `w.code`, `w.position` and `w.message`: a warning's message comes from a frozen registry and
-holds no value from the document. Treat everything on the model as PHI, orphan segments included,
-and drop `err.snippet` from a fatal `X12ParseError`, which carries up to 64 characters of the start of
-the input. A builder's refusal can name a value you passed in, bounded in length. [Keeping PHI out
+holds no value from the document. Treat everything on the model as PHI, orphan segments included.
+An `X12ParseError` carries a code and a position and no bytes of the input. A builder's refusal can name a value you passed in, bounded in length. [Keeping PHI out
 of logs](./keeping-phi-out-of-logs.md) has the detail for every surface, and the type checks the
 builders run on a JSON-driven caller's values.
 

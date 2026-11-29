@@ -147,12 +147,10 @@ export async function* readTransactionSets(
   /** Open the walk on the ISA at the start of `text`, or throw what `parseX12` throws for it. */
   const open = (text: string): NonNullable<typeof header> => {
     if (text.length === 0) {
-      throw new X12ParseError(
-        FATAL_CODES.X12_EMPTY_INPUT,
-        "Input is empty.",
-        { segmentIndex: 0, interchangeIndex: 0 },
-        "",
-      );
+      throw new X12ParseError(FATAL_CODES.X12_EMPTY_INPUT, "Input is empty.", {
+        segmentIndex: 0,
+        interchangeIndex: 0,
+      });
     }
     const delimiters = detectDelimiters(text);
     const isa = decodeIsa(text, delimiters);
