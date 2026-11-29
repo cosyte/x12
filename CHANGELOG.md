@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.20
+
+### Patch Changes
+
+- 5c44be6: The README and `KNOWN-LIMITATIONS.md` now say that whether a system meets HIPAA is the determination of the organization that runs it, in place of two sentences that named a compliance status.
+
 ## 0.1.19
 
 ### Patch Changes
