@@ -669,7 +669,7 @@ export function decodeEnvelope(
   raw: string,
   delimiters: Delimiters,
   lazy: boolean,
-  onRaise?: (w: X12ParseWarning) => void,
+  onRaise?: (w: X12ParseWarning) => never,
 ): DecodedEnvelope {
   return walkEnvelope(raw, delimiters, undefined, undefined, lazy, onRaise);
 }
@@ -719,7 +719,7 @@ function walkEnvelope(
   framed: readonly string[] | undefined,
   split: readonly (readonly string[] | undefined)[] | undefined,
   lazy: boolean,
-  onRaise?: (w: X12ParseWarning) => void,
+  onRaise?: (w: X12ParseWarning) => never,
 ): DecodedEnvelope {
   const walk = startWalk(raw, delimiters, lazy, undefined, onRaise);
   const segments = framed ?? splitSegments(raw, ISA_MIN_LENGTH, delimiters).segments;
@@ -770,21 +770,13 @@ function countingList<T>(onItem: (item: T, index: number) => void): WalkList<T> 
 }
 
 /**
- * A {@link WalkList} that hands each item to `onItem` before it keeps it, so `onItem` sees each
- * item as it is raised and a throw there keeps nothing more. @internal
+ * A {@link WalkList} whose `push` throws what `onItem` throws, so the first item raised ends the
+ * walk and nothing is kept. Its `length` and `slice` are an empty array's own. @internal
  */
-function raisingList<T>(onItem: (item: T) => void): WalkList<T> {
+function raisingList<T>(onItem: (item: T) => never): WalkList<T> {
   const kept: T[] = [];
-  return {
-    push(item: T): number {
-      onItem(item);
-      return kept.push(item);
-    },
-    get length(): number {
-      return kept.length;
-    },
-    slice: (): T[] => kept.slice(),
-  };
+  kept.push = (item: T): never => onItem(item);
+  return kept;
 }
 
 /** One walk over an interchange: each segment after the ISA in order, then its close. @internal */
@@ -803,7 +795,7 @@ export interface EnvelopeWalk {
  * transaction set and warning on as it finds them and keeps neither, nor any closed group; with
  * `lazy` a transaction set's segments are split the first time they are read (see
  * {@link transactionOf}). Without `stream`, `onRaise` is called with each warning as it is
- * raised and before it is kept, so a throw there ends the walk at that warning.
+ * raised, and it throws, so the walk ends at the first warning.
  *
  * @internal
  */
@@ -812,7 +804,7 @@ export function startWalk(
   delimiters: Delimiters,
   lazy: boolean,
   stream: WalkStream | undefined,
-  onRaise?: (w: X12ParseWarning) => void,
+  onRaise?: (w: X12ParseWarning) => never,
 ): EnvelopeWalk {
   const warnings: WalkList<X12ParseWarning> =
     stream !== undefined
