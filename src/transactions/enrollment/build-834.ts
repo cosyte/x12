@@ -24,15 +24,15 @@
 
 import { ENROLLMENT_834_BUILD_ERROR_CODES, Enrollment834BuildError } from "./build-errors.js";
 import type {
-  Build834AddressSpec,
-  Build834CoverageSpec,
-  Build834DateSpec,
-  Build834HeaderSpec,
-  Build834MemberNameSpec,
-  Build834MemberSpec,
-  Build834PartySpec,
-  Build834ReferenceSpec,
-  Build834Spec,
+  Build834AddressInput,
+  Build834CoverageInput,
+  Build834DateInput,
+  Build834HeaderInput,
+  Build834MemberNameInput,
+  Build834MemberInput,
+  Build834PartyInput,
+  Build834ReferenceInput,
+  Build834Input,
 } from "./build-834-types.js";
 import { lookupMaintenanceType } from "../../code-lists/maintenance-type.js";
 import { SegmentLog, builtInterchange } from "../../builder/assemble.js";
@@ -113,7 +113,7 @@ const DTP_DEFAULT_FORMAT = "D8";
  * });
  * ```
  */
-export function build834(spec: Build834Spec): X12Interchange {
+export function build834(spec: Build834Input): X12Interchange {
   const { envelope } = spec;
 
   // ---- Structural + maintenance-type preconditions ----------------------
@@ -287,7 +287,7 @@ export function build834(spec: Build834Spec): X12Interchange {
  * the offending code is named in the message; member ids / names never
  * appear. @internal
  */
-function enforceStructuralSpec(spec: Build834Spec): void {
+function enforceStructuralSpec(spec: Build834Input): void {
   const members = requireCallerArray(spec.members, "build834: spec.members", refuseSpec);
   if (members.length === 0) {
     throw new Enrollment834BuildError(
@@ -344,7 +344,7 @@ function enforceStructuralSpec(spec: Build834Spec): void {
 
 /** Emit the header - BGN + sponsor (N1*P5) + payer (N1*IN) + REF* + DTP*. @internal */
 function emitHeader(
-  header: Build834HeaderSpec,
+  header: Build834HeaderInput,
   body: string[],
   seg: (parts: readonly string[]) => string,
   esc: (value: string) => string,
@@ -378,7 +378,7 @@ function emitHeader(
 
 /** Emit a Loop 1000 party (N1). @internal */
 function emitParty(
-  party: Build834PartySpec,
+  party: Build834PartyInput,
   seg: (parts: readonly string[]) => string,
   esc: (value: string) => string,
 ): string {
@@ -398,7 +398,7 @@ function emitParty(
  * binds to that coverage). @internal
  */
 function emitMember(
-  member: Build834MemberSpec,
+  member: Build834MemberInput,
   body: string[],
   seg: (parts: readonly string[]) => string,
   esc: (value: string) => string,
@@ -451,7 +451,7 @@ function emitMember(
 
 /** Emit the member name - NM1*IL + DMG (when dob/gender present) + N3/N4. @internal */
 function emitMemberName(
-  name: Build834MemberNameSpec,
+  name: Build834MemberNameInput,
   body: string[],
   seg: (parts: readonly string[]) => string,
   esc: (value: string) => string,
@@ -478,7 +478,7 @@ function emitMemberName(
 
 /** Emit N3 + N4 for a member address block, only the present lines / fields. @internal */
 function emitAddress(
-  address: Build834AddressSpec | undefined,
+  address: Build834AddressInput | undefined,
   body: string[],
   seg: (parts: readonly string[]) => string,
   esc: (value: string) => string,
@@ -507,7 +507,7 @@ function emitAddress(
 
 /** Emit a Loop 2300 coverage - HD + DTP* + AMT*. @internal */
 function emitCoverage(
-  coverage: Build834CoverageSpec,
+  coverage: Build834CoverageInput,
   body: string[],
   seg: (parts: readonly string[]) => string,
   esc: (value: string) => string,
@@ -535,7 +535,7 @@ function emitCoverage(
 
 /** @internal */
 function emitRef(
-  ref: Build834ReferenceSpec,
+  ref: Build834ReferenceInput,
   seg: (parts: readonly string[]) => string,
   esc: (value: string) => string,
 ): string {
@@ -544,7 +544,7 @@ function emitRef(
 
 /** @internal */
 function emitDate(
-  date: Build834DateSpec,
+  date: Build834DateInput,
   seg: (parts: readonly string[]) => string,
   esc: (value: string) => string,
 ): string {

@@ -18,17 +18,17 @@ import type { X12ParseWarning, X12WarningCode } from "./warnings.js";
  *
  * @example
  * ```ts
- * import { parseX12, FATAL_CODES, X12ParseError } from "@cosyte/x12";
+ * import { parseX12, X12_FATAL_CODES, X12ParseError } from "@cosyte/x12";
  * try {
  *   parseX12("");
  * } catch (err) {
- *   if (err instanceof X12ParseError && err.code === FATAL_CODES.X12_EMPTY_INPUT) {
+ *   if (err instanceof X12ParseError && err.code === X12_FATAL_CODES.X12_EMPTY_INPUT) {
  *     // handle empty input
  *   }
  * }
  * ```
  */
-export const FATAL_CODES = {
+export const X12_FATAL_CODES = {
   X12_NO_ISA_HEADER: "X12_NO_ISA_HEADER",
   X12_ISA_TOO_SHORT: "X12_ISA_TOO_SHORT",
   X12_INVALID_DELIMITERS: "X12_INVALID_DELIMITERS",
@@ -40,7 +40,7 @@ export const FATAL_CODES = {
  * mode escalated a warning, an `X12WarningCode`. Narrowing on it lets
  * consumers write exhaustive `switch` blocks (enabled by the
  * `switch-exhaustiveness-check` lint rule) and guarantees a typo-free
- * comparison against the `FATAL_CODES` registry.
+ * comparison against the `X12_FATAL_CODES` registry.
  *
  * @example
  * ```ts
@@ -59,7 +59,7 @@ export const FATAL_CODES = {
  * }
  * ```
  */
-export type X12FatalCode = (typeof FATAL_CODES)[keyof typeof FATAL_CODES];
+export type X12FatalCode = (typeof X12_FATAL_CODES)[keyof typeof X12_FATAL_CODES];
 
 /**
  * Thrown by `parseX12` when the input violates one of the 4 unrecoverable
@@ -126,3 +126,10 @@ export class X12ParseError extends Error {
 export function strictError(w: X12ParseWarning): X12ParseError {
   return new X12ParseError(w.code, w.message, w.position);
 }
+
+/**
+ * The former name of {@link X12_FATAL_CODES}, the same object.
+ *
+ * @deprecated Use `X12_FATAL_CODES`. This name is removed in the next minor release.
+ */
+export const FATAL_CODES: typeof X12_FATAL_CODES = X12_FATAL_CODES;

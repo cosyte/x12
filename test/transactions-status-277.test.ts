@@ -30,7 +30,7 @@ import {
   STATUS_277_LOOP_2000C,
   STATUS_277_LOOP_2200,
   STATUS_277_LOOP_2220,
-  WARNING_CODES,
+  X12_WARNING_CODES,
   X12Decimal,
   get277CADisposition,
   get277Status,
@@ -116,8 +116,8 @@ describe("get277Status - Tier-2 unknown status codes (fidelity)", () => {
     expect(code?.statusDescription).toBeUndefined();
 
     const codes = r.warnings.map((w) => w.code);
-    expect(codes).toContain(WARNING_CODES.X12_UNKNOWN_CLAIM_STATUS_CATEGORY);
-    expect(codes).toContain(WARNING_CODES.X12_UNKNOWN_CLAIM_STATUS);
+    expect(codes).toContain(X12_WARNING_CODES.X12_UNKNOWN_CLAIM_STATUS_CATEGORY);
+    expect(codes).toContain(X12_WARNING_CODES.X12_UNKNOWN_CLAIM_STATUS);
   });
 });
 
@@ -170,7 +170,7 @@ describe("get277CADisposition - Tier-2 HL-orphan quirk", () => {
   it("emits X12_HL_PARENT_MISMATCH and preserves the verbatim parent id", () => {
     const r = readStatus("277ca-hl-orphan.edi", get277CADisposition);
     const codes = r.warnings.map((w) => w.code);
-    expect(codes).toContain(WARNING_CODES.X12_HL_PARENT_MISMATCH);
+    expect(codes).toContain(X12_WARNING_CODES.X12_HL_PARENT_MISMATCH);
     expect(r.hierarchies.find((h) => h.hlId === "4")?.parentHlId).toBe("9");
   });
 });
@@ -234,7 +234,7 @@ describe("get277Status - residual branches of the walk", () => {
     expect(code?.categoryDescription).toBeUndefined();
     expect(code?.statusCode).toBe("20");
     expect(r.warnings.map((w) => w.code)).not.toContain(
-      WARNING_CODES.X12_UNKNOWN_CLAIM_STATUS_CATEGORY,
+      X12_WARNING_CODES.X12_UNKNOWN_CLAIM_STATUS_CATEGORY,
     );
   });
 });

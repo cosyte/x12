@@ -29,11 +29,11 @@ import {
   REMIT_835_BUILD_ERROR_CODES,
   Remit835BuildError,
   serializeX12,
-  WARNING_CODES,
+  X12_WARNING_CODES,
   X12Decimal,
-  type Build835ClaimSpec,
-  type Build835ServiceLineSpec,
-  type Build835Spec,
+  type Build835ClaimInput,
+  type Build835ServiceLineInput,
+  type Build835Input,
   type X12Interchange,
   type X12Remittance,
 } from "../src/index.js";
@@ -62,7 +62,7 @@ const ENVELOPE = {
   transactionSetControlNumber: "0001",
 } as const;
 
-const BASE_SERVICE_LINE: Build835ServiceLineSpec = {
+const BASE_SERVICE_LINE: Build835ServiceLineInput = {
   productServiceIdQualifier: "HC",
   productServiceId: "99213",
   modifiers: ["25"],
@@ -75,7 +75,7 @@ const BASE_SERVICE_LINE: Build835ServiceLineSpec = {
   remarks: [{ system: "HE", code: "N4" }],
 };
 
-const BASE_CLAIM: Build835ClaimSpec = {
+const BASE_CLAIM: Build835ClaimInput = {
   patientControlNumber: "PT-ACCT-001",
   claimStatusCode: "1",
   totalChargeAmount: dec("500.00"),
@@ -108,7 +108,7 @@ const BASE_CLAIM: Build835ClaimSpec = {
 // A fully balanced single-claim remit with one service line carrying the
 // adjustment. Claim: 450 paid + 50 line CAS == 500 charge; line: 450 + 50 ==
 // 500; remit: Σ(CLP-04)=450 − Σ(PLB)=0 == BPR-02 450.
-const BALANCED_SPEC: Build835Spec = {
+const BALANCED_SPEC: Build835Input = {
   envelope: ENVELOPE,
   payment: {
     transactionHandlingCode: "I",
@@ -221,7 +221,7 @@ describe("build835 → get835 round-trip", () => {
   });
 
   it("round-trips distinct service-period start / end via DTM*150 + DTM*151", () => {
-    const spec: Build835Spec = {
+    const spec: Build835Input = {
       ...BALANCED_SPEC,
       claims: [
         {
@@ -241,7 +241,7 @@ describe("build835 → get835 round-trip", () => {
 describe("build835 - PLB provider-level adjustment", () => {
   // Take-back: a positive PLB reduces the payment. Σ(CLP-04)=450, PLB=+50,
   // so BPR-02 must be 450 − 50 = 400.
-  const PLB_SPEC: Build835Spec = {
+  const PLB_SPEC: Build835Input = {
     ...BALANCED_SPEC,
     payment: { ...BALANCED_SPEC.payment, totalActualPayment: dec("400.00") },
     providerAdjustments: [
@@ -268,7 +268,7 @@ describe("build835 - PLB provider-level adjustment", () => {
   });
 
   it("refuses a remit whose BPR-02 ignores the PLB", () => {
-    const broken: Build835Spec = {
+    const broken: Build835Input = {
       ...PLB_SPEC,
       payment: { ...PLB_SPEC.payment, totalActualPayment: dec("450.00") },
     };
@@ -278,7 +278,7 @@ describe("build835 - PLB provider-level adjustment", () => {
 
 describe("build835 - balance refusals", () => {
   it("refuses an out-of-balance service line", () => {
-    const broken: Build835Spec = {
+    const broken: Build835Input = {
       ...BALANCED_SPEC,
       claims: [
         {
@@ -306,7 +306,7 @@ describe("build835 - balance refusals", () => {
   // A header-only claim (no service lines, no adjustments) whose CLP-04
   // does not equal CLP-03 - 400 paid against a 500 charge with nothing to
   // absorb the 100 delta.
-  const UNBALANCED_CLAIM_SPEC: Build835Spec = {
+  const UNBALANCED_CLAIM_SPEC: Build835Input = {
     ...BALANCED_SPEC,
     payment: { ...BALANCED_SPEC.payment, totalActualPayment: dec("400.00") },
     claims: [
@@ -344,7 +344,7 @@ describe("build835 - balance refusals", () => {
 
 describe("build835 - structural refusals", () => {
   it("refuses a spec with no trace", () => {
-    const broken: Build835Spec = { ...BALANCED_SPEC, traces: [] };
+    const broken: Build835Input = { ...BALANCED_SPEC, traces: [] };
     try {
       build835(broken);
       throw new Error("expected build835 to throw");
@@ -357,7 +357,7 @@ describe("build835 - structural refusals", () => {
   });
 
   it("refuses a claim with an empty patient-control number", () => {
-    const broken: Build835Spec = {
+    const broken: Build835Input = {
       ...BALANCED_SPEC,
       claims: [{ ...BASE_CLAIM, patientControlNumber: "" }],
     };
@@ -365,7 +365,7 @@ describe("build835 - structural refusals", () => {
   });
 
   it("refuses an over-long interchange control number", () => {
-    const broken: Build835Spec = {
+    const broken: Build835Input = {
       ...BALANCED_SPEC,
       envelope: { ...ENVELOPE, interchangeControlNumber: "0123456789" },
     };
@@ -396,7 +396,7 @@ describe("build835 - structural refusals", () => {
 describe("build835 - minimal spec (no parties, no claims)", () => {
   // A zero-dollar remit with no payer / payee / claims and a bare trace.
   // Remit balance: BPR-02 0 == Σ(CLP-04) 0 − Σ(PLB) 0.
-  const MINIMAL_SPEC: Build835Spec = {
+  const MINIMAL_SPEC: Build835Input = {
     envelope: ENVELOPE,
     payment: {
       transactionHandlingCode: "H",
@@ -421,7 +421,7 @@ describe("build835 - minimal spec (no parties, no claims)", () => {
 
 describe("build835 - envelope + payment overrides", () => {
   it("honours explicit delimiters, qualifiers, group fields, and BPR format code", () => {
-    const spec: Build835Spec = {
+    const spec: Build835Input = {
       ...BALANCED_SPEC,
       envelope: {
         ...ENVELOPE,
@@ -449,7 +449,7 @@ describe("build835 - envelope + payment overrides", () => {
   });
 
   it("zero-pads an under-width interchange control number to 9", () => {
-    const spec: Build835Spec = {
+    const spec: Build835Input = {
       ...BALANCED_SPEC,
       envelope: { ...ENVELOPE, interchangeControlNumber: "1" },
     };
@@ -458,7 +458,7 @@ describe("build835 - envelope + payment overrides", () => {
   });
 
   it("refuses an over-long ISA-06 sender id rather than cutting it to 15 chars", () => {
-    const spec: Build835Spec = {
+    const spec: Build835Input = {
       ...BALANCED_SPEC,
       envelope: { ...ENVELOPE, senderId: "SENDERIDWAYTOOLONGFORISA06" },
     };
@@ -468,7 +468,7 @@ describe("build835 - envelope + payment overrides", () => {
   });
 
   it("expands a 20th-century YYMMDD interchange date for GS-04", () => {
-    const spec: Build835Spec = {
+    const spec: Build835Input = {
       ...BALANCED_SPEC,
       envelope: { ...ENVELOPE, interchangeDate: "990601" },
     };
@@ -482,7 +482,7 @@ describe("build835 - maximal claim coverage", () => {
   // balance. Claim: CLP-03 1000 == CLP-04 600 + Σ(CAS) 400 (350 claim-level
   // + 50 line-level). Line: SVC-02 600 == SVC-03 550 + 50 line CAS. Remit:
   // BPR-02 600 == Σ(CLP-04) 600 − Σ(PLB) 0.
-  const MAXIMAL_SPEC: Build835Spec = {
+  const MAXIMAL_SPEC: Build835Input = {
     envelope: ENVELOPE,
     payment: {
       transactionHandlingCode: "I",
@@ -574,7 +574,7 @@ describe("build835 - maximal claim coverage", () => {
 
 describe("build835 - service-line date variants", () => {
   // Two zero-CAS lines: one start-only, one end-only. Claim: 200 == 200 + 0.
-  const DTM_SPEC: Build835Spec = {
+  const DTM_SPEC: Build835Input = {
     envelope: ENVELOPE,
     payment: {
       transactionHandlingCode: "I",
@@ -625,7 +625,7 @@ describe("build835 - service-line date variants", () => {
 describe("build835 - multi-PLB chunking", () => {
   // PROV1/20261231 carries 7 take-back pairs (chunk 6+1); PROV2/20261231 is
   // a fresh PLB. Σ(PLB) 100, so BPR-02 350 == Σ(CLP-04) 450 − 100.
-  const PLB_MULTI_SPEC: Build835Spec = {
+  const PLB_MULTI_SPEC: Build835Input = {
     ...BALANCED_SPEC,
     payment: { ...BALANCED_SPEC.payment, totalActualPayment: dec("350.00") },
     providerAdjustments: [
@@ -663,7 +663,7 @@ describe("build835 - delimiter-bearing values round-trip losslessly", () => {
     // A trace reference id containing the active delimiters. `escapeRelease`
     // emits `?~` / `?*` / `?:`; the round-trip must reproduce the value, not
     // split the TRN on the embedded terminator.
-    const spec: Build835Spec = {
+    const spec: Build835Input = {
       ...BALANCED_SPEC,
       traces: [
         { traceTypeCode: "1", referenceId: "AB~CD*EF:GH", originatingCompanyId: "1512345678" },
@@ -687,7 +687,7 @@ describe("build835 - a composite is escaped once (the envelope is written inline
   // `HC:99213` would go out as `HC?:99213`, one element value with no
   // components, and a component `A:B` released once as `A?:B` would go out as
   // `A???:B`. These tests fail on that change.
-  const spec: Build835Spec = {
+  const spec: Build835Input = {
     ...BALANCED_SPEC,
     claims: [
       {
@@ -798,7 +798,7 @@ describe("build835 - envelope counts (SE-01 / GE-01 / IEA-01 tripwire)", () => {
       specClean: true,
       onWarning: (w) => seen.push(w.code),
     });
-    expect(seen).not.toContain(WARNING_CODES.X12_SEGMENT_COUNT_MISMATCH);
+    expect(seen).not.toContain(X12_WARNING_CODES.X12_SEGMENT_COUNT_MISMATCH);
     expect(seen).toEqual([]);
   });
 
@@ -958,10 +958,10 @@ describe("build835 - #106", () => {
 
 describe("build835 - residual branches", () => {
   const forged = <T>(value: unknown): T => value as T;
-  const segmentsOf = (spec: Build835Spec): string[] =>
+  const segmentsOf = (spec: Build835Input): string[] =>
     (build835(spec).groups[0]?.transactions[0]?.segments ?? []).map((s) => s.raw);
 
-  function refusal(spec: Build835Spec): Remit835BuildError {
+  function refusal(spec: Build835Input): Remit835BuildError {
     try {
       build835(spec);
     } catch (err) {
@@ -975,8 +975,8 @@ describe("build835 - residual branches", () => {
   // structural check and then threw an untyped TypeError in the balance check.
   it("refuses a claim entry that is not an object", () => {
     for (const claims of [
-      forged<Build835Spec["claims"]>([, BASE_CLAIM]),
-      forged<Build835Spec["claims"]>([null, BASE_CLAIM]),
+      forged<Build835Input["claims"]>([, BASE_CLAIM]),
+      forged<Build835Input["claims"]>([null, BASE_CLAIM]),
     ]) {
       const err = refusal({ ...BALANCED_SPEC, claims });
       expect(err.code).toBe(REMIT_835_BUILD_ERROR_CODES.X12_835_BUILD_INVALID_SPEC);
@@ -989,8 +989,8 @@ describe("build835 - residual branches", () => {
   // where the balance check read `spec.claims.map`.
   it("refuses a claims list that is null or absent", () => {
     for (const claims of [
-      forged<Build835Spec["claims"]>(null),
-      forged<Build835Spec["claims"]>(undefined),
+      forged<Build835Input["claims"]>(null),
+      forged<Build835Input["claims"]>(undefined),
     ]) {
       const err = refusal({ ...BALANCED_SPEC, claims });
       expect(err.code).toBe(REMIT_835_BUILD_ERROR_CODES.X12_835_BUILD_INVALID_SPEC);

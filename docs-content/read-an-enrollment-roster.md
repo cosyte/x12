@@ -120,11 +120,11 @@ import {
   get834Enrollments,
   get834Header,
   X12Decimal,
-  type Build834Spec,
+  type Build834Input,
   type X12Enrollment,
 } from "@cosyte/x12";
 
-const spec: Build834Spec = {
+const spec: Build834Input = {
   envelope: {
     senderId: "EMPLOYERCO",
     receiverId: "MEDPAY",
@@ -204,6 +204,6 @@ refused; // => "X12_834_BUILD_UNKNOWN_MAINTENANCE_TYPE"
   `undefined`.
 - Reference: [`get834Header`](./api/src.md#get834header),
   [`get834Enrollments`](./api/src.md#get834enrollments),
-  [`build834`](./api/src.md#build834), [`Build834Spec`](./api/src.md#build834spec),
+  [`build834`](./api/src.md#build834), [`Build834Input`](./api/src.md#build834input),
   [`Enrollment834BuildError`](./api/src.md#enrollment834builderror),
   [`lookupMaintenanceType`](./api/src.md#lookupmaintenancetype).

@@ -27,8 +27,8 @@ import {
   get271Eligibility,
   parseX12,
   serializeX12,
-  WARNING_CODES,
-  type Build271Spec,
+  X12_WARNING_CODES,
+  type Build271Input,
   type X12Eligibility,
   type X12Interchange,
 } from "../src/index.js";
@@ -43,7 +43,7 @@ const ENVELOPE = {
   transactionSetControlNumber: "0001",
 } as const;
 
-const SPEC: Build271Spec = {
+const SPEC: Build271Input = {
   envelope: ENVELOPE,
   informationSources: [
     {
@@ -83,7 +83,7 @@ function read(ix: X12Interchange): X12Eligibility {
   return elig;
 }
 
-function refusal(spec: Build271Spec): Eligibility271BuildError {
+function refusal(spec: Build271Input): Eligibility271BuildError {
   try {
     build271(spec);
   } catch (err) {
@@ -193,7 +193,7 @@ describe("get271Eligibility warns on a 271 with no BHT", () => {
     expect(elig.subscribers[0]?.benefits).toHaveLength(3);
     expect(elig.warnings).toEqual([
       {
-        code: WARNING_CODES.X12_271_HEADER_ABSENT,
+        code: X12_WARNING_CODES.X12_271_HEADER_ABSENT,
         message: eligibility271HeaderAbsent({ segmentIndex: 0, transactionIndex: 0 }).message,
         position: { segmentIndex: 0, transactionIndex: 0 },
       },
@@ -203,7 +203,7 @@ describe("get271Eligibility warns on a 271 with no BHT", () => {
   it("warns on an empty body", () => {
     const elig = read(parseX12(withBody([])));
     expect(elig.warnings.map((w) => [w.code, w.position.segmentIndex])).toEqual([
-      [WARNING_CODES.X12_271_HEADER_ABSENT, 0],
+      [X12_WARNING_CODES.X12_271_HEADER_ABSENT, 0],
     ]);
   });
 
@@ -214,7 +214,7 @@ describe("get271Eligibility warns on a 271 with no BHT", () => {
       se: undefined,
       segments: tx.segments.slice(0, -1),
     });
-    expect(elig?.warnings.map((w) => w.code)).toEqual([WARNING_CODES.X12_271_HEADER_ABSENT]);
+    expect(elig?.warnings.map((w) => w.code)).toEqual([X12_WARNING_CODES.X12_271_HEADER_ABSENT]);
   });
 
   it("puts it after the declared-guide warning, both at the ST", () => {
@@ -226,8 +226,8 @@ describe("get271Eligibility warns on a 271 with no BHT", () => {
       .replace("*X*005010X279A1~", "*X*~");
     const elig = read(parseX12(raw));
     expect(elig.warnings.map((w) => [w.code, w.position.segmentIndex])).toEqual([
-      [WARNING_CODES.X12_GUIDE_NOT_DECLARED, 0],
-      [WARNING_CODES.X12_271_HEADER_ABSENT, 0],
+      [X12_WARNING_CODES.X12_GUIDE_NOT_DECLARED, 0],
+      [X12_WARNING_CODES.X12_271_HEADER_ABSENT, 0],
     ]);
   });
 
@@ -247,7 +247,7 @@ describe("get271Eligibility warns on a 271 with no BHT", () => {
     // A JSON round trip leaves a null where a segment was.
     segments[1] = null as unknown as (typeof segments)[number];
     const elig = get271Eligibility(parseX12(GOLDEN).delimiters, { ...tx, segments });
-    expect(elig?.warnings.map((w) => w.code)).toEqual([WARNING_CODES.X12_271_HEADER_ABSENT]);
+    expect(elig?.warnings.map((w) => w.code)).toEqual([X12_WARNING_CODES.X12_271_HEADER_ABSENT]);
   });
 
   it("builds its message from the registry and echoes nothing", () => {

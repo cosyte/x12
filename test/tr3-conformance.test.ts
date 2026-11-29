@@ -44,18 +44,18 @@ import { describe, expect, it } from "vitest";
 
 import * as x12 from "../src/index.js";
 import type {
-  Build270Spec,
-  Build271Spec,
-  Build275Spec,
-  Build276Spec,
-  Build277RfaiSpec,
-  Build277Spec,
-  Build278Spec,
-  Build820Spec,
-  Build834Spec,
-  Build835Spec,
-  Build837Spec,
-  Build999Spec,
+  Build270Input,
+  Build271Input,
+  Build275Input,
+  Build276Input,
+  Build277RfaiInput,
+  Build277Input,
+  Build278Input,
+  Build820Input,
+  Build834Input,
+  Build835Input,
+  Build837Input,
+  Build999Input,
   X12Decimal,
   X12Interchange,
   X12Tr3Conformance,
@@ -254,7 +254,7 @@ const ENVELOPE = {
   transactionSetControlNumber: "0001",
 } as const;
 
-const SPEC_835: Build835Spec = {
+const SPEC_835: Build835Input = {
   envelope: ENVELOPE,
   payment: {
     transactionHandlingCode: "I",
@@ -305,7 +305,7 @@ const SPEC_835: Build835Spec = {
   ],
 };
 
-function spec837(variant: "P" | "I" | "D"): Build837Spec {
+function spec837(variant: "P" | "I" | "D"): Build837Input {
   return {
     envelope: ENVELOPE,
     submitter: {
@@ -395,7 +395,7 @@ function spec837(variant: "P" | "I" | "D"): Build837Spec {
   };
 }
 
-const SPEC_270: Build270Spec = {
+const SPEC_270: Build270Input = {
   envelope: ENVELOPE,
   header: { referenceId: "REQ-0001" },
   informationSources: [
@@ -435,7 +435,7 @@ const SPEC_270: Build270Spec = {
   ],
 };
 
-const SPEC_271: Build271Spec = {
+const SPEC_271: Build271Input = {
   envelope: ENVELOPE,
   informationSources: [
     {
@@ -481,7 +481,7 @@ const SPEC_271: Build271Spec = {
   ],
 };
 
-const SPEC_277: Build277Spec = {
+const SPEC_277: Build277Input = {
   envelope: ENVELOPE,
   informationSources: [
     {
@@ -551,7 +551,7 @@ const SPEC_277: Build277Spec = {
   ],
 };
 
-const SPEC_276: Build276Spec = {
+const SPEC_276: Build276Input = {
   envelope: ENVELOPE,
   informationSources: [
     {
@@ -606,7 +606,7 @@ const SPEC_276: Build276Spec = {
   ],
 };
 
-const SPEC_278: Build278Spec = {
+const SPEC_278: Build278Input = {
   envelope: ENVELOPE,
   header: {
     structurePurposeCode: "0078",
@@ -656,7 +656,7 @@ const SPEC_278: Build278Spec = {
   },
 };
 
-const SPEC_820: Build820Spec = {
+const SPEC_820: Build820Input = {
   envelope: ENVELOPE,
   payment: {
     transactionHandlingCode: "I",
@@ -699,7 +699,7 @@ const SPEC_820: Build820Spec = {
   ],
 };
 
-const SPEC_834: Build834Spec = {
+const SPEC_834: Build834Input = {
   envelope: ENVELOPE,
   header: {
     transactionSetPurposeCode: "00",
@@ -735,7 +735,7 @@ const SPEC_834: Build834Spec = {
   ],
 };
 
-const SPEC_999: Build999Spec = {
+const SPEC_999: Build999Input = {
   envelope: ENVELOPE,
   functionalGroup: {
     functionalIdCode: "HC",
@@ -757,7 +757,7 @@ const SPEC_999: Build999Spec = {
 };
 
 /** A 277 request for additional information: one level, one request (AC-17). */
-const SPEC_277_RFAI: Build277RfaiSpec = {
+const SPEC_277_RFAI: Build277RfaiInput = {
   envelope: ENVELOPE,
   header: { hierarchicalStructureCode: "0010", transactionSetPurposeCode: "08" },
   levels: [
@@ -776,7 +776,7 @@ const SPEC_277_RFAI: Build277RfaiSpec = {
 };
 
 /** A 275 carrying one attachment (AC-17). */
-const SPEC_275: Build275Spec = {
+const SPEC_275: Build275Input = {
   envelope: ENVELOPE,
   lines: [{ attachments: [{ filterCode: "B64", data: "U1lOVEhFVElD" }] }],
 };

@@ -24,7 +24,7 @@ import {
   build999,
   parse999,
   X12_ACK_DISPOSITION_CODES,
-  type Build999Spec,
+  type Build999Input,
 } from "../src/index.js";
 
 const FIXTURE_DIR = join(__dirname, "fixtures", "ack");
@@ -114,7 +114,7 @@ describe("parse999 - Tier-1 fixtures", () => {
 // `build999` happy path + round-trip.
 // ---------------------------------------------------------------------------
 
-const ACCEPT_SPEC: Build999Spec = {
+const ACCEPT_SPEC: Build999Input = {
   envelope: {
     senderId: "RECEIVER",
     receiverId: "SENDER",

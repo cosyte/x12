@@ -28,13 +28,13 @@
 
 import { PREMIUM_820_BUILD_ERROR_CODES, Premium820BuildError } from "./build-errors.js";
 import type {
-  Build820AddressSpec,
-  Build820OpenItemSpec,
-  Build820PartySpec,
-  Build820PersonSpec,
-  Build820ReferenceSpec,
-  Build820RemittanceSpec,
-  Build820Spec,
+  Build820AddressInput,
+  Build820OpenItemInput,
+  Build820PartyInput,
+  Build820PersonInput,
+  Build820ReferenceInput,
+  Build820RemittanceInput,
+  Build820Input,
 } from "./build-820-types.js";
 import { SegmentLog, builtInterchange } from "../../builder/assemble.js";
 import type { X12Interchange } from "../../parser/types.js";
@@ -108,7 +108,7 @@ const X12_AGENCY_CODE = "X";
  * });
  * ```
  */
-export function build820(spec: Build820Spec): X12Interchange {
+export function build820(spec: Build820Input): X12Interchange {
   const { envelope } = spec;
 
   // ---- Structural preconditions (refuse an impossible remittance) -------
@@ -325,7 +325,7 @@ export function build820(spec: Build820Spec): X12Interchange {
  * Refuse a structurally impossible spec before any emit. PHI-clean: messages
  * carry indices + counts, never a member id / name. @internal
  */
-function enforceStructuralSpec(spec: Build820Spec): void {
+function enforceStructuralSpec(spec: Build820Input): void {
   const traces = requireCallerEntries(spec.traces, "build820: spec.traces", refuseSpec);
   if (traces.length === 0) {
     throw new Premium820BuildError(
@@ -392,7 +392,7 @@ function enforceStructuralSpec(spec: Build820Spec): void {
 
 /** Emit a Loop 1000A/1000B party (N1 + N3 + N4 + REF*). @internal */
 function emitParty(
-  party: Build820PartySpec,
+  party: Build820PartyInput,
   body: string[],
   seg: (parts: readonly string[]) => string,
   esc: (value: string) => string,
@@ -417,7 +417,7 @@ function emitParty(
 
 /** Emit N3 + N4 for an address block, only the present lines / fields. @internal */
 function emitAddress(
-  address: Build820AddressSpec | undefined,
+  address: Build820AddressInput | undefined,
   body: string[],
   seg: (parts: readonly string[]) => string,
   esc: (value: string) => string,
@@ -451,7 +451,7 @@ function emitAddress(
  * DTM / RMR / ADX then attach to the open loop. @internal
  */
 function emitRemittance(
-  remittance: Build820RemittanceSpec,
+  remittance: Build820RemittanceInput,
   body: string[],
   seg: (parts: readonly string[]) => string,
   esc: (value: string) => string,
@@ -504,7 +504,7 @@ function emitRemittance(
 
 /** Emit an NM1 individual (entity type qualifier `"1"`, ignored on read). @internal */
 function emitPerson(
-  person: Build820PersonSpec,
+  person: Build820PersonInput,
   seg: (parts: readonly string[]) => string,
   esc: (value: string) => string,
 ): string {
@@ -524,7 +524,7 @@ function emitPerson(
 
 /** Emit an RMR open item. RMR-05 amount due is emitted only when supplied. @internal */
 function emitOpenItem(
-  item: Build820OpenItemSpec,
+  item: Build820OpenItemInput,
   seg: (parts: readonly string[]) => string,
   esc: (value: string) => string,
 ): string {
@@ -540,7 +540,7 @@ function emitOpenItem(
 
 /** @internal */
 function emitRef(
-  ref: Build820ReferenceSpec,
+  ref: Build820ReferenceInput,
   seg: (parts: readonly string[]) => string,
   esc: (value: string) => string,
 ): string {

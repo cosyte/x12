@@ -21,7 +21,7 @@ import {
   serializeX12,
   UNEXPECTED_SEGMENT_CONTEXTS,
   unexpectedSegment,
-  WARNING_CODES,
+  X12_WARNING_CODES,
   X12ParseError,
 } from "../../src/index.js";
 import { buildIsa } from "../_helpers/envelope.js";
@@ -132,7 +132,7 @@ describe("parseX12: a segment with an empty first element outside a transaction"
           // Warned: one X12_UNEXPECTED_SEGMENT per segment and nothing else, joined by index.
           assert.deepEqual(
             ix.warnings.map((w) => [w.code, w.message]),
-            expected.map(() => [WARNING_CODES.X12_UNEXPECTED_SEGMENT, BODY_MESSAGE]),
+            expected.map(() => [X12_WARNING_CODES.X12_UNEXPECTED_SEGMENT, BODY_MESSAGE]),
           );
           assert.deepEqual(
             ix.warnings.map((w) => w.position.segmentIndex),
@@ -168,7 +168,7 @@ describe("parseX12: a segment with an empty first element outside a transaction"
             () => parseX12(raw, { strict: true }),
             (err: unknown) =>
               err instanceof X12ParseError &&
-              String(err.code) === WARNING_CODES.X12_UNEXPECTED_SEGMENT &&
+              String(err.code) === X12_WARNING_CODES.X12_UNEXPECTED_SEGMENT &&
               err.position.segmentIndex === first.segmentIndex,
           );
         }),

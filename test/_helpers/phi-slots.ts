@@ -81,7 +81,7 @@ import { fileURLToPath } from "node:url";
 import type { DiagnosticSlot } from "@cosyte/test-utils";
 
 import {
-  WARNING_CODES,
+  X12_WARNING_CODES,
   get270Inquiry,
   get271Eligibility,
   get275Attachments,
@@ -470,33 +470,33 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
   {
     name: "ISA-13 interchange control number (header side)",
     plant: (m) => isaElement(G_835, ISA.controlNumber[0], ISA.controlNumber[1], m),
-    expectCode: WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH,
   },
   {
     name: "IEA-02 interchange control number (trailer side, variable width)",
     plant: (m) => swap(G_835, "IEA*1*000000001", `IEA*1*${m}`),
-    expectCode: WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH,
   },
   {
     name: "GS-06 group control number (header side)",
     plant: (m) =>
       swap(G_835, "*20260601*1200*1*X*005010X221A1", `*20260601*1200*${m}*X*005010X221A1`),
-    expectCode: WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH,
   },
   {
     name: "GE-02 group control number (trailer side)",
     plant: (m) => swap(G_835, "~GE*1*1~", `~GE*1*${m}~`),
-    expectCode: WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH,
   },
   {
     name: "ST-02 transaction set control number (header side)",
     plant: (m) => swap(G_835, "~ST*835*0001~", `~ST*835*${m}~`),
-    expectCode: WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH,
   },
   {
     name: "SE-02 transaction set control number (trailer side)",
     plant: (m) => swap(G_835, "~SE*23*0001~", `~SE*23*${m}~`),
-    expectCode: WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH,
   },
 
   // ---- envelope declared counts ------------------------------------------
@@ -504,17 +504,17 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
   {
     name: "IEA-01 declared group count",
     plant: (m) => swap(G_835, "IEA*1*000000001", `IEA*${m}*000000001`),
-    expectCode: WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
   },
   {
     name: "GE-01 declared transaction count",
     plant: (m) => swap(G_835, "~GE*1*1~", `~GE*${m}*1~`),
-    expectCode: WARNING_CODES.X12_TRANSACTION_COUNT_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_TRANSACTION_COUNT_MISMATCH,
   },
   {
     name: "SE-01 declared segment count (serializer reconciliation)",
     plant: (m) => swap(G_835, "~SE*23*0001~", `~SE*${m}*0001~`),
-    expectCode: WARNING_CODES.X12_SEGMENT_COUNT_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_SEGMENT_COUNT_MISMATCH,
   },
 
   // ---- remaining ISA elements wide enough to carry a probe ----------------
@@ -523,7 +523,7 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
     // own: ISA-12 is what X12_PRE_005010 tests. Fixed-width 5, so the probe
     // is truncated to five bytes and still exceeds the 4-byte match floor.
     plant: (m) => isaElement(G_835, ISA.version[0], ISA.version[1], m),
-    expectCode: WARNING_CODES.X12_PRE_005010,
+    expectCode: X12_WARNING_CODES.X12_PRE_005010,
   },
   {
     name: "ISA-06 interchange sender id",
@@ -532,35 +532,35 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
     // snippet would copy, so this slot is also the check that a strict-mode
     // escalation carries no snippet.
     plant: (m) => withGroupCountMismatch(isaElement(G_835, ISA.senderId[0], ISA.senderId[1], m)),
-    expectCode: WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
   },
   {
     name: "ISA-08 interchange receiver id",
     plant: (m) =>
       withGroupCountMismatch(isaElement(G_835, ISA.receiverId[0], ISA.receiverId[1], m)),
-    expectCode: WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
   },
   {
     name: "ISA-09 interchange date",
     plant: (m) => withGroupCountMismatch(isaElement(G_835, ISA.date[0], ISA.date[1], m)),
-    expectCode: WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
   },
   {
     name: "ISA-10 interchange time",
     plant: (m) => withGroupCountMismatch(isaElement(G_835, ISA.time[0], ISA.time[1], m)),
-    expectCode: WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
   },
 
   // ---- GS / ST header elements -------------------------------------------
   {
     name: "GS-01 functional identifier code",
     plant: (m) => withGroupCountMismatch(swap(G_835, "~GS*HP*", `~GS*${m}*`)),
-    expectCode: WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
   },
   {
     name: "GS-02 application sender code",
     plant: (m) => withGroupCountMismatch(swap(G_835, "~GS*HP*MEDICARE*", `~GS*HP*${m}*`)),
-    expectCode: WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
   },
   {
     name: "GS-03 application receiver code",
@@ -568,7 +568,7 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
       withGroupCountMismatch(
         swap(G_835, "*MEDICARE*SUBMITTER*20260601", `*MEDICARE*${m}*20260601`),
       ),
-    expectCode: WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
   },
   {
     name: "GS-04 group date",
@@ -576,17 +576,17 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
       withGroupCountMismatch(
         swap(G_835, "*SUBMITTER*20260601*1200*1*X*", `*SUBMITTER*${m}*1200*1*X*`),
       ),
-    expectCode: WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
   },
   {
     name: "GS-08 version / release / industry identifier",
     plant: (m) => withGroupCountMismatch(swap(G_835, "*X*005010X221A1~", `*X*${m}~`)),
-    expectCode: WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
   },
   {
     name: "ST-01 transaction set identifier code",
     plant: (m) => withGroupCountMismatch(swap(G_835, "~ST*835*0001~", `~ST*${m}*0001~`)),
-    expectCode: WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
   },
   {
     name: "ST-03 implementation convention reference (a guide the 837 reader does not implement)",
@@ -601,7 +601,7 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
         "~SV1*HC:99213:25*150*UN*1***1~",
         "~",
       ),
-    expectCode: WARNING_CODES.X12_SEGMENT_COUNT_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_SEGMENT_COUNT_MISMATCH,
   },
 
   // ---- segment-level structure -------------------------------------------
@@ -609,7 +609,7 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
     name: "segment id of a body segment outside any transaction set",
     // own: X12_UNEXPECTED_SEGMENT is raised on exactly this segment.
     plant: (m) => swap(G_835, "~GE*1*1~", `~${m}*STRAY*BYTES~GE*1*1~`),
-    expectCode: WARNING_CODES.X12_UNEXPECTED_SEGMENT,
+    expectCode: X12_WARNING_CODES.X12_UNEXPECTED_SEGMENT,
   },
   {
     name: "segment id of a body segment inside a transaction set (X12Segment.id)",
@@ -617,7 +617,7 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
     // derived `seg.id` a downstream package would interpolate to build a
     // locus, which is the layering failure `hl7` and `deid` demonstrated.
     plant: (m) => swap(IMBALANCED_835, "~REF*TJ*123456789~", `~${m}*STRAY~REF*TJ*123456789~`),
-    expectCode: WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
   },
   {
     name: "element ending in a dangling release character",
@@ -626,26 +626,26 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
     // a segment terminator ESCAPES that terminator, so the only way to reach
     // an unpaired trailing release character is at end of input.
     plant: (m) => swap(G_835, "~SE*23*0001~GE*1*1~IEA*1*000000001~", `~REF*TJ*${m}?`),
-    expectCode: WARNING_CODES.X12_DANGLING_RELEASE_CHAR,
+    expectCode: X12_WARNING_CODES.X12_DANGLING_RELEASE_CHAR,
   },
   {
     name: "bytes trailing the IEA terminator",
     // own: X12_TRAILING_GARBAGE is raised about exactly these bytes, and they
     // are also preserved on `trailingBytes`.
     plant: (m) => `${G_835}${m}*TRAILING~`,
-    expectCode: WARNING_CODES.X12_TRAILING_GARBAGE,
+    expectCode: X12_WARNING_CODES.X12_TRAILING_GARBAGE,
   },
 
   // ---- 835 remittance body ------------------------------------------------
   {
     name: "CAS-02 claim adjustment reason code (CARC)",
     plant: (m) => swap(G_835, "~CAS*PR*1*50.00~", `~CAS*PR*${m}*50.00~`),
-    expectCode: WARNING_CODES.X12_UNKNOWN_CARC,
+    expectCode: X12_WARNING_CODES.X12_UNKNOWN_CARC,
   },
   {
     name: "LQ-02 remittance advice remark code (RARC)",
     plant: (m) => swap(G_835, "~CAS*PR*1*50.00~", `~CAS*PR*1*50.00~LQ*HE*${m}~`),
-    expectCode: WARNING_CODES.X12_UNKNOWN_RARC,
+    expectCode: X12_WARNING_CODES.X12_UNKNOWN_RARC,
   },
   {
     name: "CLP-03 total claim charge amount",
@@ -654,103 +654,103 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
     // used to render the amounts. Through `0.0.12` the amount collapsed to
     // zero and the branch reached was the MISMATCH one instead.
     plant: (m) => swap(G_835, "CLP*PT-ACCT-001*1*500.00", `CLP*PT-ACCT-001*1*${m}`),
-    expectCode: WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE,
+    expectCode: X12_WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE,
   },
   {
     name: "CLP-04 claim payment amount",
     plant: (m) => swap(G_835, "*1*500.00*450.00*50.00*MC*", `*1*500.00*${m}*50.00*MC*`),
-    expectCode: WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE,
+    expectCode: X12_WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE,
   },
   {
     name: "SVC-02 service line charge amount",
     plant: (m) => swap(G_835, "~SVC*HC:99213*500.00*450.00**1~", `~SVC*HC:99213*${m}*450.00**1~`),
-    expectCode: WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE,
+    expectCode: X12_WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE,
   },
   {
     name: "SVC-03 service line paid amount",
     plant: (m) => swap(G_835, "~SVC*HC:99213*500.00*450.00**1~", `~SVC*HC:99213*500.00*${m}**1~`),
-    expectCode: WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE,
+    expectCode: X12_WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE,
   },
   {
     name: "CAS-03 adjustment amount",
     plant: (m) => swap(G_835, "~CAS*PR*1*50.00~", `~CAS*PR*1*${m}~`),
-    expectCode: WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE,
+    expectCode: X12_WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE,
   },
   {
     name: "BPR-02 total actual payment amount",
     plant: (m) => swap(G_835, "~BPR*I*450.00*C*ACH*", `~BPR*I*${m}*C*ACH*`),
-    expectCode: WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE,
+    expectCode: X12_WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE,
   },
   {
     name: "SVC-01 composite procedure code",
     plant: (m) => swap(IMBALANCED_835, "~SVC*HC:99213*", `~SVC*HC:${m}*`),
-    expectCode: WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
   },
   {
     name: "CLP-01 patient control number (the provider's account number)",
     plant: (m) => swap(IMBALANCED_835, "CLP*PT-ACCT-001*", `CLP*${m}*`),
-    expectCode: WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
   },
   {
     name: "CLP-07 payer claim control number",
     plant: (m) => swap(IMBALANCED_835, "*MC*PAYER-CLAIM-001*11*1~", `*MC*${m}*11*1~`),
-    expectCode: WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
   },
   {
     name: "NM1-09 subscriber member identification number",
     plant: (m) => swap(IMBALANCED_835, "***MI*MEMBER001~", `***MI*${m}~`),
-    expectCode: WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
   },
   {
     name: "NM1-03 / NM1-04 patient last and first name",
     plant: (m) =>
       swap(IMBALANCED_835, "~NM1*QC*1*PATIENT*TEST*A***MI*", `~NM1*QC*1*${m}*${m}*A***MI*`),
-    expectCode: WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
   },
   {
     name: "NM1-09 rendering provider NPI (XX qualifier)",
     plant: (m) => swap(IMBALANCED_835, "*****XX*1234567890~", `*****XX*${m}~`),
-    expectCode: WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
   },
   {
     name: "NM1-01 entity identifier code",
     plant: (m) => swap(IMBALANCED_835, "~NM1*QC*1*PATIENT*", `~NM1*${m}*1*PATIENT*`),
-    expectCode: WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
   },
   {
     name: "REF-02 reference identification",
     plant: (m) => swap(IMBALANCED_835, "~REF*TJ*123456789~", `~REF*TJ*${m}~`),
-    expectCode: WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
   },
   {
     name: "REF-01 reference identification qualifier",
     plant: (m) => swap(IMBALANCED_835, "~REF*TJ*123456789~", `~REF*${m}*123456789~`),
-    expectCode: WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
   },
   {
     name: "TRN-02 reassociation trace number",
     plant: (m) => swap(IMBALANCED_835, "~TRN*1*0012345*", `~TRN*1*${m}*`),
-    expectCode: WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
   },
   {
     name: "DTM-02 date",
     plant: (m) => swap(IMBALANCED_835, "~DTM*405*20260601~", `~DTM*405*${m}~`),
-    expectCode: WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
   },
   {
     name: "N1-02 payer name",
     plant: (m) => swap(IMBALANCED_835, "~N1*PR*MEDICARE PART A~", `~N1*PR*${m}~`),
-    expectCode: WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
   },
   {
     name: "N3-01 / N4-01 address line and city",
     plant: (m) => swap(IMBALANCED_835, "~N3*123 PAYER WAY~N4*BALTIMORE*", `~N3*${m}~N4*${m}*`),
-    expectCode: WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
   },
   {
     name: "PER-04 contact communication number",
     plant: (m) => swap(IMBALANCED_835, "*TE*5555550101~", `*TE*${m}~`),
-    expectCode: WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
   },
 
   // ---- 837 claim body -----------------------------------------------------
@@ -758,12 +758,12 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
     name: "HI-01-1 health care code composite qualifier",
     // own: X12_UNKNOWN_HI_QUALIFIER reports on this component.
     plant: (m) => swap(G_837P, "~HI*ABK:J20.9~", `~HI*${m}:J20.9~`),
-    expectCode: WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER,
+    expectCode: X12_WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER,
   },
   {
     name: "HI-01-2 diagnosis code",
     plant: (m) => swap(G_837P, "~HI*ABK:J20.9~", `~HI*ZQZ:${m}~`),
-    expectCode: WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER,
+    expectCode: X12_WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER,
   },
   {
     name: "SV2-02-2 procedure code inside a service segment the walker refuses to decode",
@@ -773,7 +773,7 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
     // Professional and the line is an SV2, which is the mismatch the code
     // reports; the marker rides in the ignored segment while it does.
     plant: (m) => swap(G_837P, "~SV1*HC:99213:25*150*UN*1***1~", `~SV2*0300*HC:${m}*150*UN*1~`),
-    expectCode: WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED,
+    expectCode: X12_WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED,
   },
   {
     name: "LX-01 line number on a Loop 2400 the walker never opened",
@@ -782,7 +782,7 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
     // LX reaches the model and this segment is all a diagnostic has to name.
     plant: (m) =>
       swap(swap(G_837P, "~CLM*PT-ACCT-001*150***11:B:1*Y*A*Y*Y~", "~"), "~LX*1~", `~LX*${m}~`),
-    expectCode: WARNING_CODES.X12_837_SERVICE_LINE_DROPPED,
+    expectCode: X12_WARNING_CODES.X12_837_SERVICE_LINE_DROPPED,
   },
   {
     name: "SV1-01-2 procedure code on a service line the walker never opened",
@@ -795,7 +795,7 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
         "~SV1*HC:99213:25*150*UN*1***1~",
         `~SV1*HC:${m}:25*150*UN*1***1~`,
       ),
-    expectCode: WARNING_CODES.X12_837_SERVICE_LINE_DROPPED,
+    expectCode: X12_WARNING_CODES.X12_837_SERVICE_LINE_DROPPED,
   },
   {
     name: "SV1-01-2 procedure code on a service segment no LX ever opened",
@@ -809,7 +809,7 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
         "~SV1*HC:99213:25*150*UN*1***1~",
         `~SV1*HC:${m}:25*150*UN*1***1~`,
       ),
-    expectCode: WARNING_CODES.X12_837_SERVICE_SEGMENT_WITHOUT_LX,
+    expectCode: X12_WARNING_CODES.X12_837_SERVICE_SEGMENT_WITHOUT_LX,
   },
   {
     name: "N3-01 street address on an entity segment discarded after a stray LX",
@@ -819,26 +819,26 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
     // which is what makes quoting it back tempting ("discarded: <bytes>"). On
     // a real 837 an unplaced N3 is still somebody's street address.
     plant: (m) => swap(G_837P, "~N3*789 PAYER BLVD~", `~LX*9~N3*${m}~`),
-    expectCode: WARNING_CODES.X12_837_ENTITY_SEGMENT_DISCARDED_AFTER_LX,
+    expectCode: X12_WARNING_CODES.X12_837_ENTITY_SEGMENT_DISCARDED_AFTER_LX,
   },
   {
     name: "HL-01 hierarchical id number",
     // own: X12_HL_PARENT_MISMATCH is raised because HL-02 on the next level
     // no longer resolves to this HL-01.
     plant: (m) => swap(G_837P, "~HL*1**20*1~", `~HL*${m}**20*1~`),
-    expectCode: WARNING_CODES.X12_HL_PARENT_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_HL_PARENT_MISMATCH,
   },
   {
     name: "HL-02 hierarchical parent id number",
     plant: (m) => swap(G_837P, "~HL*2*1*22*0~", `~HL*2*${m}*22*0~`),
-    expectCode: WARNING_CODES.X12_HL_PARENT_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_HL_PARENT_MISMATCH,
   },
   {
     name: "HL-03 hierarchical level code (parent side)",
     // own: the subscriber HL requires a "20" parent, so a marker in the
     // parent's level code is what X12_HL_PARENT_LEVEL_INVALID reports.
     plant: (m) => swap(G_837P, "~HL*1**20*1~", `~HL*1**${m}*1~`),
-    expectCode: WARNING_CODES.X12_HL_PARENT_LEVEL_INVALID,
+    expectCode: X12_WARNING_CODES.X12_HL_PARENT_LEVEL_INVALID,
   },
   {
     name: "CLM-01 patient account number, with no enclosing hierarchy",
@@ -849,95 +849,95 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
         "~CLM*PT-ACCT-001*150***11:B:1*Y*A*Y*Y~",
         `~CLM*${m}*150***11:B:1*Y*A*Y*Y~`,
       ),
-    expectCode: WARNING_CODES.X12_MISSING_REQUIRED_LOOP,
+    expectCode: X12_WARNING_CODES.X12_MISSING_REQUIRED_LOOP,
   },
   {
     name: "CLM-01 patient account number (well-formed hierarchy)",
     plant: (m) => swap(UNKNOWN_HI_837P, "~CLM*PT-ACCT-001*", `~CLM*${m}*`),
-    expectCode: WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER,
+    expectCode: X12_WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER,
   },
   {
     name: "NM1-09 subscriber member id on an 837",
     plant: (m) => swap(UNKNOWN_HI_837P, "***MI*MEMBER001~", `***MI*${m}~`),
-    expectCode: WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER,
+    expectCode: X12_WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER,
   },
   {
     name: "NM1-09 billing provider NPI on an 837",
     plant: (m) => swap(UNKNOWN_HI_837P, "*****XX*1234567890~", `*****XX*${m}~`),
-    expectCode: WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER,
+    expectCode: X12_WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER,
   },
   {
     name: "SBR-03 group or policy number",
     plant: (m) => swap(UNKNOWN_HI_837P, "~SBR*P*18*GROUP123******MB~", `~SBR*P*18*${m}******MB~`),
-    expectCode: WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER,
+    expectCode: X12_WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER,
   },
   {
     name: "DMG-02 date of birth",
     plant: (m) => swap(UNKNOWN_HI_837P, "~DMG*D8*19800101*M~", `~DMG*D8*${m}*M~`),
-    expectCode: WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER,
+    expectCode: X12_WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER,
   },
   {
     name: "DTP-03 date",
     plant: (m) => swap(UNKNOWN_HI_837P, "~DTP*431*D8*20260520~", `~DTP*431*D8*${m}~`),
-    expectCode: WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER,
+    expectCode: X12_WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER,
   },
   {
     name: "NTE-02 claim note free-form description",
     plant: (m) =>
       swap(UNKNOWN_HI_837P, "~DTP*431*D8*20260520~", `~NTE*ADD*${m}~DTP*431*D8*20260520~`),
-    expectCode: WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER,
+    expectCode: X12_WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER,
   },
   {
     name: "SV1-01 composite procedure code and modifiers",
     plant: (m) => swap(UNKNOWN_HI_837P, "~SV1*HC:99213:25*", `~SV1*HC:${m}:${m}*`),
-    expectCode: WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER,
+    expectCode: X12_WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER,
   },
   {
     name: "SV1-02 line charge amount",
     plant: (m) => swap(UNKNOWN_HI_837P, "~SV1*HC:99213:25*150*UN*", `~SV1*HC:99213:25*${m}*UN*`),
-    expectCode: WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER,
+    expectCode: X12_WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER,
   },
   {
     name: "REF-02 line control number on an 837",
     plant: (m) => swap(UNKNOWN_HI_837P, "~REF*6R*LINE-CTRL-001~", `~REF*6R*${m}~`),
-    expectCode: WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER,
+    expectCode: X12_WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER,
   },
   {
     name: "BHT-03 originator application transaction identifier",
     plant: (m) => swap(UNKNOWN_HI_837P, "~BHT*0019*00*0123*", `~BHT*0019*00*${m}*`),
-    expectCode: WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER,
+    expectCode: X12_WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER,
   },
 
   // ---- 277 / 277CA claim status ------------------------------------------
   {
     name: "STC-01-1 claim status category code",
     plant: (m) => swap(G_277, "~STC*A2:20:PR*", `~STC*${m}:20:PR*`),
-    expectCode: WARNING_CODES.X12_UNKNOWN_CLAIM_STATUS_CATEGORY,
+    expectCode: X12_WARNING_CODES.X12_UNKNOWN_CLAIM_STATUS_CATEGORY,
   },
   {
     name: "STC-01-2 claim status code",
     plant: (m) => swap(G_277, "~STC*A2:20:PR*", `~STC*A2:${m}:PR*`),
-    expectCode: WARNING_CODES.X12_UNKNOWN_CLAIM_STATUS,
+    expectCode: X12_WARNING_CODES.X12_UNKNOWN_CLAIM_STATUS,
   },
   {
     name: "TRN-02 echoed 276 trace on a 277",
     plant: (m) => swap(UNKNOWN_STC_277, "~TRN*2*ECHO-276-TRACE-001~", `~TRN*2*${m}~`),
-    expectCode: WARNING_CODES.X12_UNKNOWN_CLAIM_STATUS_CATEGORY,
+    expectCode: X12_WARNING_CODES.X12_UNKNOWN_CLAIM_STATUS_CATEGORY,
   },
   {
     name: "REF-02 payer claim control number on a 277",
     plant: (m) => swap(UNKNOWN_STC_277, "~REF*1K*PCN0001~", `~REF*1K*${m}~`),
-    expectCode: WARNING_CODES.X12_UNKNOWN_CLAIM_STATUS_CATEGORY,
+    expectCode: X12_WARNING_CODES.X12_UNKNOWN_CLAIM_STATUS_CATEGORY,
   },
   {
     name: "NM1-09 member id on a 277",
     plant: (m) => swap(UNKNOWN_STC_277, "***MI*MBR0001~", `***MI*${m}~`),
-    expectCode: WARNING_CODES.X12_UNKNOWN_CLAIM_STATUS_CATEGORY,
+    expectCode: X12_WARNING_CODES.X12_UNKNOWN_CLAIM_STATUS_CATEGORY,
   },
   {
     name: "STC-01-1 claim status category code on a 277CA",
     plant: (m) => swap(G_277CA, "~STC*A1:19:PR*", `~STC*${m}:19:PR*`),
-    expectCode: WARNING_CODES.X12_UNKNOWN_CLAIM_STATUS_CATEGORY,
+    expectCode: X12_WARNING_CODES.X12_UNKNOWN_CLAIM_STATUS_CATEGORY,
   },
 
   // ---- 276 claim status request -------------------------------------------
@@ -950,14 +950,14 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
     // own: the marker IS the unresolvable pointer, so both the mismatch code
     // and the detached-level code are built while it is in the reader's hands.
     plant: (m) => swap(G_276, "~HL*4*3*22*1~", `~HL*4*${m}*22*1~`),
-    expectCode: WARNING_CODES.X12_276_LEVEL_DETACHED,
+    expectCode: X12_WARNING_CODES.X12_276_LEVEL_DETACHED,
   },
   {
     name: "HL-01 hierarchical id duplicated on a 276",
     // own: planting one id onto two receivers makes the second a duplicate,
     // which is what the code reports.
     plant: (m) => swap(G_276, "~HL*2*1*21*1~", `~HL*${m}*1*21*1~HL*${m}*1*21*1~`),
-    expectCode: WARNING_CODES.X12_276_DUPLICATE_HIERARCHY_ID,
+    expectCode: X12_WARNING_CODES.X12_276_DUPLICATE_HIERARCHY_ID,
   },
   {
     name: "NM1-09 member id on a 276",
@@ -965,28 +965,28 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
     // envelope deviation beside it makes sure a diagnostic IS built while the
     // marker is on the model.
     plant: (m) => withGroupCountMismatch(swap(G_276, "***MI*MBR0001~", `***MI*${m}~`)),
-    expectCode: WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
   },
   {
     name: "TRN-02 claim submitter trace number on a 276",
     plant: (m) => withGroupCountMismatch(swap(G_276, "~TRN*1*STATUS20260601001*", `~TRN*1*${m}*`)),
-    expectCode: WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
   },
   {
     name: "REF-02 payer claim control number on a 276",
     plant: (m) => withGroupCountMismatch(swap(G_276, "~REF*1K*PCN0001~", `~REF*1K*${m}~`)),
-    expectCode: WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
   },
   {
     name: "SVC-01-2 procedure code asked about on a 276",
     plant: (m) => withGroupCountMismatch(swap(G_276, "~SVC*HC:99213:25*", `~SVC*HC:${m}:25*`)),
-    expectCode: WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
   },
   {
     name: "BHT-03 submitter transaction identifier on a 276",
     plant: (m) =>
       withGroupCountMismatch(swap(G_276, "~BHT*0010*13*STATUS-0001*", `~BHT*0010*13*${m}*`)),
-    expectCode: WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
   },
 
   // ---- 270 eligibility inquiry --------------------------------------------
@@ -999,14 +999,14 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
     // own: the marker IS the unresolvable pointer, so both the mismatch code
     // and the detached-level code are built while it is in the reader's hands.
     plant: (m) => swap(G_270, "~HL*3*2*22*0~", `~HL*3*${m}*22*0~`),
-    expectCode: WARNING_CODES.X12_270_LEVEL_DETACHED,
+    expectCode: X12_WARNING_CODES.X12_270_LEVEL_DETACHED,
   },
   {
     name: "HL-01 hierarchical id duplicated on a 270",
     // own: planting the receiver's own id onto the subscriber makes the
     // subscriber a duplicate, which is what the code reports.
     plant: (m) => swap(G_270, "~HL*2*1*21*1~", `~HL*${m}*1*21*1~HL*${m}*1*21*1~`),
-    expectCode: WARNING_CODES.X12_270_DUPLICATE_HIERARCHY_ID,
+    expectCode: X12_WARNING_CODES.X12_270_DUPLICATE_HIERARCHY_ID,
   },
   {
     name: "NM1-09 member id on a 270 whose subscriber level cannot attach",
@@ -1015,24 +1015,24 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
     // marker is on the model.
     plant: (m) =>
       swap(swap(G_270, "~HL*3*2*22*0~", "~HL*3*9*22*0~"), "***MI*MBR0001~", `***MI*${m}~`),
-    expectCode: WARNING_CODES.X12_270_LEVEL_DETACHED,
+    expectCode: X12_WARNING_CODES.X12_270_LEVEL_DETACHED,
   },
   {
     name: "TRN-02 trace number on a 270",
     plant: (m) => withGroupCountMismatch(swap(G_270, "~TRN*1*ELIG20260601001*", `~TRN*1*${m}*`)),
-    expectCode: WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
   },
   {
     name: "EQ-02-2 requested procedure code on a 270",
     plant: (m) =>
       withGroupCountMismatch(swap(G_270, "~EQ*30^35*HC:99213:25*", `~EQ*30^35*HC:${m}:25*`)),
-    expectCode: WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
   },
   {
     name: "BHT-03 submitter transaction identifier on a 270",
     plant: (m) =>
       withGroupCountMismatch(swap(G_270, "~BHT*0022*13*REQ-0001*", `~BHT*0022*13*${m}*`)),
-    expectCode: WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
   },
 
   // ---- 271 eligibility ----------------------------------------------------
@@ -1040,17 +1040,17 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
     name: "EB-05 plan coverage description on a 271",
     plant: (m) =>
       withGroupCountMismatch(swap(G_271, "~EB*1*IND*30^35**GOLD PPO~", `~EB*1*IND*30^35**${m}~`)),
-    expectCode: WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
   },
   {
     name: "TRN-02 echoed 270 trace on a 271",
     plant: (m) => withGroupCountMismatch(swap(G_271, "~TRN*2*ECHO-270-TRACE-001*", `~TRN*2*${m}*`)),
-    expectCode: WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
   },
   {
     name: "NM1-09 member id on a 271",
     plant: (m) => withGroupCountMismatch(swap(G_271, "***MI*MBR0001~", `***MI*${m}~`)),
-    expectCode: WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
   },
   {
     name: "NM1-09 member id on a 271 with no BHT",
@@ -1060,82 +1060,82 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
         "***MI*MBR0001~",
         `***MI*${m}~`,
       ),
-    expectCode: WARNING_CODES.X12_271_HEADER_ABSENT,
+    expectCode: X12_WARNING_CODES.X12_271_HEADER_ABSENT,
   },
 
   // ---- 278 services review ------------------------------------------------
   {
     name: "HI-01-1 diagnosis qualifier on a 278 request",
     plant: (m) => swap(G_278_REQ, "~HI*ABK:E1165~", `~HI*${m}:E1165~`),
-    expectCode: WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER,
+    expectCode: X12_WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER,
   },
 
   // ---- 820 premium payment ------------------------------------------------
   {
     name: "RMR-02 remittance reference identification on an 820",
     plant: (m) => withGroupCountMismatch(swap(G_820, "~RMR*AZ*POL-0001*PI*", `~RMR*AZ*${m}*PI*`)),
-    expectCode: WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
   },
 
   // ---- 999 implementation acknowledgment ----------------------------------
   {
     name: "AK1-02 acknowledged group control number on a 999",
     plant: (m) => withGroupCountMismatch(swap(G_999, "~AK1*HC*1*", `~AK1*HC*${m}*`)),
-    expectCode: WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
   },
   {
     name: "AK2-02 acknowledged transaction set control number on a 999",
     plant: (m) => withGroupCountMismatch(swap(G_999, "~AK2*837*0001*", `~AK2*837*${m}*`)),
-    expectCode: WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
   },
   {
     name: "IK3-01 reported segment id on a 999",
     plant: (m) => withGroupCountMismatch(swap(G_999, "~IK5*A~", `~IK3*${m}*7*2000B*8~IK5*A~`)),
-    expectCode: WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
   },
   {
     name: "IK4-04 copy of the bad data element on a 999",
     plant: (m) =>
       withGroupCountMismatch(swap(G_999, "~IK5*A~", `~IK3*NM1*7*2000B*8~IK4*3**7*${m}~IK5*A~`)),
-    expectCode: WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
   },
   {
     name: "AK2-02 on a 999 whose AK2 has no IK5",
     plant: (m) => swap(G_999, "~AK2*837*0001*005010X222A2~IK5*A~", `~AK2*837*${m}*005010X222A2~`),
-    expectCode: WARNING_CODES.X12_999_IK5_ABSENT,
+    expectCode: X12_WARNING_CODES.X12_999_IK5_ABSENT,
   },
   {
     name: "AK1-02 on a 999 with no AK9",
     plant: (m) => swap(swap(G_999, "~AK1*HC*1*", `~AK1*HC*${m}*`), "~AK9*A*1*1*1~", "~"),
-    expectCode: WARNING_CODES.X12_999_AK9_ABSENT,
+    expectCode: X12_WARNING_CODES.X12_999_AK9_ABSENT,
   },
   {
     name: "AK2-02 on a 999 with no AK1",
     plant: (m) => swap(G_999, "~AK1*HC*1*005010X222A2~AK2*837*0001*", `~AK2*837*${m}*`),
-    expectCode: WARNING_CODES.X12_999_AK1_ABSENT,
+    expectCode: X12_WARNING_CODES.X12_999_AK1_ABSENT,
   },
   {
     name: "IK5-01 disposition on a 999",
     plant: (m) => swap(G_999, "~IK5*A~", `~IK5*${m}~`),
-    expectCode: WARNING_CODES.X12_999_IK5_DISPOSITION_UNKNOWN,
+    expectCode: X12_WARNING_CODES.X12_999_IK5_DISPOSITION_UNKNOWN,
   },
   {
     name: "AK9-01 disposition on a 999",
     plant: (m) => swap(G_999, "~AK9*A*", `~AK9*${m}*`),
-    expectCode: WARNING_CODES.X12_999_AK9_DISPOSITION_UNKNOWN,
+    expectCode: X12_WARNING_CODES.X12_999_AK9_DISPOSITION_UNKNOWN,
   },
 
   // ---- TA1 interchange acknowledgment -------------------------------------
   {
     name: "TA1-01 echoed interchange control number",
     plant: (m) => swap(G_TA1, "~TA1*000000019*", `~TA1*${m}*`).replace("~IEA*0*", "~IEA*9*"),
-    expectCode: WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
   },
   {
     name: "TA1-02 echoed interchange date",
     plant: (m) =>
       swap(G_TA1, "*250101*1200*A*000~", `*${m}*1200*A*000~`).replace("~IEA*0*", "~IEA*9*"),
-    expectCode: WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
   },
 
   // ---- binary segments (BDS / BIN), AC-8 -----------------------------------
@@ -1146,22 +1146,22 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
   {
     name: "BDS-02 length of binary data",
     plant: (m) => binaryTemplate(`BDS*B64*${m}*SYNTHDATA`, "BIN*4*DATA"),
-    expectCode: WARNING_CODES.X12_BINARY_LENGTH_INVALID,
+    expectCode: X12_WARNING_CODES.X12_BINARY_LENGTH_INVALID,
   },
   {
     name: "BDS-03 binary data",
     plant: (m) => binaryTemplate(`BDS*B64*4*${m}`, "BIN*4*DATA"),
-    expectCode: WARNING_CODES.X12_BINARY_LENGTH_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_BINARY_LENGTH_MISMATCH,
   },
   {
     name: "BIN-01 length of binary data",
     plant: (m) => binaryTemplate("BDS*B64*4*DATA", `BIN*${m}*SYNTHDATA`),
-    expectCode: WARNING_CODES.X12_BINARY_LENGTH_INVALID,
+    expectCode: X12_WARNING_CODES.X12_BINARY_LENGTH_INVALID,
   },
   {
     name: "BIN-02 binary data",
     plant: (m) => binaryTemplate("BDS*B64*4*DATA", `BIN*4*${m}`),
-    expectCode: WARNING_CODES.X12_BINARY_LENGTH_MISMATCH,
+    expectCode: X12_WARNING_CODES.X12_BINARY_LENGTH_MISMATCH,
   },
 
   // ---- claims attachments: the 277 request and the 275, AC-11 ---------------
@@ -1172,23 +1172,23 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
   {
     name: "TRN-02 on a 277 request for additional information with no BHT",
     plant: (m) => rfaiTemplate(["HL*1**20*0", `TRN*1*${m}`, "STC*R0:18842-5::LOI"]),
-    expectCode: WARNING_CODES.X12_277_RFAI_HEADER_ABSENT,
+    expectCode: X12_WARNING_CODES.X12_277_RFAI_HEADER_ABSENT,
   },
   {
     name: "BHT-03 on a 277 request for additional information with no HL",
     plant: (m) => rfaiTemplate([`BHT*0010*08*${m}*20260601`]),
-    expectCode: WARNING_CODES.X12_277_RFAI_LEVEL_ABSENT,
+    expectCode: X12_WARNING_CODES.X12_277_RFAI_LEVEL_ABSENT,
   },
   {
     name: "NM1-03 / NM1-09 on a 277 request for additional information with no request",
     plant: (m) =>
       rfaiTemplate(["BHT*0010*08*RFAI-0001", "HL*1**22*0", `NM1*QC*1*${m}*JANE****MI*${m}`]),
-    expectCode: WARNING_CODES.X12_277_RFAI_REQUEST_ABSENT,
+    expectCode: X12_WARNING_CODES.X12_277_RFAI_REQUEST_ABSENT,
   },
   {
     name: "REF-02 and NM1-03 on a 275 with no BDS",
     plant: (m) => attachmentTemplate([`NM1*QC*1*${m}*JANE`, "LX*1", `REF*1K*${m}`]),
-    expectCode: WARNING_CODES.X12_275_ATTACHMENT_ABSENT,
+    expectCode: X12_WARNING_CODES.X12_275_ATTACHMENT_ABSENT,
   },
   {
     name: "BDS-03 attachment data on a 275 read by the 275 reader, which warns on its declared guide",
@@ -1198,6 +1198,6 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
         "~ST*275*0001~",
         "~ST*275*0001*005010X210~",
       ),
-    expectCode: WARNING_CODES.X12_GUIDE_NOT_IMPLEMENTED,
+    expectCode: X12_WARNING_CODES.X12_GUIDE_NOT_IMPLEMENTED,
   },
 ];

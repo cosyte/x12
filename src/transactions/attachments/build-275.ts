@@ -38,10 +38,10 @@ import { makeCallerEscaper } from "../../builder/caller-string.js";
 import { SegmentLog, builtInterchange } from "../../builder/assemble.js";
 import type { X12Interchange } from "../../parser/types.js";
 import type {
-  Build275AttachmentSpec,
-  Build275EntitySpec,
-  Build275LineSpec,
-  Build275Spec,
+  Build275AttachmentInput,
+  Build275EntityInput,
+  Build275LineInput,
+  Build275Input,
 } from "./build-275-types.js";
 import { ATTACHMENT_275_BUILD_ERROR_CODES, Attachment275BuildError } from "./build-errors.js";
 
@@ -99,7 +99,7 @@ function refuseSpec(message: string): never {
  * const octets = Buffer.from(serializeX12(ix), "latin1"); // BDS*B64*12*U1lOVEhFVElD
  * ```
  */
-export function build275(spec: Build275Spec): X12Interchange {
+export function build275(spec: Build275Input): X12Interchange {
   const octetsByLine = enforceStructure(spec);
   const { envelope } = spec;
 
@@ -253,7 +253,7 @@ export function build275(spec: Build275Spec): X12Interchange {
  * shaped like one, and answer each line's attachment octets, one character per
  * octet. Locators are indices this function counts, never a value. @internal
  */
-function enforceStructure(spec: Build275Spec): readonly (readonly string[])[] {
+function enforceStructure(spec: Build275Input): readonly (readonly string[])[] {
   if (typeof spec.envelope !== "object" || spec.envelope === null) {
     refuseSpec("build275: spec.envelope must be an object.");
   }
@@ -283,7 +283,7 @@ function enforceStructure(spec: Build275Spec): readonly (readonly string[])[] {
 }
 
 /** Enforce one line; answer its attachments' octets. @internal */
-function enforceLine(line: Build275LineSpec, locator: string): readonly string[] {
+function enforceLine(line: Build275LineInput, locator: string): readonly string[] {
   if (typeof line !== "object" || line === null) {
     refuseSpec(`build275: the line at ${locator} must be an object.`);
   }
@@ -320,7 +320,7 @@ function enforceLine(line: Build275LineSpec, locator: string): readonly string[]
  * Refuse a filter code that is not exactly three characters, and data that is
  * empty or not one octet per character; answer the data as octets. @internal
  */
-function enforceAttachment(attachment: Build275AttachmentSpec, locator: string): string {
+function enforceAttachment(attachment: Build275AttachmentInput, locator: string): string {
   if (typeof attachment !== "object" || attachment === null) {
     refuseSpec(`build275: the attachment at ${locator} must be an object.`);
   }
@@ -377,7 +377,7 @@ function asOctets(data: string | Uint8Array, locator: string): string {
 
 /** @internal */
 function emitEntity(
-  entity: Build275EntitySpec,
+  entity: Build275EntityInput,
   seg: (parts: readonly string[]) => string,
   esc: (value: string) => string,
 ): string {
@@ -400,7 +400,7 @@ function emitEntity(
  * BDS-03 is the octets unescaped and whose BDS-02 is their count. @internal
  */
 function emitLine(
-  line: Build275LineSpec,
+  line: Build275LineInput,
   lineNumber: string,
   octets: readonly string[],
   body: string[],

@@ -16,12 +16,12 @@
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
 
-import { FATAL_CODES, parseX12, X12ParseError } from "../../src/index.js";
+import { X12_FATAL_CODES, parseX12, X12ParseError } from "../../src/index.js";
 
 import { bitFlippedInterchange } from "./_arbitraries.js";
 import { amplified, fuzzTimeout, withinBudget } from "./_fuzz-config.js";
 
-const FATAL_CODE_SET: ReadonlySet<string> = new Set(Object.values(FATAL_CODES));
+const FATAL_CODE_SET: ReadonlySet<string> = new Set(Object.values(X12_FATAL_CODES));
 
 describe("envelope fuzz: byte-flipped interchanges never throw unsanctioned errors", () => {
   it(

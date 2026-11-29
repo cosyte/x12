@@ -23,7 +23,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   ALL_WARNING_MESSAGES,
-  WARNING_CODES,
+  X12_WARNING_CODES,
   X12Decimal,
   X12_TR3_CONFORMANCE,
   get270Inquiry,
@@ -58,8 +58,8 @@ import { buildIsa } from "./_helpers/envelope.js";
 
 const CONVENTIONAL: Delimiters = { element: "*", repetition: "^", component: ":", segment: "~" };
 
-const GUIDE_NOT_IMPLEMENTED = WARNING_CODES.X12_GUIDE_NOT_IMPLEMENTED;
-const GUIDE_NOT_DECLARED = WARNING_CODES.X12_GUIDE_NOT_DECLARED;
+const GUIDE_NOT_IMPLEMENTED = X12_WARNING_CODES.X12_GUIDE_NOT_IMPLEMENTED;
+const GUIDE_NOT_DECLARED = X12_WARNING_CODES.X12_GUIDE_NOT_DECLARED;
 const GUIDE_CODES: ReadonlySet<string> = new Set<string>([
   GUIDE_NOT_IMPLEMENTED,
   GUIDE_NOT_DECLARED,

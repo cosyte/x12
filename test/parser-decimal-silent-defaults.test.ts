@@ -45,7 +45,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   ALL_WARNING_MESSAGES,
-  WARNING_CODES,
+  X12_WARNING_CODES,
   X12Decimal,
   decodeSegment,
   elementDecimal,
@@ -140,7 +140,7 @@ describe("elementDecimalOrZero - a stand-in 0 is no longer silent", () => {
     // "did not decode". What changed is that it is now announced.
     expect(out.toString()).toBe("0");
     expect(warnings).toHaveLength(1);
-    expect(warnings[0]?.code).toBe(WARNING_CODES.X12_UNPARSEABLE_DECIMAL);
+    expect(warnings[0]?.code).toBe(X12_WARNING_CODES.X12_UNPARSEABLE_DECIMAL);
   });
 
   it("anchors the warning at the FAILING element, not just the segment", () => {
@@ -175,7 +175,7 @@ describe("elementDecimal - `undefined` no longer conflates absent with not decod
   it.each(UNPARSEABLE)("warns on %j while still answering undefined", (value) => {
     const { sink, warnings } = newSink();
     expect(elementDecimal(seg(`SVC*HC:99213*500*450**${value}`), 5, DELIMS, sink)).toBeUndefined();
-    expect(warnings.map((w) => w.code)).toEqual([WARNING_CODES.X12_UNPARSEABLE_DECIMAL]);
+    expect(warnings.map((w) => w.code)).toEqual([X12_WARNING_CODES.X12_UNPARSEABLE_DECIMAL]);
   });
 
   it("does NOT warn for an absent element - that undefined really does mean absent", () => {
@@ -259,9 +259,9 @@ describe("get835 - the headline case: a paid amount that reads 0 and never was",
     // `0.0.12` it was `X12Decimal.ZERO` and the warning was the ONLY thing
     // contradicting it; the model now says so in band as well.
     expect(remit?.payment.totalActualPayment).toBeUndefined();
-    expect(codes(remit?.warnings ?? [])).toContain(WARNING_CODES.X12_UNPARSEABLE_DECIMAL);
+    expect(codes(remit?.warnings ?? [])).toContain(X12_WARNING_CODES.X12_UNPARSEABLE_DECIMAL);
 
-    const w = remit?.warnings.find((x) => x.code === WARNING_CODES.X12_UNPARSEABLE_DECIMAL);
+    const w = remit?.warnings.find((x) => x.code === X12_WARNING_CODES.X12_UNPARSEABLE_DECIMAL);
     expect(w?.position.elementIndex).toBe(2);
   });
 
@@ -275,7 +275,7 @@ describe("get835 - the headline case: a paid amount that reads 0 and never was",
     const remit = get835(delimiters, tx);
 
     expect(remit?.claims[0]?.totalPaymentAmount).toBeUndefined();
-    const w = remit?.warnings.find((x) => x.code === WARNING_CODES.X12_UNPARSEABLE_DECIMAL);
+    const w = remit?.warnings.find((x) => x.code === X12_WARNING_CODES.X12_UNPARSEABLE_DECIMAL);
     expect(w?.position.elementIndex).toBe(4);
   });
 
@@ -289,14 +289,14 @@ describe("get835 - the headline case: a paid amount that reads 0 and never was",
     const remit = get835(delimiters, tx);
 
     expect(remit?.claims[0]?.serviceLines[0]?.paidUnitsOfService).toBeUndefined();
-    const w = remit?.warnings.find((x) => x.code === WARNING_CODES.X12_UNPARSEABLE_DECIMAL);
+    const w = remit?.warnings.find((x) => x.code === X12_WARNING_CODES.X12_UNPARSEABLE_DECIMAL);
     expect(w?.position.elementIndex).toBe(5);
   });
 
   it("the unmodified fixture emits no X12_UNPARSEABLE_DECIMAL at all", () => {
     const { tx, delimiters } = txOf(readFixture("remit/835-medicare-canonical.edi"), "835");
     expect(codes(get835(delimiters, tx)?.warnings ?? [])).not.toContain(
-      WARNING_CODES.X12_UNPARSEABLE_DECIMAL,
+      X12_WARNING_CODES.X12_UNPARSEABLE_DECIMAL,
     );
   });
 });
@@ -312,7 +312,7 @@ describe("get837Claims - a submitted charge and a units count", () => {
     const sub = get837Claims(delimiters, tx);
 
     expect(sub?.claims[0]?.totalCharge).toBeUndefined();
-    const w = sub?.warnings.find((x) => x.code === WARNING_CODES.X12_UNPARSEABLE_DECIMAL);
+    const w = sub?.warnings.find((x) => x.code === X12_WARNING_CODES.X12_UNPARSEABLE_DECIMAL);
     expect(w?.position.elementIndex).toBe(2);
   });
 
@@ -326,7 +326,7 @@ describe("get837Claims - a submitted charge and a units count", () => {
     const sub = get837Claims(delimiters, tx);
 
     expect(sub?.claims[0]?.serviceLines[0]?.units).toBeUndefined();
-    const w = sub?.warnings.find((x) => x.code === WARNING_CODES.X12_UNPARSEABLE_DECIMAL);
+    const w = sub?.warnings.find((x) => x.code === X12_WARNING_CODES.X12_UNPARSEABLE_DECIMAL);
     expect(w?.position.elementIndex).toBe(4);
   });
 });
@@ -341,7 +341,7 @@ describe("get277Status - an optional amount slot", () => {
     const { tx, delimiters } = txOf(raw, "277");
     const status = get277Status(delimiters, tx);
 
-    const w = status?.warnings.find((x) => x.code === WARNING_CODES.X12_UNPARSEABLE_DECIMAL);
+    const w = status?.warnings.find((x) => x.code === X12_WARNING_CODES.X12_UNPARSEABLE_DECIMAL);
     expect(w?.position.elementIndex).toBe(4);
   });
 });
@@ -356,7 +356,7 @@ describe("get271Eligibility - a benefit amount", () => {
     const { tx, delimiters } = txOf(raw, "271");
     const elig = get271Eligibility(delimiters, tx);
 
-    const w = elig?.warnings.find((x) => x.code === WARNING_CODES.X12_UNPARSEABLE_DECIMAL);
+    const w = elig?.warnings.find((x) => x.code === X12_WARNING_CODES.X12_UNPARSEABLE_DECIMAL);
     expect(w?.position.elementIndex).toBe(7);
   });
 });
@@ -372,7 +372,7 @@ describe("get820Payments - a premium total", () => {
     const prem = get820Payments(delimiters, tx);
 
     expect(prem?.payment.totalPremiumAmount).toBeUndefined();
-    const w = prem?.warnings.find((x) => x.code === WARNING_CODES.X12_UNPARSEABLE_DECIMAL);
+    const w = prem?.warnings.find((x) => x.code === X12_WARNING_CODES.X12_UNPARSEABLE_DECIMAL);
     expect(w?.position.elementIndex).toBe(2);
   });
 });
@@ -390,7 +390,7 @@ describe("get834Enrollments - scoped to the member it was read from", () => {
     for await (const enrollment of get834Enrollments(delimiters, tx)) {
       seen.push(...codes(enrollment.warnings));
     }
-    expect(seen).toContain(WARNING_CODES.X12_UNPARSEABLE_DECIMAL);
+    expect(seen).toContain(X12_WARNING_CODES.X12_UNPARSEABLE_DECIMAL);
   });
 });
 
@@ -435,8 +435,10 @@ describe("the guarantee is about an element a reader DECODED, not about every 0"
     expect(line?.units).toBeUndefined();
     // Still no decimal warning: no decimal was ever read, so the sink cannot
     // fire. The line-level warning is the channel that speaks for this hole.
-    expect(codes(sub?.warnings ?? [])).not.toContain(WARNING_CODES.X12_UNPARSEABLE_DECIMAL);
-    expect(codes(sub?.warnings ?? [])).toContain(WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED);
+    expect(codes(sub?.warnings ?? [])).not.toContain(X12_WARNING_CODES.X12_UNPARSEABLE_DECIMAL);
+    expect(codes(sub?.warnings ?? [])).toContain(
+      X12_WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED,
+    );
 
     // The same file read with its own variant decodes the real amounts and is
     // silent on both channels. That is what makes the assertions above a
@@ -447,7 +449,7 @@ describe("the guarantee is about an element a reader DECODED, not about every 0"
     expect(ok?.charge?.toString()).not.toBe("0");
     expect(ok?.charge).toBeDefined();
     expect(codes(honestSub?.warnings ?? [])).not.toContain(
-      WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED,
+      X12_WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED,
     );
   });
 });
@@ -577,7 +579,7 @@ describe("no diagnostic churn on well-formed input", () => {
             : stCode === "271"
               ? (get271Eligibility(delimiters, tx)?.warnings ?? [])
               : (get820Payments(delimiters, tx)?.warnings ?? []);
-    expect(codes(warnings)).not.toContain(WARNING_CODES.X12_UNPARSEABLE_DECIMAL);
+    expect(codes(warnings)).not.toContain(X12_WARNING_CODES.X12_UNPARSEABLE_DECIMAL);
   });
 
   it("a decoded X12Decimal is still BigInt-exact, never parseFloat", () => {

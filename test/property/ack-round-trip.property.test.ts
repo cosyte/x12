@@ -21,7 +21,7 @@ import {
   AckBuildError,
   build999,
   parse999,
-  type Build999Spec,
+  type Build999Input,
   type X12AckDispositionCode,
 } from "../../src/index.js";
 
@@ -113,9 +113,9 @@ const acceptResponseArb = fc.record({
  * @internal
  */
 function buildAcceptSpec(
-  envelope: Build999Spec["envelope"],
-  responses: Build999Spec["functionalGroup"]["transactionResponses"],
-): Build999Spec {
+  envelope: Build999Input["envelope"],
+  responses: Build999Input["functionalGroup"]["transactionResponses"],
+): Build999Input {
   return {
     envelope,
     functionalGroup: {
@@ -177,7 +177,7 @@ describe("999 - accept-clean safety property", () => {
     const nonAcceptArb = fc.constantFrom<X12AckDispositionCode>("E", "R", "P", "M", "W", "X");
     fc.assert(
       fc.property(envelopeArb, nonAcceptArb, (envelope, nonAcceptCode) => {
-        const spec: Build999Spec = {
+        const spec: Build999Input = {
           envelope,
           functionalGroup: {
             functionalIdCode: "HC",
@@ -219,7 +219,7 @@ describe("999 - accept-clean safety property", () => {
         envelopeArb,
         fc.array(fc.constantFrom("1", "2", "3", "4", "5"), { minLength: 1, maxLength: 5 }),
         (envelope, errorCodes) => {
-          const spec: Build999Spec = {
+          const spec: Build999Input = {
             envelope,
             functionalGroup: {
               functionalIdCode: "HC",

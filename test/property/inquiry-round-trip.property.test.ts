@@ -55,7 +55,12 @@ import {
   parseX12,
   serializeX12,
 } from "../../src/index.js";
-import type { Build270Spec, Build276Spec, X12Inquiry, X12StatusInquiry } from "../../src/index.js";
+import type {
+  Build270Input,
+  Build276Input,
+  X12Inquiry,
+  X12StatusInquiry,
+} from "../../src/index.js";
 
 import { specFromModel } from "../_helpers/status-inquiry-spec.js";
 
@@ -165,7 +170,7 @@ function claimSpecOf(claim: Generated["subscribers"][number]["claims"][number]) 
   };
 }
 
-function specOf(gen: Generated): Build276Spec {
+function specOf(gen: Generated): Build276Input {
   return {
     envelope: {
       senderId: "ANYTOWNCLINIC",
@@ -465,7 +470,7 @@ describe("276 read: a declared delimiter set changes no value", () => {
 // The 270 twin: the other inquiry direction still holds the fixed point.
 // ---------------------------------------------------------------------------
 
-const inquiry270Spec: fc.Arbitrary<Build270Spec> = fc
+const inquiry270Spec: fc.Arbitrary<Build270Input> = fc
   .record({
     payer: word,
     provider: word,

@@ -22,7 +22,7 @@ import {
   parseX12,
   serializeX12,
   X12Decimal,
-  type Build820Spec,
+  type Build820Input,
 } from "@cosyte/x12";
 
 /** An exact decimal from a literal, refusing one that is not. */
@@ -32,7 +32,7 @@ function money(value: string): X12Decimal {
   return d;
 }
 
-const spec: Build820Spec = {
+const spec: Build820Input = {
   envelope: {
     senderId: "EMPLOYERCO",
     receiverId: "MEDPAY",

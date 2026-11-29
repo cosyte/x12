@@ -804,8 +804,8 @@ describe("the generated codes page", () => {
 
   it("lists every fatal code, every warning code and every refusal registry", () => {
     const page = readFileSync(join(root, CODES_PAGE), "utf8");
-    expect([...FATAL_MEANING_CODES].sort()).toEqual(Object.values(pkg.FATAL_CODES).sort());
-    for (const code of Object.values(pkg.WARNING_CODES)) {
+    expect([...FATAL_MEANING_CODES].sort()).toEqual(Object.values(pkg.X12_FATAL_CODES).sort());
+    for (const code of Object.values(pkg.X12_WARNING_CODES)) {
       expect(anchorsIn(page).has(headingSlug(code))).toBe(true);
     }
     const registries = Object.keys(pkg).filter(
@@ -881,9 +881,9 @@ describe("docs-content covers the shipped surfaces intro.md names", () => {
     expect(profilesPage).toBeDefined();
     const body = profilesPage?.body ?? "";
     // What a profile declares, and how one is applied to a parse.
-    expect(body).toContain("defineProfile");
+    expect(body).toContain("defineX12Profile");
     expect(body).toContain("quirks");
-    expect(body).toMatch(/profile:\s*profiles\./);
+    expect(body).toMatch(/profile:\s*x12Profiles\./);
     // Descriptive rather than prescriptive, said in those words.
     expect(body).toMatch(/descriptive/i);
     expect(body).toMatch(/prescriptive/i);
@@ -1258,12 +1258,12 @@ describe("the bundle-contract checkers still see", () => {
         'export const VERSION: string = "0.0.0";',
         'export { parseX12, inner as outer } from "./parser/index.js";',
         'export type { X12Interchange } from "./parser/types.js";',
-        'export { build835, type Build835Spec } from "./transactions/remit/index.js";',
+        'export { build835, type Build835Input } from "./transactions/remit/index.js";',
         "export function helper(): void {}",
       ].join("\n"),
     );
     expect([...names].sort()).toEqual([
-      "Build835Spec",
+      "Build835Input",
       "VERSION",
       "X12Interchange",
       "build835",

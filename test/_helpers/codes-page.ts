@@ -15,11 +15,11 @@ import {
   ELIGIBILITY_270_BUILD_ERROR_CODES,
   ELIGIBILITY_271_BUILD_ERROR_CODES,
   ENROLLMENT_834_BUILD_ERROR_CODES,
-  FATAL_CODES,
+  X12_FATAL_CODES,
   PREMIUM_820_BUILD_ERROR_CODES,
   REMIT_835_BUILD_ERROR_CODES,
   RFAI_277_BUILD_ERROR_CODES,
-  WARNING_CODES,
+  X12_WARNING_CODES,
   X12_BUILD_ERROR_CODES,
   X12_CODE_LIST_ERROR_CODES,
 } from "../../src/index.js";
@@ -39,7 +39,7 @@ export const CODES_PAGE = join("docs-content", "warning-and-error-codes.md");
 
 /**
  * What each fatal code means, in the words the troubleshooting page has always used. The test
- * below the renderer holds this map's keys to `FATAL_CODES`, so a code added there without a
+ * below the renderer holds this map's keys to `X12_FATAL_CODES`, so a code added there without a
  * meaning here fails rather than rendering blank.
  */
 const FATAL_MEANINGS: Readonly<Record<string, string>> = {
@@ -224,7 +224,7 @@ function apiAnchor(name: string): string {
 
 /** Render the whole page. */
 export function renderCodesPage(): string {
-  const warningCodes = Object.values(WARNING_CODES) as string[];
+  const warningCodes = Object.values(X12_WARNING_CODES) as string[];
   for (const code of Object.keys(WARNING_NOTES)) {
     if (!warningCodes.includes(code))
       throw new Error(`a note is written for ${code}, no warning code`);
@@ -247,7 +247,7 @@ export function renderCodesPage(): string {
     "",
     "Every code `@cosyte/x12` can hand you, in three groups:",
     "",
-    `- **Fatal codes** (${String(Object.keys(FATAL_CODES).length)}): \`parseX12\` throws an \`X12ParseError\` carrying one when the input is not`,
+    `- **Fatal codes** (${String(Object.keys(X12_FATAL_CODES).length)}): \`parseX12\` throws an \`X12ParseError\` carrying one when the input is not`,
     "  recoverable as X12 at all.",
     `- **Warning codes** (${String(warningCodes.length)}): a deviation a reader tolerated, recorded on the model's \`warnings\``,
     "  array with a position, while the value stays on the model.",
@@ -262,12 +262,12 @@ export function renderCodesPage(): string {
     "## Fatal codes",
     "",
     "Thrown as `X12ParseError`, whatever `strict` says. Exported as",
-    `[\`FATAL_CODES\`](./api/src.md#${apiAnchor("FATAL_CODES")}).`,
+    `[\`X12_FATAL_CODES\`](./api/src.md#${apiAnchor("X12_FATAL_CODES")}).`,
     "",
     "| Code | Meaning |",
     "| --- | --- |",
   ];
-  for (const code of Object.values(FATAL_CODES)) {
+  for (const code of Object.values(X12_FATAL_CODES)) {
     const meaning = FATAL_MEANINGS[code];
     if (meaning === undefined) throw new Error(`no meaning written for fatal code ${code}`);
     lines.push(`| \`${code}\` | ${meaning} |`);
@@ -276,7 +276,7 @@ export function renderCodesPage(): string {
     "",
     "## Warning codes",
     "",
-    `Exported as [\`WARNING_CODES\`](./api/src.md#${apiAnchor("WARNING_CODES")}), in the order the registry lists them.`,
+    `Exported as [\`X12_WARNING_CODES\`](./api/src.md#${apiAnchor("X12_WARNING_CODES")}), in the order the registry lists them.`,
     "Each warning's `message` is one of the strings below, taken from a frozen registry and never",
     "built from the document, so a message holds no value from it; `position` says where to look.",
     "Where one code carries several messages, each is listed with the registry entry it comes from.",

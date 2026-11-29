@@ -24,7 +24,7 @@ import {
   parseX12,
   TA1_ACK_CODES,
   TA1_NOTE_CODES,
-  WARNING_CODES,
+  X12_WARNING_CODES,
 } from "@cosyte/x12";
 
 const batch = readFileSync(new URL("data/837p-claim.edi", import.meta.url), "utf8");
@@ -34,7 +34,7 @@ assert.notEqual(tampered, batch, "the example's input no longer carries the IEA 
 
 const received = parseX12(tampered);
 const mismatch = received.warnings.some(
-  (w) => w.code === WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH,
+  (w) => w.code === X12_WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH,
 );
 // ISA-13 is a control number, free-form sender text, so the example prints whether the two agree
 // and never the number itself.

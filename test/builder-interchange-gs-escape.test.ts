@@ -35,7 +35,7 @@
  * The same tiebreak #96 and
  * #97 recorded, and it is NOT re-derived here as a
  * spec fact: **one function disagreed with itself** - it returns `parseX12` of
- * bytes it wrote and then answers a slot out of its neighbour's. `SegmentSpec`'s
+ * bytes it wrote and then answers a slot out of its neighbour's. `SegmentInput`'s
  * documented contract says the builder applies the release escape so an active
  * delimiter inside a value survives, and that was true of five GS slots and
  * false of three.
@@ -72,7 +72,7 @@
  *
  * **State the delimiter set by ROLE, never by byte.** A draft published "only
  * `*` and `~` ever shifted the framing" and a refuter measured it false in one
- * probe: `InterchangeSpec` lets the caller declare all four, so with
+ * probe: `InterchangeInput` lets the caller declare all four, so with
  * `elementSeparator: "|"` and `segmentTerminator: "!"` it was `|` and `!` that
  * shifted and `*` that was inert. The property, which holds for any declared
  * set: **only the ELEMENT SEPARATOR and the SEGMENT TERMINATOR ever shifted the
@@ -273,7 +273,7 @@ describe("#99: the segment id is never escaped", () => {
   it('🩺 a delimiter that occurs inside the literal `"GS"` must not mangle the segment id', () => {
     // A draft of this change mapped `esc` over the WHOLE parts array, index 0
     // included, and a refuter measured what that cost. `esc` releases against
-    // the delimiter set the CALLER declared, and `InterchangeSpec` exposes all
+    // the delimiter set the CALLER declared, and `InterchangeInput` exposes all
     // four screened only for whitespace, control characters, emptiness and
     // distinctness - so `componentSeparator: "S"` is admissible and turned the
     // literal `"GS"` into `G?S`. The group header stopped being a `GS`:
@@ -281,7 +281,7 @@ describe("#99: the segment id is never escaped", () => {
     // `X12_UNEXPECTED_SEGMENT` plus `X12_GROUP_COUNT_MISMATCH` started firing on
     // a spec that built clean at `0.0.15`. A LITERAL segment id this library
     // writes is a structural byte and is never escaped. Read "literal"
-    // strictly: a `SegmentSpec` body segment carries a CALLER-supplied id and
+    // strictly: a `SegmentInput` body segment carries a CALLER-supplied id and
     // `buildTransaction` has released it since before this change.
     const ix = build({}, { componentSeparator: "S" });
     expect(ix.groups).toHaveLength(1);

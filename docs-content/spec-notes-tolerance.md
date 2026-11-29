@@ -45,7 +45,7 @@ statement of the boundary.
 ## Warnings collect on the model, and stream
 
 Every warning lands on the returned model's `.warnings` array (`ix.warnings`, `remit.warnings`,
-`sub.warnings`, …), each carrying a stable `code` (from `WARNING_CODES`), a `message` that is a
+`sub.warnings`, …), each carrying a stable `code` (from `X12_WARNING_CODES`), a `message` that is a
 **lookup into a frozen registry** rather than anything built from your document, and a `position`.
 No warning factory takes a value parameter, so no element can reach a `message`; the values stay on
 the model. See [Keeping PHI out of logs](./keeping-phi-out-of-logs.md). You can also stream them live via
@@ -80,12 +80,12 @@ These are the only conditions that throw an `X12ParseError`, regardless of `stri
 unrecoverable structural corruption, not tolerable quirks:
 
 ```ts runnable
-import { FATAL_CODES } from "@cosyte/x12";
+import { X12_FATAL_CODES } from "@cosyte/x12";
 
-FATAL_CODES.X12_EMPTY_INPUT; // => "X12_EMPTY_INPUT"
-FATAL_CODES.X12_NO_ISA_HEADER; // => "X12_NO_ISA_HEADER"
-FATAL_CODES.X12_ISA_TOO_SHORT; // => "X12_ISA_TOO_SHORT"
-FATAL_CODES.X12_INVALID_DELIMITERS; // => "X12_INVALID_DELIMITERS"
+X12_FATAL_CODES.X12_EMPTY_INPUT; // => "X12_EMPTY_INPUT"
+X12_FATAL_CODES.X12_NO_ISA_HEADER; // => "X12_NO_ISA_HEADER"
+X12_FATAL_CODES.X12_ISA_TOO_SHORT; // => "X12_ISA_TOO_SHORT"
+X12_FATAL_CODES.X12_INVALID_DELIMITERS; // => "X12_INVALID_DELIMITERS"
 ```
 
 - **`X12_EMPTY_INPUT`**: nothing to parse.

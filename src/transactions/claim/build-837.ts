@@ -33,23 +33,23 @@
 import { CLAIM_837_BUILD_ERROR_CODES, Claim837BuildError } from "./build-errors.js";
 import { emitsGeographicFields, emitsStreetLines } from "./address-segments.js";
 import type {
-  Build837AddressSpec,
-  Build837AdjudicationSpec,
-  Build837AdjustmentSpec,
-  Build837AmountSpec,
-  Build837BillingProviderSpec,
-  Build837ClaimSpec,
-  Build837ContactSpec,
-  Build837DateSpec,
-  Build837EntitySpec,
-  Build837HiCodeSpec,
-  Build837NoteSpec,
-  Build837OtherSubscriberSpec,
-  Build837PatientSpec,
-  Build837ReferenceSpec,
-  Build837ServiceLineSpec,
-  Build837Spec,
-  Build837SubscriberSpec,
+  Build837AddressInput,
+  Build837AdjudicationInput,
+  Build837AdjustmentInput,
+  Build837AmountInput,
+  Build837BillingProviderInput,
+  Build837ClaimInput,
+  Build837ContactInput,
+  Build837DateInput,
+  Build837EntityInput,
+  Build837HiCodeInput,
+  Build837NoteInput,
+  Build837OtherSubscriberInput,
+  Build837PatientInput,
+  Build837ReferenceInput,
+  Build837ServiceLineInput,
+  Build837Input,
+  Build837SubscriberInput,
 } from "./build-837-types.js";
 import { VARIANT_BY_ICR } from "./get-837.js";
 import { SegmentLog, builtInterchange } from "../../builder/assemble.js";
@@ -119,7 +119,7 @@ function escDec(value: X12Decimal, esc: (value: string) => string): string {
 /**
  * GS-08 / ST-03 version + release emitted per variant when the caller states
  * none - the WPC TR3 implementation guides. **A default, not a constraint:**
- * `Build837EnvelopeSpec.implementationConventionReference` overrides it,
+ * `Build837EnvelopeInput.implementationConventionReference` overrides it,
  * because which published identifier a trading partner accepts is a partner
  * fact and not a spec fact. @internal
  */
@@ -268,7 +268,7 @@ const HL_LEVEL = { BILLING: "20", SUBSCRIBER: "22", PATIENT: "23" } as const;
  * });
  * ```
  */
-export function build837P(spec: Build837Spec): X12Interchange {
+export function build837P(spec: Build837Input): X12Interchange {
   return buildClaim837("P", spec);
 }
 
@@ -281,11 +281,11 @@ export function build837P(spec: Build837Spec): X12Interchange {
  * @example
  * ```ts
  * import { build837I, X12Decimal } from "@cosyte/x12";
- * declare const spec: import("@cosyte/x12").Build837Spec;
+ * declare const spec: import("@cosyte/x12").Build837Input;
  * const ix = build837I(spec); // each serviceLine: { variant: "I", revenueCode: "0120", ... }
  * ```
  */
-export function build837I(spec: Build837Spec): X12Interchange {
+export function build837I(spec: Build837Input): X12Interchange {
   return buildClaim837("I", spec);
 }
 
@@ -298,11 +298,11 @@ export function build837I(spec: Build837Spec): X12Interchange {
  * @example
  * ```ts
  * import { build837D, X12Decimal } from "@cosyte/x12";
- * declare const spec: import("@cosyte/x12").Build837Spec;
+ * declare const spec: import("@cosyte/x12").Build837Input;
  * const ix = build837D(spec); // each serviceLine: { variant: "D", procedureQualifier: "AD", ... }
  * ```
  */
-export function build837D(spec: Build837Spec): X12Interchange {
+export function build837D(spec: Build837Input): X12Interchange {
   return buildClaim837("D", spec);
 }
 
@@ -311,7 +311,7 @@ export function build837D(spec: Build837Spec): X12Interchange {
  * the GS-08 / ST-03 reference, and the SVx segment id; everything else is
  * driven by the spec. @internal
  */
-function buildClaim837(variant: "P" | "I" | "D", spec: Build837Spec): X12Interchange {
+function buildClaim837(variant: "P" | "I" | "D", spec: Build837Input): X12Interchange {
   const { envelope } = spec;
 
   // ---- Structural preconditions (refuse an impossible spine) ------------
@@ -532,7 +532,7 @@ function buildClaim837(variant: "P" | "I" | "D", spec: Build837Spec): X12Interch
  * preconditions (empty id, no lines, variant mismatch). PHI-clean: messages
  * carry indices + level codes + counts, never names. @internal
  */
-function enforceStructuralSpec(variant: "P" | "I" | "D", spec: Build837Spec): void {
+function enforceStructuralSpec(variant: "P" | "I" | "D", spec: Build837Input): void {
   const billingProviders = requireCallerArray(
     spec.billingProviders,
     "build837: spec.billingProviders",
@@ -621,7 +621,7 @@ function enforceStructuralSpec(variant: "P" | "I" | "D", spec: Build837Spec): vo
  */
 function enforceClaim(
   variant: "P" | "I" | "D",
-  claim: Build837ClaimSpec | undefined,
+  claim: Build837ClaimInput | undefined,
   locator: string,
 ): void {
   requireEntryObject(claim, `claim at ${locator}`);
@@ -695,7 +695,7 @@ interface HlCounter {
 /** Emit a Loop 2000A billing provider HL + its subscriber subtree. @internal */
 function emitBillingProvider(
   variant: "P" | "I" | "D",
-  billing: Build837BillingProviderSpec,
+  billing: Build837BillingProviderInput,
   body: string[],
   ctx: EmitContext,
   counter: HlCounter,
@@ -719,7 +719,7 @@ function emitBillingProvider(
 /** Emit a Loop 2000B subscriber HL + claims / dependent patients. @internal */
 function emitSubscriber(
   variant: "P" | "I" | "D",
-  subscriber: Build837SubscriberSpec,
+  subscriber: Build837SubscriberInput,
   parentHlId: string,
   body: string[],
   ctx: EmitContext,
@@ -758,7 +758,7 @@ function emitSubscriber(
 /** Emit a Loop 2000C dependent patient HL + its claims. @internal */
 function emitPatient(
   variant: "P" | "I" | "D",
-  patient: Build837PatientSpec,
+  patient: Build837PatientInput,
   parentHlId: string,
   body: string[],
   ctx: EmitContext,
@@ -779,7 +779,7 @@ function emitPatient(
 /** Emit a Loop 2300 claim (CLM + DTP/HI/NTE/AMT/REF + 2310x + 2320 + 2400). @internal */
 function emitClaim(
   variant: "P" | "I" | "D",
-  claim: Build837ClaimSpec,
+  claim: Build837ClaimInput,
   body: string[],
   ctx: EmitContext,
 ): void {
@@ -842,7 +842,7 @@ function emitClaim(
 
 /** Emit a Loop 2320 other-subscriber surface (SBR + NM1*IL + NM1*PR). @internal */
 function emitOtherSubscriber(
-  other: Build837OtherSubscriberSpec,
+  other: Build837OtherSubscriberInput,
   body: string[],
   ctx: EmitContext,
 ): void {
@@ -867,7 +867,7 @@ function emitOtherSubscriber(
 /** Emit a Loop 2400 service line (LX + SVx + dates/drug/tooth/notes/amts/refs/providers/2430). @internal */
 function emitServiceLine(
   variant: "P" | "I" | "D",
-  line: Build837ServiceLineSpec,
+  line: Build837ServiceLineInput,
   lineNumber: number,
   body: string[],
   ctx: EmitContext,
@@ -998,7 +998,7 @@ function emitServiceLine(
 }
 
 /** Emit a Loop 2430 line adjudication (SVD + CAS* + DTP*573). @internal */
-function emitAdjudication(adj: Build837AdjudicationSpec, body: string[], ctx: EmitContext): void {
+function emitAdjudication(adj: Build837AdjudicationInput, body: string[], ctx: EmitContext): void {
   const proc = ctx.comp([adj.procedureQualifier ?? "", adj.procedureCode ?? ""]);
   body.push(
     ctx.seg([
@@ -1021,7 +1021,7 @@ function emitAdjudication(adj: Build837AdjudicationSpec, body: string[], ctx: Em
  * sharing a `groupCode` pack into one CAS (≤ 6 triples each). @internal
  */
 function emitCasGroup(
-  raw: readonly Build837AdjustmentSpec[] | undefined,
+  raw: readonly Build837AdjustmentInput[] | undefined,
   at: string,
   body: string[],
   ctx: EmitContext,
@@ -1053,7 +1053,7 @@ function emitCasGroup(
 // ---------------------------------------------------------------------------
 
 /** Emit an NM1 entity (+ N3/N4 address, PER contacts, REF identifiers). @internal */
-function emitEntity(entity: Build837EntitySpec, body: string[], ctx: EmitContext): void {
+function emitEntity(entity: Build837EntityInput, body: string[], ctx: EmitContext): void {
   body.push(
     ctx.seg([
       "NM1",
@@ -1084,7 +1084,7 @@ function emitEntity(entity: Build837EntitySpec, body: string[], ctx: EmitContext
 }
 
 /** Emit N3 + N4 for an address block. @internal */
-function emitAddress(address: Build837AddressSpec, body: string[], ctx: EmitContext): void {
+function emitAddress(address: Build837AddressInput, body: string[], ctx: EmitContext): void {
   if (emitsStreetLines(address)) {
     body.push(ctx.seg(["N3", ...address.lines.map(ctx.esc)]));
   }
@@ -1102,7 +1102,7 @@ function emitAddress(address: Build837AddressSpec, body: string[], ctx: EmitCont
 }
 
 /** @internal */
-function emitContact(contact: Build837ContactSpec, ctx: EmitContext): string {
+function emitContact(contact: Build837ContactInput, ctx: EmitContext): string {
   const parts: string[] = [
     "PER",
     ctx.esc(contact.contactFunctionCode),
@@ -1119,7 +1119,7 @@ function emitContact(contact: Build837ContactSpec, ctx: EmitContext): string {
 }
 
 /** @internal */
-function emitRef(ref: Build837ReferenceSpec, ctx: EmitContext): string {
+function emitRef(ref: Build837ReferenceInput, ctx: EmitContext): string {
   return ctx.seg([
     "REF",
     ctx.esc(ref.qualifier),
@@ -1129,19 +1129,19 @@ function emitRef(ref: Build837ReferenceSpec, ctx: EmitContext): string {
 }
 
 /** @internal */
-function emitDate(date: Build837DateSpec, body: string[], ctx: EmitContext): void {
+function emitDate(date: Build837DateInput, body: string[], ctx: EmitContext): void {
   body.push(
     ctx.seg(["DTP", ctx.esc(date.qualifier), ctx.esc(date.formatQualifier), ctx.esc(date.value)]),
   );
 }
 
 /** @internal */
-function emitNote(note: Build837NoteSpec, body: string[], ctx: EmitContext): void {
+function emitNote(note: Build837NoteInput, body: string[], ctx: EmitContext): void {
   body.push(ctx.seg(["NTE", ctx.esc(note.noteReferenceCode), ctx.esc(note.description)]));
 }
 
 /** @internal */
-function emitAmount(amt: Build837AmountSpec, body: string[], ctx: EmitContext): void {
+function emitAmount(amt: Build837AmountInput, body: string[], ctx: EmitContext): void {
   body.push(ctx.seg(["AMT", ctx.esc(amt.qualifier), escDec(amt.amount, ctx.esc)]));
 }
 
@@ -1150,7 +1150,7 @@ function emitAmount(amt: Build837AmountSpec, body: string[], ctx: EmitContext): 
  * concatenates across HI segments, so emitting one composite per segment
  * round-trips the per-bucket order. @internal
  */
-function emitHi(hi: Build837HiCodeSpec, body: string[], ctx: EmitContext): void {
+function emitHi(hi: Build837HiCodeInput, body: string[], ctx: EmitContext): void {
   const composite = ctx.comp([
     hi.qualifier,
     hi.code,

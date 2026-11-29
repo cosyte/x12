@@ -22,19 +22,19 @@ export { build278Request, build278Response } from "./build-278.js";
 export { AUTH_278_BUILD_ERROR_CODES, ServicesReview278BuildError } from "./build-errors.js";
 export type { ServicesReview278BuildErrorCode } from "./build-errors.js";
 export type {
-  Build278DateSpec,
-  Build278DecisionSpec,
-  Build278DependentSpec,
-  Build278DiagnosisSpec,
-  Build278EntitySpec,
-  Build278EnvelopeSpec,
-  Build278HeaderSpec,
-  Build278MemberSpec,
-  Build278ReferenceSpec,
-  Build278ReviewSpec,
-  Build278Spec,
-  Build278SubscriberSpec,
-  Build278TraceSpec,
+  Build278DateInput,
+  Build278DecisionInput,
+  Build278DependentInput,
+  Build278DiagnosisInput,
+  Build278EntityInput,
+  Build278EnvelopeInput,
+  Build278HeaderInput,
+  Build278MemberInput,
+  Build278ReferenceInput,
+  Build278ReviewInput,
+  Build278Input,
+  Build278SubscriberInput,
+  Build278TraceInput,
 } from "./build-278-types.js";
 export {
   AUTH_278_LOOP_2000A,

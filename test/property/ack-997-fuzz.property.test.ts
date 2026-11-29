@@ -14,11 +14,11 @@ import { join } from "node:path";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
-import { ALL_WARNING_MESSAGES, FATAL_CODES, X12ParseError, parse997 } from "../../src/index.js";
+import { ALL_WARNING_MESSAGES, X12_FATAL_CODES, X12ParseError, parse997 } from "../../src/index.js";
 
 import { amplified, fuzzTimeout, withinBudget } from "./_fuzz-config.js";
 
-const FATAL_CODE_SET: ReadonlySet<string> = new Set(Object.values(FATAL_CODES));
+const FATAL_CODE_SET: ReadonlySet<string> = new Set(Object.values(X12_FATAL_CODES));
 const FIXTURE_DIR = join(__dirname, "..", "fixtures", "ack");
 
 const FLIP_CHARS = ["X", "Z", "0", "9", "!", "?", "@", "#", "$", "%", "~", "*", ":", "^"] as const;

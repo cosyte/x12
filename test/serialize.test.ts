@@ -25,12 +25,12 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import {
-  FATAL_CODES,
+  X12_FATAL_CODES,
   parseX12,
   serializeX12,
   UNEXPECTED_SEGMENT_CONTEXTS,
   unexpectedSegment,
-  WARNING_CODES,
+  X12_WARNING_CODES,
   X12ParseError,
   type X12ParseWarning,
 } from "../src/index.js";
@@ -100,10 +100,10 @@ describe("serializeX12: spec-clean reconciliation", () => {
     const warnings: X12ParseWarning[] = [];
     serializeX12(ix, { specClean: true, onWarning: (w) => warnings.push(w) });
     const codes = warnings.map((w) => w.code);
-    expect(codes).toContain(WARNING_CODES.X12_SEGMENT_COUNT_MISMATCH);
-    expect(codes).toContain(WARNING_CODES.X12_TRANSACTION_COUNT_MISMATCH);
-    expect(codes).toContain(WARNING_CODES.X12_GROUP_COUNT_MISMATCH);
-    expect(codes).toContain(WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH);
+    expect(codes).toContain(X12_WARNING_CODES.X12_SEGMENT_COUNT_MISMATCH);
+    expect(codes).toContain(X12_WARNING_CODES.X12_TRANSACTION_COUNT_MISMATCH);
+    expect(codes).toContain(X12_WARNING_CODES.X12_GROUP_COUNT_MISMATCH);
+    expect(codes).toContain(X12_WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH);
   });
 
   it("warning messages never echo element values (H-PHI bounded-metadata only)", () => {
@@ -147,7 +147,7 @@ describe("serializeX12: spec-clean control-pair + trailing-byte edges", () => {
       "IEA*1*000000001~";
     const warnings: X12ParseWarning[] = [];
     serializeX12(parseX12(raw), { specClean: true, onWarning: (w) => warnings.push(w) });
-    expect(warnings.map((w) => w.code)).toContain(WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH);
+    expect(warnings.map((w) => w.code)).toContain(X12_WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH);
     expect(warnings.some((w) => w.message.includes("ST-02") && w.message.includes("SE-02"))).toBe(
       true,
     );
@@ -189,8 +189,8 @@ describe("serializeX12: spec-clean control-pair + trailing-byte edges", () => {
     });
     expect(out).toContain("SE~");
     const codes = warnings.map((w) => w.code);
-    expect(codes).toContain(WARNING_CODES.X12_SEGMENT_COUNT_MISMATCH);
-    expect(codes).toContain(WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH);
+    expect(codes).toContain(X12_WARNING_CODES.X12_SEGMENT_COUNT_MISMATCH);
+    expect(codes).toContain(X12_WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH);
   });
 
   it("appends trailing bytes (post-IEA content) verbatim to the emit", () => {
@@ -399,7 +399,7 @@ describe("serializeX12: the line-break normalization is uniform across EOL style
       const isa = buildIsa({ controlNumber: "000000001", segment: term });
       const doc = `${isa}GS*HC*S*R*20250101*1200*1*X*005010X222A2${term}IEA*1*000000001${term}`;
       expect(() => parseX12(doc)).toThrowError(
-        expect.objectContaining({ code: FATAL_CODES.X12_INVALID_DELIMITERS }),
+        expect.objectContaining({ code: X12_FATAL_CODES.X12_INVALID_DELIMITERS }),
       );
     }
   });
@@ -494,7 +494,7 @@ describe("serializeX12: round-trip escape hatches that do not involve line break
     expect(/[\r\n]/.test(raw)).toBe(false);
 
     const first = parseX12(raw);
-    expect(first.warnings.map((w) => w.code)).toContain(WARNING_CODES.X12_UNEXPECTED_SEGMENT);
+    expect(first.warnings.map((w) => w.code)).toContain(X12_WARNING_CODES.X12_UNEXPECTED_SEGMENT);
     expect(first.orphanSegments).toHaveLength(1);
 
     const out = serializeX12(first);
@@ -505,7 +505,7 @@ describe("serializeX12: round-trip escape hatches that do not involve line break
     // same one back, which is the half a retained-but-unemitted segment could
     // never give them.
     expect(parseX12(out).warnings.map((w) => w.code)).toContain(
-      WARNING_CODES.X12_UNEXPECTED_SEGMENT,
+      X12_WARNING_CODES.X12_UNEXPECTED_SEGMENT,
     );
   });
 
@@ -643,7 +643,7 @@ describe("parseX12: segments outside a transaction are retained on the model", (
       it("raises exactly one warning per orphan, joinable by segmentIndex", () => {
         const ix = parseX12(raw);
         const unexpected = ix.warnings.filter(
-          (w) => w.code === WARNING_CODES.X12_UNEXPECTED_SEGMENT,
+          (w) => w.code === X12_WARNING_CODES.X12_UNEXPECTED_SEGMENT,
         );
         expect(unexpected).toHaveLength(expectedCount);
         // The documented join key: every orphan's index is the position of
@@ -674,7 +674,7 @@ describe("parseX12: segments outside a transaction are retained on the model", (
           before.orphanSegments.map((o) => [o.raw, o.context, o.anchor]),
         );
         expect(
-          after.warnings.filter((w) => w.code === WARNING_CODES.X12_UNEXPECTED_SEGMENT),
+          after.warnings.filter((w) => w.code === X12_WARNING_CODES.X12_UNEXPECTED_SEGMENT),
         ).toHaveLength(expectedCount);
         // And nothing was smuggled into the typed tree on the way.
         expect(after.groups.map((g) => g.transactions.map((t) => t.rawSegments))).toEqual(
@@ -748,7 +748,7 @@ describe("parseX12: segments outside a transaction are retained on the model", (
     expect(ix.orphanSegments[0]?.segment.elements).toEqual(["", "PAYLOAD", "MORE"]);
     expect(ix.warnings.map((w) => [w.code, w.message, w.position.segmentIndex])).toEqual([
       [
-        WARNING_CODES.X12_UNEXPECTED_SEGMENT,
+        X12_WARNING_CODES.X12_UNEXPECTED_SEGMENT,
         unexpectedSegment({ segmentIndex: 5 }, UNEXPECTED_SEGMENT_CONTEXTS.BODY_OUTSIDE_TRANSACTION)
           .message,
         5,
@@ -768,7 +768,7 @@ describe("parseX12: segments outside a transaction are retained on the model", (
     }
     expect(thrown).toBeInstanceOf(X12ParseError);
     const error = thrown as X12ParseError;
-    expect(String(error.code)).toBe(WARNING_CODES.X12_UNEXPECTED_SEGMENT);
+    expect(String(error.code)).toBe(X12_WARNING_CODES.X12_UNEXPECTED_SEGMENT);
     expect(error.position.segmentIndex).toBe(5);
     // The control: the same interchange without it parses strictly.
     expect(() => parseX12(`${closed}IEA*1*000000001~`, { strict: true })).not.toThrow();
@@ -975,7 +975,7 @@ describe("serializeX12: an orphan is never spliced into a transaction", () => {
     expect(tx?.se?.elements[1]).toBe("3");
     expect(tx?.se?.elements[2]).toBe("0001");
     expect(after.warnings.map((w) => w.code)).not.toContain(
-      WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH,
+      X12_WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH,
     );
   });
 
@@ -995,7 +995,7 @@ describe("serializeX12: an orphan is never spliced into a transaction", () => {
       "CLP*ACCT1*1*100*0",
       "SE*3*0001",
     ]);
-    expect(after.warnings.map((w) => w.code)).not.toContain(WARNING_CODES.X12_MISSING_SE);
+    expect(after.warnings.map((w) => w.code)).not.toContain(X12_WARNING_CODES.X12_MISSING_SE);
   });
 
   it("does not carry an orphan across the IEA into trailingBytes", () => {
@@ -1003,7 +1003,7 @@ describe("serializeX12: an orphan is never spliced into a transaction", () => {
     const raw = `${isa}${gs}ST*835*0001~SE*2*0001~GE*1*1~~ZZ*STRAY~IEA*1*000000001~`;
     const after = parseX12(serializeX12(parseX12(raw)));
     expect(after.trailingBytes).toBeUndefined();
-    expect(after.warnings.map((w) => w.code)).not.toContain(WARNING_CODES.X12_TRAILING_GARBAGE);
+    expect(after.warnings.map((w) => w.code)).not.toContain(X12_WARNING_CODES.X12_TRAILING_GARBAGE);
   });
 
   it("counts an orphan re-emitted inside an ST..SE toward SE-01", () => {
@@ -1034,7 +1034,7 @@ describe("serializeX12: an orphan is never spliced into a transaction", () => {
     });
     expect(physical(out4)).toBe(4);
     expect(out4).toContain("SE*4*0001~");
-    expect(seen4.map((w) => w.code)).not.toContain(WARNING_CODES.X12_SEGMENT_COUNT_MISMATCH);
+    expect(seen4.map((w) => w.code)).not.toContain(X12_WARNING_CODES.X12_SEGMENT_COUNT_MISMATCH);
 
     // A sender who did not count it is flagged, and recompute writes the count
     // that matches the emitted bytes.
@@ -1044,7 +1044,7 @@ describe("serializeX12: an orphan is never spliced into a transaction", () => {
       recomputeCounts: true,
       onWarning: (w) => seen3.push(w),
     });
-    expect(seen3.map((w) => w.code)).toContain(WARNING_CODES.X12_SEGMENT_COUNT_MISMATCH);
+    expect(seen3.map((w) => w.code)).toContain(X12_WARNING_CODES.X12_SEGMENT_COUNT_MISMATCH);
     expect(physical(out3)).toBe(4);
     expect(out3).toContain("SE*4*0001~");
 
@@ -1085,7 +1085,7 @@ describe("serializeX12: an orphan is never spliced into a transaction", () => {
       specClean: true,
       onWarning: (w) => seen.push(w),
     });
-    const countWarning = seen.find((w) => w.code === WARNING_CODES.X12_SEGMENT_COUNT_MISMATCH);
+    const countWarning = seen.find((w) => w.code === X12_WARNING_CODES.X12_SEGMENT_COUNT_MISMATCH);
     expect(countWarning).toBeDefined();
     // Whatever index it names must actually be the ST in the emitted stream.
     const emitted = out.slice(isa.length).split("~").filter(Boolean);

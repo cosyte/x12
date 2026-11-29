@@ -40,9 +40,9 @@ export interface X12WarningPartition {
  *
  * @example
  * ```ts
- * import { parseX12, partitionWarnings, profiles } from "@cosyte/x12";
- * const ix = parseX12(raw, { profile: profiles.availity });
- * const { expected, unexpected } = partitionWarnings(ix.warnings, profiles.availity);
+ * import { parseX12, partitionWarnings, x12Profiles } from "@cosyte/x12";
+ * const ix = parseX12(raw, { profile: x12Profiles.availity });
+ * const { expected, unexpected } = partitionWarnings(ix.warnings, x12Profiles.availity);
  * if (unexpected.length > 0) flagForReview(unexpected);
  * ```
  */

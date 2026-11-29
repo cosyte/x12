@@ -1,6 +1,6 @@
 /**
  * The bound gate for `@cosyte/x12`'s refusal messages: every `build*` refusal
- * (#51) and every `defineProfile()` refusal
+ * (#51) and every `defineX12Profile()` refusal
  * (#53).
  *
  * **The profile half was filed by #51 and deliberately not
@@ -63,12 +63,12 @@ import {
   BUILD_REFUSAL_VALUE_MAX_RENDERED,
   buildInterchange,
   buildTA1,
-  defineProfile,
+  defineX12Profile,
   renderCallerValue,
   X12_BUILD_ERROR_CODES,
   X12BuildError,
   X12ProfileError,
-  type InterchangeSpec,
+  type InterchangeInput,
 } from "../src/index.js";
 import { renderCallerJson } from "../src/builder/caller-value.js";
 
@@ -458,7 +458,7 @@ describe("renderCallerValue", () => {
 // Behavioural: the two sites reachable without a domain spec.
 // ---------------------------------------------------------------------------
 
-function minimalSpec(over: Partial<InterchangeSpec> = {}): InterchangeSpec {
+function minimalSpec(over: Partial<InterchangeInput> = {}): InterchangeInput {
   return {
     senderId: "SENDER",
     receiverId: "RECEIVER",
@@ -563,7 +563,7 @@ describe("buildTA1: the note-code slot", () => {
 
 describe("renderCallerJson", () => {
   it("keeps the type distinction that made it worth having", () => {
-    // This is the whole reason `defineProfile` does not just call
+    // This is the whole reason `defineX12Profile` does not just call
     // `renderCallerValue`: it coerces, and `null` / `"null"` / `undefined` are
     // three different mistakes a caller can make in a `name` field.
     expect(renderCallerJson(null)).toBe("null");
@@ -608,29 +608,29 @@ describe("renderCallerJson", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Behavioural: `defineProfile`, the half #51 filed and left.
+// Behavioural: `defineX12Profile`, the half #51 filed and left.
 // ---------------------------------------------------------------------------
 
 /**
- * Every `defineProfile()` shape that reaches a refusal naming a caller value.
+ * Every `defineX12Profile()` shape that reaches a refusal naming a caller value.
  * Driven off one table so a new refusal site has an obvious home, and so the
  * ceiling is asserted against every site rather than a chosen one.
  */
 const PROFILE_REFUSALS: readonly (readonly [string, () => unknown])[] = [
-  ["options is not an object", () => defineProfile(asJsCaller(HUGE))],
-  ["name is not a string", () => defineProfile(asJsCaller({ name: { deep: HUGE } }))],
-  ["name is a huge array", () => defineProfile(asJsCaller({ name: [HUGE, HUGE] }))],
-  ["name is whitespace only", () => defineProfile(asJsCaller({ name: " ".repeat(120_000) }))],
-  ["unknown option key", () => defineProfile(asJsCaller({ name: HUGE, [HUGE]: 1 }))],
-  ["quirk is not an object", () => defineProfile(asJsCaller({ name: HUGE, quirks: [null] }))],
+  ["options is not an object", () => defineX12Profile(asJsCaller(HUGE))],
+  ["name is not a string", () => defineX12Profile(asJsCaller({ name: { deep: HUGE } }))],
+  ["name is a huge array", () => defineX12Profile(asJsCaller({ name: [HUGE, HUGE] }))],
+  ["name is whitespace only", () => defineX12Profile(asJsCaller({ name: " ".repeat(120_000) }))],
+  ["unknown option key", () => defineX12Profile(asJsCaller({ name: HUGE, [HUGE]: 1 }))],
+  ["quirk is not an object", () => defineX12Profile(asJsCaller({ name: HUGE, quirks: [null] }))],
   [
     "quirk id is ill-formed",
-    () => defineProfile(asJsCaller({ name: HUGE, quirks: [{ ...QUIRK, id: `!${HUGE}` }] })),
+    () => defineX12Profile(asJsCaller({ name: HUGE, quirks: [{ ...QUIRK, id: `!${HUGE}` }] })),
   ],
   [
     "quirk id is duplicated",
     () =>
-      defineProfile(
+      defineX12Profile(
         asJsCaller({
           name: HUGE,
           quirks: [
@@ -643,29 +643,31 @@ const PROFILE_REFUSALS: readonly (readonly [string, () => unknown])[] = [
   [
     "quirk effect is unknown",
     () =>
-      defineProfile(asJsCaller({ name: HUGE, quirks: [{ ...QUIRK, id: LOWER, effect: HUGE }] })),
+      defineX12Profile(asJsCaller({ name: HUGE, quirks: [{ ...QUIRK, id: LOWER, effect: HUGE }] })),
   ],
   [
     "quirk summary is empty",
     () =>
-      defineProfile(asJsCaller({ name: HUGE, quirks: [{ ...QUIRK, id: LOWER, summary: " " }] })),
+      defineX12Profile(asJsCaller({ name: HUGE, quirks: [{ ...QUIRK, id: LOWER, summary: " " }] })),
   ],
   [
     "quirk fixture is ill-formed",
     () =>
-      defineProfile(asJsCaller({ name: HUGE, quirks: [{ ...QUIRK, id: LOWER, fixture: HUGE }] })),
+      defineX12Profile(
+        asJsCaller({ name: HUGE, quirks: [{ ...QUIRK, id: LOWER, fixture: HUGE }] }),
+      ),
   ],
   [
     "quirk sourceCategory is empty",
     () =>
-      defineProfile(
+      defineX12Profile(
         asJsCaller({ name: HUGE, quirks: [{ ...QUIRK, id: LOWER, sourceCategory: "" }] }),
       ),
   ],
   [
     "quirk expectedWarnings has an unknown code",
     () =>
-      defineProfile(
+      defineX12Profile(
         asJsCaller({
           name: HUGE,
           quirks: [{ ...QUIRK, id: LOWER, expectedWarnings: [HUGE] }],
@@ -686,7 +688,7 @@ const QUIRK = {
   sourceCategory: "c",
 } as const;
 
-describe("defineProfile: caller values in X12ProfileError", () => {
+describe("defineX12Profile: caller values in X12ProfileError", () => {
   it.each(PROFILE_REFUSALS)("bounds the refusal when %s", (_label, run) => {
     let thrown: unknown;
     try {
@@ -733,13 +735,13 @@ describe("defineProfile: caller values in X12ProfileError", () => {
     const fixtureMessage = (n: number): number => {
       const big = "9".repeat(n);
       try {
-        defineProfile(
+        defineX12Profile(
           asJsCaller({ name: big, quirks: [{ ...QUIRK, id: "a".repeat(n), fixture: big }] }),
         );
       } catch (err) {
         return (err as Error).message.length;
       }
-      throw new Error("expected defineProfile to refuse an ill-formed fixture");
+      throw new Error("expected defineX12Profile to refuse an ill-formed fixture");
     };
     expect(fixtureMessage(120_000)).toBe(431);
     expect(fixtureMessage(1_000_000)).toBe(434);
@@ -754,8 +756,8 @@ describe("defineProfile: caller values in X12ProfileError", () => {
 
   it("reports the true length of what it truncated", () => {
     try {
-      defineProfile(asJsCaller({ name: " ".repeat(120_000) }));
-      throw new Error("expected defineProfile to refuse a whitespace-only name");
+      defineX12Profile(asJsCaller({ name: " ".repeat(120_000) }));
+      throw new Error("expected defineX12Profile to refuse a whitespace-only name");
     } catch (err) {
       expect(err).toBeInstanceOf(X12ProfileError);
       // 120,002 not 120,000: the figure describes the JSON TEXT it truncated,
@@ -766,8 +768,8 @@ describe("defineProfile: caller values in X12ProfileError", () => {
 
   it("still shows a short profile name in full, because the bound is generous", () => {
     try {
-      defineProfile(asJsCaller({ name: "acme-clearinghouse", nope: 1 }));
-      throw new Error("expected defineProfile to refuse an unknown option key");
+      defineX12Profile(asJsCaller({ name: "acme-clearinghouse", nope: 1 }));
+      throw new Error("expected defineX12Profile to refuse an unknown option key");
     } catch (err) {
       expect((err as Error).message).toContain('Profile "acme-clearinghouse"');
     }
@@ -781,8 +783,8 @@ describe("defineProfile: caller values in X12ProfileError", () => {
     // the asymmetry is a decision on the record rather than an oversight.
     const name = " ".repeat(120_000);
     try {
-      defineProfile(asJsCaller({ name }));
-      throw new Error("expected defineProfile to refuse a whitespace-only name");
+      defineX12Profile(asJsCaller({ name }));
+      throw new Error("expected defineX12Profile to refuse a whitespace-only name");
     } catch (err) {
       expect(err).toBeInstanceOf(X12ProfileError);
       expect((err as X12ProfileError).profileName).toBe(name);

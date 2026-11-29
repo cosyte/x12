@@ -37,7 +37,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   ALL_WARNING_MESSAGES,
-  WARNING_CODES,
+  X12_WARNING_CODES,
   get820Payments,
   get834Enrollments,
   get835,
@@ -57,7 +57,7 @@ function codes(warnings: readonly X12ParseWarning[]): string[] {
 }
 
 function dropped(warnings: readonly X12ParseWarning[]): X12ParseWarning[] {
-  return warnings.filter((w) => w.code === WARNING_CODES.X12_AMOUNT_ROW_DROPPED);
+  return warnings.filter((w) => w.code === X12_WARNING_CODES.X12_AMOUNT_ROW_DROPPED);
 }
 
 /**
@@ -117,7 +117,7 @@ describe("🩺 835 AMT: a row that decodes no amount is reported, not dropped in
     // with the B6 qualifier the payer sent lost with it.
     const remit = parse835([BPR, TRN, "LX*1~", CLP, "AMT*B6~", SVC, CAS]);
     expect(remit.claims[0]?.amounts).toEqual([]);
-    expect(codes(remit.warnings)).toEqual([WARNING_CODES.X12_AMOUNT_ROW_DROPPED]);
+    expect(codes(remit.warnings)).toEqual([X12_WARNING_CODES.X12_AMOUNT_ROW_DROPPED]);
     // Anchored at the AMT itself. The body index is 1-based over the segments
     // after the ST: BPR TRN LX CLP AMT -> 5.
     expect(remit.warnings[0]?.position.segmentIndex).toBe(5);
@@ -133,8 +133,8 @@ describe("🩺 835 AMT: a row that decodes no amount is reported, not dropped in
     const remit = parse835([BPR, TRN, "LX*1~", CLP, "AMT*B6*1,234.56~", SVC, CAS]);
     expect(remit.claims[0]?.amounts).toEqual([]);
     expect(codes(remit.warnings)).toEqual([
-      WARNING_CODES.X12_UNPARSEABLE_DECIMAL,
-      WARNING_CODES.X12_AMOUNT_ROW_DROPPED,
+      X12_WARNING_CODES.X12_UNPARSEABLE_DECIMAL,
+      X12_WARNING_CODES.X12_AMOUNT_ROW_DROPPED,
     ]);
     const unparseable = remit.warnings[0];
     const rowDropped = remit.warnings[1];
@@ -168,7 +168,7 @@ describe("🩺 835 AMT: a row that decodes no amount is reported, not dropped in
     // decoder, same drop, same report.
     const remit = parse835([BPR, TRN, "LX*1~", CLP, SVC, "AMT*B6~", CAS]);
     expect(remit.claims[0]?.serviceLines[0]?.amounts).toEqual([]);
-    expect(codes(remit.warnings)).toEqual([WARNING_CODES.X12_AMOUNT_ROW_DROPPED]);
+    expect(codes(remit.warnings)).toEqual([X12_WARNING_CODES.X12_AMOUNT_ROW_DROPPED]);
     expect(remit.warnings[0]?.position.segmentIndex).toBe(6);
   });
 
@@ -178,7 +178,7 @@ describe("🩺 835 AMT: a row that decodes no amount is reported, not dropped in
     // amount failed to read - and it reproduces unchanged on the base tree.
     const remit = parse835([BPR, TRN, "AMT*B6*500.00~"]);
     expect(remit.claims).toEqual([]);
-    expect(codes(remit.warnings)).not.toContain(WARNING_CODES.X12_AMOUNT_ROW_DROPPED);
+    expect(codes(remit.warnings)).not.toContain(X12_WARNING_CODES.X12_AMOUNT_ROW_DROPPED);
   });
 
   it("BOUND, THE OTHER HALF: with no claim open an ABSENT amount STILL warns", () => {
@@ -190,7 +190,7 @@ describe("🩺 835 AMT: a row that decodes no amount is reported, not dropped in
     // bound has to be stated per reader or as a property of the READ.
     const remit = parse835([BPR, TRN, "AMT*B6~"]);
     expect(remit.claims).toEqual([]);
-    expect(codes(remit.warnings)).toContain(WARNING_CODES.X12_AMOUNT_ROW_DROPPED);
+    expect(codes(remit.warnings)).toContain(X12_WARNING_CODES.X12_AMOUNT_ROW_DROPPED);
   });
 });
 
@@ -228,7 +228,7 @@ describe("🩺 837 AMT: the same report on a claim's supplemental amounts", () =
   it("an ABSENT AMT-02 drops the row and warns at the AMT", () => {
     const sub = parse837(["AMT*F5~"]);
     expect(sub.claims[0]?.amounts).toEqual([]);
-    expect(codes(sub.warnings)).toEqual([WARNING_CODES.X12_AMOUNT_ROW_DROPPED]);
+    expect(codes(sub.warnings)).toEqual([X12_WARNING_CODES.X12_AMOUNT_ROW_DROPPED]);
     // BHT HL NM1 HL SBR NM1 NM1 CLM AMT -> body index 9.
     expect(sub.warnings[0]?.position.segmentIndex).toBe(9);
     expect(sub.warnings[0]?.position.elementIndex).toBeUndefined();
@@ -238,8 +238,8 @@ describe("🩺 837 AMT: the same report on a claim's supplemental amounts", () =
     const sub = parse837(["AMT*F5*$120.00~"]);
     expect(sub.claims[0]?.amounts).toEqual([]);
     expect(codes(sub.warnings)).toEqual([
-      WARNING_CODES.X12_UNPARSEABLE_DECIMAL,
-      WARNING_CODES.X12_AMOUNT_ROW_DROPPED,
+      X12_WARNING_CODES.X12_UNPARSEABLE_DECIMAL,
+      X12_WARNING_CODES.X12_AMOUNT_ROW_DROPPED,
     ]);
     expect(sub.warnings[0]?.position.elementIndex).toBe(2);
     expect(sub.warnings[1]?.position.elementIndex).toBeUndefined();
@@ -255,7 +255,7 @@ describe("🩺 837 AMT: the same report on a claim's supplemental amounts", () =
     const sub = parse837(["LX*1~", "SV1*HC:99213*500*UN*1***1~", "AMT*T~"]);
     expect(sub.claims[0]?.serviceLines[0]?.amounts).toEqual([]);
     expect(sub.claims[0]?.amounts).toEqual([]);
-    expect(codes(sub.warnings)).toEqual([WARNING_CODES.X12_AMOUNT_ROW_DROPPED]);
+    expect(codes(sub.warnings)).toEqual([X12_WARNING_CODES.X12_AMOUNT_ROW_DROPPED]);
   });
 
   it("BOUND: a Loop 2430 AMT under an open SVD is on the OTHER code, and this one is unmoved", () => {
@@ -273,7 +273,7 @@ describe("🩺 837 AMT: the same report on a claim's supplemental amounts", () =
       "AMT*EAF*75.00~",
     ]);
     expect(decoded.claims[0]?.serviceLines[0]?.amounts).toEqual([]);
-    expect(codes(decoded.warnings)).toEqual([WARNING_CODES.X12_STATED_AMOUNT_DISCARDED]);
+    expect(codes(decoded.warnings)).toEqual([X12_WARNING_CODES.X12_STATED_AMOUNT_DISCARDED]);
 
     const undecoded = parse837([
       "LX*1~",
@@ -281,7 +281,7 @@ describe("🩺 837 AMT: the same report on a claim's supplemental amounts", () =
       "SVD*PAYER01*100.00*HC:99213**1~",
       "AMT*EAF~",
     ]);
-    expect(codes(undecoded.warnings)).toEqual([WARNING_CODES.X12_AMOUNT_ROW_DROPPED]);
+    expect(codes(undecoded.warnings)).toEqual([X12_WARNING_CODES.X12_AMOUNT_ROW_DROPPED]);
   });
 
   it("CONTROL: a stated amount and a stated zero both build rows, silently", () => {
@@ -332,15 +332,15 @@ describe("🩺 834 AMT: the report lands on the member's own warning channel", (
     // A roster-level channel would say a premium was lost without saying whose.
     const [member] = await parse834([HD_834, "DTP*348*D8*20260101~", "AMT*P3~"]);
     expect(member?.healthCoverages[0]?.amounts).toEqual([]);
-    expect(codes(member?.warnings ?? [])).toEqual([WARNING_CODES.X12_AMOUNT_ROW_DROPPED]);
+    expect(codes(member?.warnings ?? [])).toEqual([X12_WARNING_CODES.X12_AMOUNT_ROW_DROPPED]);
     expect(member?.warnings[0]?.position.elementIndex).toBeUndefined();
   });
 
   it("an UNPARSEABLE AMT-02 carries BOTH codes, on that same member channel", async () => {
     const [member] = await parse834([HD_834, "AMT*P3*1,200.00~"]);
     expect(codes(member?.warnings ?? [])).toEqual([
-      WARNING_CODES.X12_UNPARSEABLE_DECIMAL,
-      WARNING_CODES.X12_AMOUNT_ROW_DROPPED,
+      X12_WARNING_CODES.X12_UNPARSEABLE_DECIMAL,
+      X12_WARNING_CODES.X12_AMOUNT_ROW_DROPPED,
     ]);
   });
 
@@ -391,7 +391,7 @@ describe("🩺 820 ADX: the amount is element 1, and the same report covers it",
     // which is why the loss is worth a diagnostic at all.
     const prem = parse820(["ADX**53*PO*POL-0001~"]);
     expect(prem.remittances[0]?.adjustments).toEqual([]);
-    expect(codes(prem.warnings)).toEqual([WARNING_CODES.X12_AMOUNT_ROW_DROPPED]);
+    expect(codes(prem.warnings)).toEqual([X12_WARNING_CODES.X12_AMOUNT_ROW_DROPPED]);
     // BPR TRN ENT NM1 ADX -> body index 5.
     expect(prem.warnings[0]?.position.segmentIndex).toBe(5);
     expect(prem.warnings[0]?.position.elementIndex).toBeUndefined();
@@ -401,8 +401,8 @@ describe("🩺 820 ADX: the amount is element 1, and the same report covers it",
     const prem = parse820(["ADX*-25.00USD*53*PO*POL-0001~"]);
     expect(prem.remittances[0]?.adjustments).toEqual([]);
     expect(codes(prem.warnings)).toEqual([
-      WARNING_CODES.X12_UNPARSEABLE_DECIMAL,
-      WARNING_CODES.X12_AMOUNT_ROW_DROPPED,
+      X12_WARNING_CODES.X12_UNPARSEABLE_DECIMAL,
+      X12_WARNING_CODES.X12_AMOUNT_ROW_DROPPED,
     ]);
     // ADX-01, not AMT-02: the element index follows the segment, which is
     // exactly why the dropped-row report carries none of its own.
@@ -443,7 +443,7 @@ describe("🩺 820 ADX: the amount is element 1, and the same report covers it",
 
     const amountOnly = parse820(["RMR****150.00*150.00~"]);
     expect(amountOnly.remittances[0]?.openItems).toEqual([]);
-    expect(codes(amountOnly.warnings)).toEqual([WARNING_CODES.X12_STATED_AMOUNT_DISCARDED]);
+    expect(codes(amountOnly.warnings)).toEqual([X12_WARNING_CODES.X12_STATED_AMOUNT_DISCARDED]);
     expect(dropped(amountOnly.warnings)).toEqual([]);
   });
 });
@@ -461,12 +461,12 @@ describe("🩺 the published predicate: gate on BOTH codes, and the old one stil
     // on any release, and still does not. The two-code gate is what sees it.
     const remit = parse835([BPR, TRN, "LX*1~", CLP, "AMT*B6~", SVC, CAS]);
     const unparseableOnly = remit.warnings.some(
-      (w) => w.code === WARNING_CODES.X12_UNPARSEABLE_DECIMAL,
+      (w) => w.code === X12_WARNING_CODES.X12_UNPARSEABLE_DECIMAL,
     );
     const bothCodes = remit.warnings.some(
       (w) =>
-        w.code === WARNING_CODES.X12_UNPARSEABLE_DECIMAL ||
-        w.code === WARNING_CODES.X12_AMOUNT_ROW_DROPPED,
+        w.code === X12_WARNING_CODES.X12_UNPARSEABLE_DECIMAL ||
+        w.code === X12_WARNING_CODES.X12_AMOUNT_ROW_DROPPED,
     );
     expect(unparseableOnly).toBe(false);
     expect(bothCodes).toBe(true);
@@ -478,7 +478,7 @@ describe("🩺 the published predicate: gate on BOTH codes, and the old one stil
     // it is not silently narrowed by this change. This is the assertion whose
     // absence cost the preceding change a pass.
     const unparseableAmt = parse835([BPR, TRN, "LX*1~", CLP, "AMT*B6*1,234.56~", SVC, CAS]);
-    expect(codes(unparseableAmt.warnings)).toContain(WARNING_CODES.X12_UNPARSEABLE_DECIMAL);
+    expect(codes(unparseableAmt.warnings)).toContain(X12_WARNING_CODES.X12_UNPARSEABLE_DECIMAL);
 
     // And on a decimal that is NOT an AMT / ADX row, where this change changes
     // nothing at all: an unparseable CLP-04 warns and raises no dropped-row
@@ -489,8 +489,8 @@ describe("🩺 the published predicate: gate on BOTH codes, and the old one stil
       "LX*1~",
       "CLP*PT-ACCT-001*1*500.00*4,50.00*50.00*MC*PAYER-CLAIM-001*11*1~",
     ]);
-    expect(codes(unparseableClp.warnings)).toContain(WARNING_CODES.X12_UNPARSEABLE_DECIMAL);
-    expect(codes(unparseableClp.warnings)).not.toContain(WARNING_CODES.X12_AMOUNT_ROW_DROPPED);
+    expect(codes(unparseableClp.warnings)).toContain(X12_WARNING_CODES.X12_UNPARSEABLE_DECIMAL);
+    expect(codes(unparseableClp.warnings)).not.toContain(X12_WARNING_CODES.X12_AMOUNT_ROW_DROPPED);
   });
 });
 

@@ -7,7 +7,7 @@
  * @internal
  */
 
-import { buildTA1, parseTA1, parseX12, type BuildTA1Spec } from "../../src/index.js";
+import { buildTA1, parseTA1, parseX12, type BuildTA1Input } from "../../src/index.js";
 
 import { reassembleQuadratic } from "./scaling-gate.js";
 
@@ -22,7 +22,7 @@ export function readTA1Batch(batch: readonly string[]): number {
 }
 
 /** Build every TA1 of a batch, each with its segment terminator. */
-export function buildTA1Batch(batch: readonly BuildTA1Spec[]): string {
+export function buildTA1Batch(batch: readonly BuildTA1Input[]): string {
   return batch.map((spec) => `${buildTA1(spec).raw}~`).join("");
 }
 

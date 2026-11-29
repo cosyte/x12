@@ -70,7 +70,7 @@ describe("the parse entry point in the source", () => {
     expect(typeof parse.parseX12).toBe("function");
     expect(typeof parse.readTransactionSets).toBe("function");
     expect(typeof parse.X12ParseError).toBe("function");
-    expect(parse.WARNING_CODES.X12_PRE_005010).toBe("X12_PRE_005010");
+    expect(parse.X12_WARNING_CODES.X12_PRE_005010).toBe("X12_PRE_005010");
   });
 
   it("exports each name as the same binding the main entry point exports", () => {
@@ -181,7 +181,7 @@ describe("the parse entry point in the build", () => {
 
     const setDefaultProfile = esmMain["setDefaultProfile"] as (p: unknown) => void;
     const parseX12 = esmParse["parseX12"] as (raw: string) => { profile?: unknown };
-    const profile = (esmMain["defineProfile"] as (spec: unknown) => unknown)({
+    const profile = (esmMain["defineX12Profile"] as (spec: unknown) => unknown)({
       name: "synthetic-partner",
     });
     const raw =

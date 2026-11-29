@@ -23,8 +23,8 @@ import type { X12Decimal } from "../../decimal.js";
  *
  * @example
  * ```ts
- * import type { Build277RfaiSpec } from "@cosyte/x12";
- * const spec: Build277RfaiSpec = {
+ * import type { Build277RfaiInput } from "@cosyte/x12";
+ * const spec: Build277RfaiInput = {
  *   envelope: {
  *     senderId: "PAYER", receiverId: "CLINIC",
  *     interchangeDate: "260601", interchangeTime: "1200",
@@ -43,13 +43,13 @@ import type { X12Decimal } from "../../decimal.js";
  * };
  * ```
  */
-export interface Build277RfaiSpec {
+export interface Build277RfaiInput {
   /** The interchange, group and transaction set envelope. */
-  readonly envelope: Build277RfaiEnvelopeSpec;
+  readonly envelope: Build277RfaiEnvelopeInput;
   /** The BHT, every element written as given. */
-  readonly header: Build277RfaiHeaderSpec;
+  readonly header: Build277RfaiHeaderInput;
   /** The top-level hierarchical levels, each with its subordinate levels nested. At least one. */
-  readonly levels: readonly Build277RfaiLevelSpec[];
+  readonly levels: readonly Build277RfaiLevelInput[];
 }
 
 /**
@@ -59,8 +59,8 @@ export interface Build277RfaiSpec {
  *
  * @example
  * ```ts
- * import type { Build277RfaiEnvelopeSpec } from "@cosyte/x12";
- * const envelope: Build277RfaiEnvelopeSpec = {
+ * import type { Build277RfaiEnvelopeInput } from "@cosyte/x12";
+ * const envelope: Build277RfaiEnvelopeInput = {
  *   senderId: "PAYER", receiverId: "CLINIC",
  *   interchangeDate: "260601", interchangeTime: "1200",
  *   interchangeControlNumber: "000000001", groupControlNumber: "1",
@@ -68,7 +68,7 @@ export interface Build277RfaiSpec {
  * };
  * ```
  */
-export interface Build277RfaiEnvelopeSpec {
+export interface Build277RfaiEnvelopeInput {
   /** ISA-06, interchange sender id (padded to 15 on emit). */
   readonly senderId: string;
   /** ISA-08, interchange receiver id (padded to 15 on emit). */
@@ -114,14 +114,14 @@ export interface Build277RfaiEnvelopeSpec {
  *
  * @example
  * ```ts
- * import type { Build277RfaiHeaderSpec } from "@cosyte/x12";
- * const header: Build277RfaiHeaderSpec = {
+ * import type { Build277RfaiHeaderInput } from "@cosyte/x12";
+ * const header: Build277RfaiHeaderInput = {
  *   hierarchicalStructureCode: "0010", transactionSetPurposeCode: "08",
  *   referenceId: "RFAI-0001", date: "20260601", time: "1200",
  * };
  * ```
  */
-export interface Build277RfaiHeaderSpec {
+export interface Build277RfaiHeaderInput {
   /** BHT-01. */
   readonly hierarchicalStructureCode: string;
   /** BHT-02. */
@@ -142,21 +142,21 @@ export interface Build277RfaiHeaderSpec {
  *
  * @example
  * ```ts
- * import type { Build277RfaiLevelSpec } from "@cosyte/x12";
- * const level: Build277RfaiLevelSpec = { levelCode: "20", childCode: "1", children: [] };
+ * import type { Build277RfaiLevelInput } from "@cosyte/x12";
+ * const level: Build277RfaiLevelInput = { levelCode: "20", childCode: "1", children: [] };
  * ```
  */
-export interface Build277RfaiLevelSpec {
+export interface Build277RfaiLevelInput {
   /** HL-03, the hierarchical level code. */
   readonly levelCode: string;
   /** HL-04, the hierarchical child code. Omitted from the HL when absent. */
   readonly childCode?: string;
   /** The NM1 of each name loop under this level, written before its requests. */
-  readonly entities?: readonly Build277RfaiEntitySpec[];
+  readonly entities?: readonly Build277RfaiEntityInput[];
   /** The claim-level requests under this level. */
-  readonly requests?: readonly Build277RfaiRequestSpec[];
+  readonly requests?: readonly Build277RfaiRequestInput[];
   /** The levels subordinate to this one, written after it. */
-  readonly children?: readonly Build277RfaiLevelSpec[];
+  readonly children?: readonly Build277RfaiLevelInput[];
 }
 
 /**
@@ -164,14 +164,14 @@ export interface Build277RfaiLevelSpec {
  *
  * @example
  * ```ts
- * import type { Build277RfaiEntitySpec } from "@cosyte/x12";
- * const patient: Build277RfaiEntitySpec = {
+ * import type { Build277RfaiEntityInput } from "@cosyte/x12";
+ * const patient: Build277RfaiEntityInput = {
  *   entityIdentifierCode: "QC", entityTypeQualifier: "1",
  *   lastOrOrganizationName: "DOE", firstName: "JANE", idQualifier: "MI", idCode: "MBR0001",
  * };
  * ```
  */
-export interface Build277RfaiEntitySpec {
+export interface Build277RfaiEntityInput {
   /** NM1-01. */
   readonly entityIdentifierCode: string;
   /** NM1-02. */
@@ -197,29 +197,29 @@ export interface Build277RfaiEntitySpec {
  *
  * @example
  * ```ts
- * import type { Build277RfaiRequestSpec } from "@cosyte/x12";
- * const request: Build277RfaiRequestSpec = {
+ * import type { Build277RfaiRequestInput } from "@cosyte/x12";
+ * const request: Build277RfaiRequestInput = {
  *   trace: { traceTypeCode: "1", referenceId: "TRACE-0001" },
  *   references: [{ qualifier: "1K", value: "PCN0001" }],
  *   statuses: [{ codes: [{ categoryCode: "R4", statusCode: "18842-5", codeListQualifier: "LOI" }] }],
  * };
  * ```
  */
-export interface Build277RfaiRequestSpec {
+export interface Build277RfaiRequestInput {
   /** The TRN. Required: the base 006020 277 opens this loop with one. */
-  readonly trace: Build277RfaiTraceSpec;
+  readonly trace: Build277RfaiTraceInput;
   /** Each STC, written after the TRN. */
-  readonly statuses?: readonly Build277RfaiStatusSpec[];
+  readonly statuses?: readonly Build277RfaiStatusInput[];
   /** Each REF. */
-  readonly references?: readonly Build277RfaiReferenceSpec[];
+  readonly references?: readonly Build277RfaiReferenceInput[];
   /** Each DTP. */
-  readonly dates?: readonly Build277RfaiDateSpec[];
+  readonly dates?: readonly Build277RfaiDateInput[];
   /** Each QTY. */
-  readonly quantities?: readonly Build277RfaiQuantitySpec[];
+  readonly quantities?: readonly Build277RfaiQuantityInput[];
   /** Each AMT. */
-  readonly amounts?: readonly Build277RfaiAmountSpec[];
+  readonly amounts?: readonly Build277RfaiAmountInput[];
   /** Each service line, written after everything above. */
-  readonly serviceLines?: readonly Build277RfaiServiceLineSpec[];
+  readonly serviceLines?: readonly Build277RfaiServiceLineInput[];
 }
 
 /**
@@ -227,11 +227,11 @@ export interface Build277RfaiRequestSpec {
  *
  * @example
  * ```ts
- * import type { Build277RfaiTraceSpec } from "@cosyte/x12";
- * const trace: Build277RfaiTraceSpec = { traceTypeCode: "1", referenceId: "TRACE-0001" };
+ * import type { Build277RfaiTraceInput } from "@cosyte/x12";
+ * const trace: Build277RfaiTraceInput = { traceTypeCode: "1", referenceId: "TRACE-0001" };
  * ```
  */
-export interface Build277RfaiTraceSpec {
+export interface Build277RfaiTraceInput {
   /** TRN-01. */
   readonly traceTypeCode: string;
   /** TRN-02. */
@@ -248,16 +248,16 @@ export interface Build277RfaiTraceSpec {
  *
  * @example
  * ```ts
- * import type { Build277RfaiStatusSpec } from "@cosyte/x12";
- * const status: Build277RfaiStatusSpec = {
+ * import type { Build277RfaiStatusInput } from "@cosyte/x12";
+ * const status: Build277RfaiStatusInput = {
  *   codes: [{ categoryCode: "R4", statusCode: "18842-5", codeListQualifier: "LOI" }],
  *   statusEffectiveDate: "20260601",
  * };
  * ```
  */
-export interface Build277RfaiStatusSpec {
+export interface Build277RfaiStatusInput {
   /** The C043 composites, STC-01 first. At least one. */
-  readonly codes: readonly Build277RfaiStatusCodeSpec[];
+  readonly codes: readonly Build277RfaiStatusCodeInput[];
   /** STC-02. */
   readonly statusEffectiveDate?: string;
   /** STC-03. */
@@ -283,13 +283,13 @@ export interface Build277RfaiStatusSpec {
  *
  * @example
  * ```ts
- * import type { Build277RfaiStatusCodeSpec } from "@cosyte/x12";
- * const code: Build277RfaiStatusCodeSpec = {
+ * import type { Build277RfaiStatusCodeInput } from "@cosyte/x12";
+ * const code: Build277RfaiStatusCodeInput = {
  *   categoryCode: "R4", statusCode: "18842-5", codeListQualifier: "LOI",
  * };
  * ```
  */
-export interface Build277RfaiStatusCodeSpec {
+export interface Build277RfaiStatusCodeInput {
   /** C043-01. Refused when empty. */
   readonly categoryCode: string;
   /** C043-02. Refused when empty. */
@@ -305,11 +305,11 @@ export interface Build277RfaiStatusCodeSpec {
  *
  * @example
  * ```ts
- * import type { Build277RfaiReferenceSpec } from "@cosyte/x12";
- * const pcn: Build277RfaiReferenceSpec = { qualifier: "1K", value: "PCN0001" };
+ * import type { Build277RfaiReferenceInput } from "@cosyte/x12";
+ * const pcn: Build277RfaiReferenceInput = { qualifier: "1K", value: "PCN0001" };
  * ```
  */
-export interface Build277RfaiReferenceSpec {
+export interface Build277RfaiReferenceInput {
   /** REF-01. */
   readonly qualifier: string;
   /** REF-02. */
@@ -323,11 +323,11 @@ export interface Build277RfaiReferenceSpec {
  *
  * @example
  * ```ts
- * import type { Build277RfaiDateSpec } from "@cosyte/x12";
- * const service: Build277RfaiDateSpec = { qualifier: "472", formatQualifier: "D8", value: "20260501" };
+ * import type { Build277RfaiDateInput } from "@cosyte/x12";
+ * const service: Build277RfaiDateInput = { qualifier: "472", formatQualifier: "D8", value: "20260501" };
  * ```
  */
-export interface Build277RfaiDateSpec {
+export interface Build277RfaiDateInput {
   /** DTP-01. */
   readonly qualifier: string;
   /** DTP-02. */
@@ -341,11 +341,11 @@ export interface Build277RfaiDateSpec {
  *
  * @example
  * ```ts
- * import { X12Decimal, type Build277RfaiQuantitySpec } from "@cosyte/x12";
- * const quantity: Build277RfaiQuantitySpec = { qualifier: "90", quantity: X12Decimal.fromString("1")! };
+ * import { X12Decimal, type Build277RfaiQuantityInput } from "@cosyte/x12";
+ * const quantity: Build277RfaiQuantityInput = { qualifier: "90", quantity: X12Decimal.fromString("1")! };
  * ```
  */
-export interface Build277RfaiQuantitySpec {
+export interface Build277RfaiQuantityInput {
   /** QTY-01. */
   readonly qualifier: string;
   /** QTY-02. */
@@ -357,11 +357,11 @@ export interface Build277RfaiQuantitySpec {
  *
  * @example
  * ```ts
- * import { X12Decimal, type Build277RfaiAmountSpec } from "@cosyte/x12";
- * const amount: Build277RfaiAmountSpec = { qualifier: "T3", amount: X12Decimal.fromString("150.00")! };
+ * import { X12Decimal, type Build277RfaiAmountInput } from "@cosyte/x12";
+ * const amount: Build277RfaiAmountInput = { qualifier: "T3", amount: X12Decimal.fromString("150.00")! };
  * ```
  */
-export interface Build277RfaiAmountSpec {
+export interface Build277RfaiAmountInput {
   /** AMT-01. */
   readonly qualifier: string;
   /** AMT-02. */
@@ -373,22 +373,22 @@ export interface Build277RfaiAmountSpec {
  *
  * @example
  * ```ts
- * import type { Build277RfaiServiceLineSpec } from "@cosyte/x12";
- * const line: Build277RfaiServiceLineSpec = {
+ * import type { Build277RfaiServiceLineInput } from "@cosyte/x12";
+ * const line: Build277RfaiServiceLineInput = {
  *   service: { serviceIdQualifier: "HC", procedureCode: "99213" },
  *   statuses: [{ codes: [{ categoryCode: "R4", statusCode: "11506-3", codeListQualifier: "LOI" }] }],
  * };
  * ```
  */
-export interface Build277RfaiServiceLineSpec {
+export interface Build277RfaiServiceLineInput {
   /** The SVC. Required: the base 006020 277 opens this loop with one. */
-  readonly service: Build277RfaiServiceSpec;
+  readonly service: Build277RfaiServiceInput;
   /** Each STC under the line. */
-  readonly statuses?: readonly Build277RfaiStatusSpec[];
+  readonly statuses?: readonly Build277RfaiStatusInput[];
   /** Each REF under the line. */
-  readonly references?: readonly Build277RfaiReferenceSpec[];
+  readonly references?: readonly Build277RfaiReferenceInput[];
   /** Each DTP under the line. */
-  readonly dates?: readonly Build277RfaiDateSpec[];
+  readonly dates?: readonly Build277RfaiDateInput[];
 }
 
 /**
@@ -396,11 +396,11 @@ export interface Build277RfaiServiceLineSpec {
  *
  * @example
  * ```ts
- * import type { Build277RfaiServiceSpec } from "@cosyte/x12";
- * const svc: Build277RfaiServiceSpec = { serviceIdQualifier: "HC", procedureCode: "99213", modifiers: ["25"] };
+ * import type { Build277RfaiServiceInput } from "@cosyte/x12";
+ * const svc: Build277RfaiServiceInput = { serviceIdQualifier: "HC", procedureCode: "99213", modifiers: ["25"] };
  * ```
  */
-export interface Build277RfaiServiceSpec {
+export interface Build277RfaiServiceInput {
   /** SVC-01-1. */
   readonly serviceIdQualifier: string;
   /** SVC-01-2. */

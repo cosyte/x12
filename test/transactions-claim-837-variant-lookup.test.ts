@@ -43,7 +43,7 @@ import { describe, expect, it } from "vitest";
 import {
   ALL_WARNING_MESSAGES,
   CLAIM_ADJUSTMENT_GROUP_CODES,
-  WARNING_CODES,
+  X12_WARNING_CODES,
   get837Claims,
   isClaimAdjustmentGroupCode,
   lookupCarc,
@@ -207,15 +207,15 @@ describe("#69: with no SVx to fall back on, the variant is unknown", () => {
     const { sub } = parse837(NO_VARIANT_ICR, claimBody(["LX*1~", "DTP*472*D8*20260601~"]));
     expect(sub.variant).toBe("unknown");
     expect(channel(sub)).toEqual([
-      WARNING_CODES.X12_837_UNKNOWN_VARIANT,
-      WARNING_CODES.X12_837_SERVICE_LINE_DROPPED,
+      X12_WARNING_CODES.X12_837_UNKNOWN_VARIANT,
+      X12_WARNING_CODES.X12_837_SERVICE_LINE_DROPPED,
     ]);
   });
 
   it("CONTROL: an unknown variant with no LX at all raises only the variant code", () => {
     // Isolates the two codes from each other: no LX, no dropped line.
     const { sub } = parse837(NO_VARIANT_ICR, claimBody([]));
-    expect(channel(sub)).toEqual([WARNING_CODES.X12_837_UNKNOWN_VARIANT]);
+    expect(channel(sub)).toEqual([X12_WARNING_CODES.X12_837_UNKNOWN_VARIANT]);
   });
 });
 
@@ -231,7 +231,7 @@ describe("#69: the SVx fallback table is keyed by a wire segment id", () => {
     // so the table is null-prototype anyway, and this pins the honest case.
     const { sub } = parse837(NO_VARIANT_ICR, claimBody(["ZZ*NOT-A-SERVICE-SEGMENT~"]));
     expect(sub.variant).toBe("unknown");
-    expect(channel(sub)).toEqual([WARNING_CODES.X12_837_UNKNOWN_VARIANT]);
+    expect(channel(sub)).toEqual([X12_WARNING_CODES.X12_837_UNKNOWN_VARIANT]);
   });
 });
 
@@ -274,8 +274,8 @@ describe("#69: an inherited-key HL-03 gets no synthesized expectation", () => {
     // parent: the first is parented by the information source, the second by
     // another dependent, so each reports the same violation.
     expect(channel(sub)).toEqual([
-      WARNING_CODES.X12_HL_PARENT_LEVEL_INVALID,
-      WARNING_CODES.X12_HL_PARENT_LEVEL_INVALID,
+      X12_WARNING_CODES.X12_HL_PARENT_LEVEL_INVALID,
+      X12_WARNING_CODES.X12_HL_PARENT_LEVEL_INVALID,
     ]);
   });
 
@@ -284,7 +284,7 @@ describe("#69: an inherited-key HL-03 gets no synthesized expectation", () => {
       "HL*1*9*20*1~",
       "NM1*85*2*BILLING CLINIC INC*****XX*1234567890~",
     ]);
-    expect(channel(sub)).toEqual([WARNING_CODES.X12_HL_PARENT_MISMATCH]);
+    expect(channel(sub)).toEqual([X12_WARNING_CODES.X12_HL_PARENT_MISMATCH]);
   });
 });
 
@@ -298,15 +298,15 @@ describe("#69: an LX that opens no service line says so", () => {
     // left the typed model with no diagnostic on any channel.
     const { sub } = parse837("005010X222A2", noClaimBody(["LX*1~", SV1]));
     expect(sub.claims).toEqual([]);
-    expect(channel(sub)).toEqual([WARNING_CODES.X12_837_SERVICE_LINE_DROPPED]);
+    expect(channel(sub)).toEqual([X12_WARNING_CODES.X12_837_SERVICE_LINE_DROPPED]);
   });
 
   it("🩺 two orphan LXs warn once each", () => {
     const { sub } = parse837("005010X222A2", noClaimBody(["LX*1~", SV1, "LX*2~", SV1]));
     expect(sub.claims).toEqual([]);
     expect(channel(sub)).toEqual([
-      WARNING_CODES.X12_837_SERVICE_LINE_DROPPED,
-      WARNING_CODES.X12_837_SERVICE_LINE_DROPPED,
+      X12_WARNING_CODES.X12_837_SERVICE_LINE_DROPPED,
+      X12_WARNING_CODES.X12_837_SERVICE_LINE_DROPPED,
     ]);
   });
 
@@ -325,13 +325,13 @@ describe("#69: an LX that opens no service line says so", () => {
     // `0` through `0.0.12`, `undefined` since).
     const { sub } = parse837("005010X222A2", claimBody(["LX*1~", "SV2*0300*HC:99213*8500*UN*4~"]));
     expect(sub.claims[0]?.serviceLines).toHaveLength(1);
-    expect(channel(sub)).toEqual([WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED]);
+    expect(channel(sub)).toEqual([X12_WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED]);
   });
 });
 
 describe("#69: what X12_837_SERVICE_LINE_DROPPED says and where it points", () => {
   function dropped(sub: X12_837Submission): X12ParseWarning | undefined {
-    return sub.warnings.find((w) => w.code === WARNING_CODES.X12_837_SERVICE_LINE_DROPPED);
+    return sub.warnings.find((w) => w.code === X12_WARNING_CODES.X12_837_SERVICE_LINE_DROPPED);
   }
 
   it("`position.segmentIndex` resolves to the LX itself", () => {
@@ -431,13 +431,13 @@ describe("#69: reached through the 837 walker, on real bytes", () => {
     ]);
     expect(sub.claims[0]?.otherHi[0]?.codeSystem).toBe("unknown");
     expect(sub.claims[0]?.otherHi[0]?.qualifier).toBe("constructor");
-    expect(channel(sub)).toEqual([WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER]);
+    expect(channel(sub)).toEqual([X12_WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER]);
   });
 
   it("CONTROL: an ordinary unknown HI qualifier answers identically", () => {
     const { sub } = parse837("005010X222A2", claimBodyWithHi("ZQZ"));
     expect(sub.claims[0]?.otherHi[0]?.codeSystem).toBe("unknown");
-    expect(channel(sub)).toEqual([WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER]);
+    expect(channel(sub)).toEqual([X12_WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER]);
   });
 
   it("CONTROL: a known HI qualifier still resolves, silently", () => {
@@ -454,14 +454,14 @@ describe("#69: reached through the 837 walker, on real bytes", () => {
     const adj = sub.claims[0]?.serviceLines[0]?.adjudications[0]?.adjustments[0];
     expect(adj?.reasonCode).toBe("constructor");
     expect(adj?.reasonDescription).toBeUndefined();
-    expect(channel(sub)).toEqual([WARNING_CODES.X12_UNKNOWN_CARC]);
+    expect(channel(sub)).toEqual([X12_WARNING_CODES.X12_UNKNOWN_CARC]);
   });
 
   it("CONTROL: an ordinary unknown CARC answers identically", () => {
     const { sub } = parse837("005010X222A2", casBody("ZZZ"));
     const adj = sub.claims[0]?.serviceLines[0]?.adjudications[0]?.adjustments[0];
     expect(adj?.reasonDescription).toBeUndefined();
-    expect(channel(sub)).toEqual([WARNING_CODES.X12_UNKNOWN_CARC]);
+    expect(channel(sub)).toEqual([X12_WARNING_CODES.X12_UNKNOWN_CARC]);
   });
 
   it("CONTROL: a known CARC still resolves, silently, with no description shipped", () => {
@@ -528,7 +528,7 @@ describe("#69: the bounds of X12_837_SERVICE_LINE_DROPPED", () => {
     const sub = parseWithForeignType(claimBody(["LX*1~", SV1]), "p");
     expect(sub.variant).toBe("p");
     expect(sub.claims[0]?.serviceLines).toEqual([]);
-    expect(channel(sub)).toEqual([WARNING_CODES.X12_837_SERVICE_LINE_DROPPED]);
+    expect(channel(sub)).toEqual([X12_WARNING_CODES.X12_837_SERVICE_LINE_DROPPED]);
   });
 
   it("🩺 a dropped LX still clears the active entity, so a trailing N3/N4 attaches to nobody", () => {
@@ -600,8 +600,8 @@ describe("#69: the bounds of X12_837_SERVICE_LINE_DROPPED", () => {
     // `DTP` / `AMT` / `NTE` are not, and that is the code's stated bound
     // rather than an omission - they never attach to a party on any route.
     expect(channel(sub)).toEqual([
-      WARNING_CODES.X12_837_SERVICE_LINE_DROPPED,
-      WARNING_CODES.X12_837_ENTITY_SEGMENT_DISCARDED_AFTER_LX,
+      X12_WARNING_CODES.X12_837_SERVICE_LINE_DROPPED,
+      X12_WARNING_CODES.X12_837_ENTITY_SEGMENT_DISCARDED_AFTER_LX,
     ]);
     expect(sub.claims[0]?.dates).toEqual([]);
     expect(sub.claims[0]?.amounts).toEqual([]);
@@ -622,10 +622,10 @@ describe("#69: the bounds of X12_837_SERVICE_LINE_DROPPED", () => {
     // `test/transactions-claim-837-service-segment-without-lx.test.ts`.
     const withClaim = parse837("005010X222A2", claimBody([SV1])).sub;
     expect(withClaim.claims[0]?.serviceLines).toEqual([]);
-    expect(channel(withClaim)).toEqual([WARNING_CODES.X12_837_SERVICE_SEGMENT_WITHOUT_LX]);
+    expect(channel(withClaim)).toEqual([X12_WARNING_CODES.X12_837_SERVICE_SEGMENT_WITHOUT_LX]);
 
     const withoutClaim = parse837("005010X222A2", noClaimBody([SV1])).sub;
     expect(withoutClaim.claims).toEqual([]);
-    expect(channel(withoutClaim)).toEqual([WARNING_CODES.X12_837_SERVICE_SEGMENT_WITHOUT_LX]);
+    expect(channel(withoutClaim)).toEqual([X12_WARNING_CODES.X12_837_SERVICE_SEGMENT_WITHOUT_LX]);
   });
 });

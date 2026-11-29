@@ -176,6 +176,18 @@ Re-exports [WARNING_CODES](../src.md#warning_codes)
 
 ***
 
+### X12\_FATAL\_CODES
+
+Re-exports [X12_FATAL_CODES](../src.md#x12_fatal_codes)
+
+***
+
+### X12\_WARNING\_CODES
+
+Re-exports [X12_WARNING_CODES](../src.md#x12_warning_codes)
+
+***
+
 ### X12Decimal
 
 Re-exports [X12Decimal](../src.md#x12decimal)

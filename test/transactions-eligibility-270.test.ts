@@ -35,7 +35,7 @@ import {
   INQUIRY_270_LOOP_2000A,
   INQUIRY_270_LOOP_2000D,
   INQUIRY_270_LOOP_2110,
-  WARNING_CODES,
+  X12_WARNING_CODES,
   get270Inquiry,
   get271Eligibility,
   parse270Inquiries,
@@ -203,7 +203,7 @@ describe("get270Inquiry - structurally incomplete documents", () => {
     const inquiry = readInquiry("270-missing-hierarchy.edi");
     expect(inquiry.informationSources).toEqual([]);
     expect(inquiry.hierarchies).toEqual([]);
-    expect(codes(inquiry)).toEqual([WARNING_CODES.X12_MISSING_REQUIRED_LOOP]);
+    expect(codes(inquiry)).toEqual([X12_WARNING_CODES.X12_MISSING_REQUIRED_LOOP]);
     expect(inquiry.warnings[0]?.position.segmentIndex).toBe(0);
     // The header the document DID carry is still decoded.
     expect(inquiry.header?.referenceId).toBe("REQ-0006");
@@ -212,8 +212,8 @@ describe("get270Inquiry - structurally incomplete documents", () => {
   it("reports a parent pointer naming a level that is not present, and drops nothing else", () => {
     const inquiry = readInquiry("270-dangling-parent.edi");
     expect(codes(inquiry)).toEqual([
-      WARNING_CODES.X12_HL_PARENT_MISMATCH,
-      WARNING_CODES.X12_270_LEVEL_DETACHED,
+      X12_WARNING_CODES.X12_HL_PARENT_MISMATCH,
+      X12_WARNING_CODES.X12_270_LEVEL_DETACHED,
     ]);
     // The subscriber is absent from the tree, and its HL is still verbatim.
     expect(inquiry.informationSources[0]?.receivers[0]?.subscribers).toEqual([]);
@@ -227,7 +227,7 @@ describe("get270Inquiry - structurally incomplete documents", () => {
 
   it("reports a subscriber level carrying no inquiry", () => {
     const inquiry = readInquiry("270-no-inquiry.edi");
-    expect(codes(inquiry)).toEqual([WARNING_CODES.X12_MISSING_REQUIRED_LOOP]);
+    expect(codes(inquiry)).toEqual([X12_WARNING_CODES.X12_MISSING_REQUIRED_LOOP]);
     const subscriber = inquiry.informationSources[0]?.receivers[0]?.subscribers[0];
     expect(subscriber?.inquiries).toEqual([]);
     // Nothing is defaulted in: the level is on the tree, short of its EQ.
@@ -239,7 +239,7 @@ describe("get270Inquiry - structurally incomplete documents", () => {
     const ix = parseX12(raw);
     const tx = ix.groups[0]?.transactions[0];
     const inquiry = tx === undefined ? undefined : get270Inquiry(ix.delimiters, tx);
-    expect(codes(inquiry as X12Inquiry)).toEqual([WARNING_CODES.X12_MISSING_REQUIRED_LOOP]);
+    expect(codes(inquiry as X12Inquiry)).toEqual([X12_WARNING_CODES.X12_MISSING_REQUIRED_LOOP]);
     expect(inquiry?.informationSources[0]?.receivers[0]?.subscribers[0]?.name).toBeUndefined();
   });
 
@@ -264,7 +264,7 @@ describe("get270Inquiry - structurally incomplete documents", () => {
   it.each(DTP_ROWS)("reports a DTP %s and builds no row from it", (_label, dtp) => {
     const raw = fixture("270-canonical.edi").replace("~DTP*291*D8*20260601~", dtp);
     const inquiry = parse270Inquiries(raw)[0];
-    expect(codes(inquiry as X12Inquiry)).toEqual([WARNING_CODES.X12_270_DATE_ROW_DROPPED]);
+    expect(codes(inquiry as X12Inquiry)).toEqual([X12_WARNING_CODES.X12_270_DATE_ROW_DROPPED]);
     expect(inquiry?.informationSources[0]?.receivers[0]?.subscribers[0]?.dates).toEqual([]);
     // Anchored at the DTP itself, and its message is a registry lookup with
     // nothing from the document in it. Segment indices are 1-based within the
@@ -291,7 +291,7 @@ describe("get270Inquiry - structurally incomplete documents", () => {
 
     expect(dates(dropped)).toEqual([]);
     expect(dates(absent)).toEqual([]);
-    expect(codes(dropped as X12Inquiry)).toEqual([WARNING_CODES.X12_270_DATE_ROW_DROPPED]);
+    expect(codes(dropped as X12Inquiry)).toEqual([X12_WARNING_CODES.X12_270_DATE_ROW_DROPPED]);
     expect(codes(absent as X12Inquiry)).toEqual([]);
   });
 
@@ -323,8 +323,8 @@ describe("get270Inquiry - structurally incomplete documents", () => {
 describe("get270Inquiry - hierarchy hazards", () => {
   it("terminates on a parent chain that returns to itself, and reports it", () => {
     const inquiry = readInquiry("270-hl-cycle.edi");
-    expect(codes(inquiry)).toContain(WARNING_CODES.X12_270_HIERARCHY_CYCLE);
-    expect(codes(inquiry)).toContain(WARNING_CODES.X12_270_LEVEL_DETACHED);
+    expect(codes(inquiry)).toContain(X12_WARNING_CODES.X12_270_HIERARCHY_CYCLE);
+    expect(codes(inquiry)).toContain(X12_WARNING_CODES.X12_270_LEVEL_DETACHED);
     // Both cycling levels are off the tree; the source is still a root.
     expect(inquiry.informationSources).toHaveLength(1);
     expect(inquiry.informationSources[0]?.receivers).toEqual([]);
@@ -344,7 +344,7 @@ describe("get270Inquiry - hierarchy hazards", () => {
 
   it("attaches a child to the FIRST level carrying a duplicated identifier", () => {
     const inquiry = readInquiry("270-duplicate-hl-id.edi");
-    expect(codes(inquiry)).toContain(WARNING_CODES.X12_270_DUPLICATE_HIERARCHY_ID);
+    expect(codes(inquiry)).toContain(X12_WARNING_CODES.X12_270_DUPLICATE_HIERARCHY_ID);
 
     const subscribers = inquiry.informationSources[0]?.receivers[0]?.subscribers ?? [];
     expect(subscribers).toHaveLength(2);
@@ -358,7 +358,7 @@ describe("get270Inquiry - hierarchy hazards", () => {
   it("names the repeat and not the first occurrence when an identifier is duplicated", () => {
     const inquiry = readInquiry("270-duplicate-hl-id.edi");
     const duplicate = inquiry.warnings.find(
-      (w) => w.code === WARNING_CODES.X12_270_DUPLICATE_HIERARCHY_ID,
+      (w) => w.code === X12_WARNING_CODES.X12_270_DUPLICATE_HIERARCHY_ID,
     );
     // The ST is 0, so the tenth segment is the SECOND HL*3: BHT, HL, NM1,
     // HL, NM1, HL, TRN, NM1, EQ, HL.
@@ -400,8 +400,12 @@ describe("get270Inquiry - hierarchy hazards", () => {
     // every one is reported twice: the cycle, and the detachment it causes.
     expect(model.informationSources).toEqual([]);
     expect(model.hierarchies).toHaveLength(levels);
-    const cycles = model.warnings.filter((w) => w.code === WARNING_CODES.X12_270_HIERARCHY_CYCLE);
-    const detached = model.warnings.filter((w) => w.code === WARNING_CODES.X12_270_LEVEL_DETACHED);
+    const cycles = model.warnings.filter(
+      (w) => w.code === X12_WARNING_CODES.X12_270_HIERARCHY_CYCLE,
+    );
+    const detached = model.warnings.filter(
+      (w) => w.code === X12_WARNING_CODES.X12_270_LEVEL_DETACHED,
+    );
     expect(cycles).toHaveLength(levels);
     expect(detached).toHaveLength(levels);
     // Deterministic: the same bytes decode to the same model every time.
@@ -428,7 +432,9 @@ describe("parse270Inquiries - multiplicity and emptiness", () => {
       "JOHN",
     );
     expect(inquiries[0]?.warnings).toHaveLength(0);
-    expect(codes(inquiries[1] as X12Inquiry)).toEqual([WARNING_CODES.X12_MISSING_REQUIRED_LOOP]);
+    expect(codes(inquiries[1] as X12Inquiry)).toEqual([
+      X12_WARNING_CODES.X12_MISSING_REQUIRED_LOOP,
+    ]);
   });
 
   it("reports an interchange holding no 270 as an empty result", () => {

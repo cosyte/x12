@@ -18,7 +18,7 @@ import type { X12ParseWarning } from "../../parser/warnings.js";
  * (Loop 1000A/1000B), every claim payment loop (Loop 2100 → Loop 2110),
  * provider-level adjustments (PLB), and every warning surfaced during the
  * walk - including the safety-critical {@link
- * "../../parser/warnings.js".WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH}.
+ * "../../parser/warnings.js".X12_WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH}.
  *
  * @example
  * ```ts

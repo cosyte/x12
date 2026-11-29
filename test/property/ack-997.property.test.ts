@@ -26,8 +26,8 @@ import {
   build997,
   parse997,
   serializeX12,
-  type Build997Spec,
-  type Build997TransactionResponseSpec,
+  type Build997Input,
+  type Build997TransactionResponseInput,
   type X12Ack997SetDispositionCode,
 } from "../../src/index.js";
 
@@ -78,7 +78,7 @@ const segmentErrorArb = fc.record(
 );
 
 /** A set response: an accept carries no error; anything else may. */
-const responseArb: fc.Arbitrary<Build997TransactionResponseSpec> = fc
+const responseArb: fc.Arbitrary<Build997TransactionResponseInput> = fc
   .tuple(
     fc.constantFrom(...SET_CODES),
     fc.constantFrom("837", "835", "270", "834"),
@@ -103,7 +103,7 @@ const responseArb: fc.Arbitrary<Build997TransactionResponseSpec> = fc
   );
 
 /** A spec `build997` accepts: counts that agree, and a group accept only over clean accepts. */
-const specArb: fc.Arbitrary<Build997Spec> = fc
+const specArb: fc.Arbitrary<Build997Input> = fc
   .tuple(
     envelopeArb,
     fc.array(responseArb, { maxLength: 5 }),
@@ -207,7 +207,7 @@ describe("997: accept means accept", () => {
           fc.record({ segmentErrors: fc.array(segmentErrorArb, { minLength: 1, maxLength: 2 }) }),
         ),
         (spec, errors) => {
-          const response: Build997TransactionResponseSpec = {
+          const response: Build997TransactionResponseInput = {
             transactionSetIdCode: "837",
             transactionSetControlNumber: "0001",
             disposition: "A",

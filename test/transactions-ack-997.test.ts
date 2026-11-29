@@ -33,8 +33,8 @@ import {
   parse999,
   parseX12,
   serializeX12,
-  type Build997Spec,
-  type Build999Spec,
+  type Build997Input,
+  type Build999Input,
   type X12ParseWarning,
 } from "../src/index.js";
 import { buildAcknowledgment } from "../src/transactions/ack/build-999.js";
@@ -71,7 +71,7 @@ function codes(warnings: readonly X12ParseWarning[]): string[] {
   return warnings.map((w) => `${w.code}@${String(w.position.segmentIndex)}`);
 }
 
-const ENVELOPE: Build997Spec["envelope"] = {
+const ENVELOPE: Build997Input["envelope"] = {
   senderId: "RECEIVER",
   receiverId: "SENDER",
   interchangeDate: "250101",
@@ -81,7 +81,7 @@ const ENVELOPE: Build997Spec["envelope"] = {
   transactionSetControlNumber: "0021",
 };
 
-const ACCEPT: Build997Spec = {
+const ACCEPT: Build997Input = {
   envelope: ENVELOPE,
   functionalGroup: {
     functionalIdCode: "HC",
@@ -97,7 +97,7 @@ const ACCEPT: Build997Spec = {
   },
 };
 
-const PARTIAL: Build997Spec = {
+const PARTIAL: Build997Input = {
   envelope: {
     ...ENVELOPE,
     interchangeControlNumber: "000000022",
@@ -135,7 +135,7 @@ const PARTIAL: Build997Spec = {
   },
 };
 
-const REJECT: Build997Spec = {
+const REJECT: Build997Input = {
   envelope: {
     ...ENVELOPE,
     interchangeControlNumber: "000000023",
@@ -639,7 +639,7 @@ describe("build997: what it writes", () => {
   });
 
   it("writes a repetition position with an empty component, as the 999 does", () => {
-    const spec: Build997Spec = {
+    const spec: Build997Input = {
       ...REJECT,
       functionalGroup: {
         ...REJECT.functionalGroup,
@@ -670,7 +670,7 @@ describe("build997: what it writes", () => {
   });
 
   it("escapes a caller code that holds a delimiter rather than shifting the elements", () => {
-    const spec: Build997Spec = {
+    const spec: Build997Input = {
       ...REJECT,
       functionalGroup: {
         ...REJECT.functionalGroup,
@@ -746,7 +746,7 @@ describe("build997: what it refuses", () => {
   /** The refusal `build997(spec)` throws: its code and message. */
   function refusal(spec: unknown): { code: string; message: string } {
     try {
-      build997(spec as Build997Spec);
+      build997(spec as Build997Input);
     } catch (err) {
       if (err instanceof AckBuildError) return { code: err.code, message: err.message };
       throw err;
@@ -754,7 +754,7 @@ describe("build997: what it refuses", () => {
     throw new Error("build997 accepted the spec");
   }
 
-  function withGroup(group: Partial<Build997Spec["functionalGroup"]>): unknown {
+  function withGroup(group: Partial<Build997Input["functionalGroup"]>): unknown {
     return { ...ACCEPT, functionalGroup: { ...ACCEPT.functionalGroup, ...group } };
   }
 
@@ -769,7 +769,7 @@ describe("build997: what it refuses", () => {
           disposition: "R",
           ...response,
         },
-      ] as Build997Spec["functionalGroup"]["transactionResponses"],
+      ] as Build997Input["functionalGroup"]["transactionResponses"],
     });
   }
 
@@ -820,7 +820,7 @@ describe("build997: what it refuses", () => {
               disposition: code === "P" ? "R" : code,
             },
           ],
-        }) as Build997Spec,
+        }) as Build997Input,
       );
       expect(serializeX12(ix)).toContain(`~AK9*${code}*`);
     }
@@ -847,7 +847,7 @@ describe("build997: what it refuses", () => {
         withGroup({
           numberOfTransactionSets: Number.MAX_SAFE_INTEGER,
           numberOfReceivedTransactionSets: 1,
-        }) as Build997Spec,
+        }) as Build997Input,
       ),
     ).not.toThrow();
     expect(() =>
@@ -858,7 +858,7 @@ describe("build997: what it refuses", () => {
           numberOfReceivedTransactionSets: 0,
           numberOfAcceptedTransactionSets: 0,
           transactionResponses: [],
-        }) as Build997Spec,
+        }) as Build997Input,
       ),
     ).not.toThrow();
   });
@@ -894,7 +894,7 @@ describe("build997: what it refuses", () => {
   }
 
   /** The error list of a 999, CTX contexts and all, as a caller might hand it on. */
-  const ERRORS_999: Build999Spec["functionalGroup"]["transactionResponses"][number]["segmentErrors"] =
+  const ERRORS_999: Build999Input["functionalGroup"]["transactionResponses"][number]["segmentErrors"] =
     [
       {
         segmentIdCode: "N3",
@@ -912,7 +912,7 @@ describe("build997: what it refuses", () => {
 
   it("a 999 error list with segment contexts, from a typed caller: the 997 has no CTX", () => {
     // A 999 error list has the 997's shape plus `contexts`, so it type-checks here.
-    const spec: Build997Spec = {
+    const spec: Build997Input = {
       ...ACCEPT,
       functionalGroup: {
         ...ACCEPT.functionalGroup,
@@ -1037,9 +1037,9 @@ describe("build997: what it refuses", () => {
       numberOfAcceptedTransactionSets: 0,
       transactionResponses: [
         response,
-      ] as unknown as Build997Spec["functionalGroup"]["transactionResponses"],
+      ] as unknown as Build997Input["functionalGroup"]["transactionResponses"],
     });
-    const text = serializeX12(build997(spec as Build997Spec));
+    const text = serializeX12(build997(spec as Build997Input));
     expect(reads).toBe(1);
     expect(text).toContain("~AK2*837*0003~AK3*NM1*3~AK5*R~");
     expect(text).not.toContain("CTX");
@@ -1068,7 +1068,7 @@ describe("build997: what it refuses", () => {
       },
     };
     const text = serializeX12(
-      build997({ ...ACCEPT, functionalGroup: group } as unknown as Build997Spec),
+      build997({ ...ACCEPT, functionalGroup: group } as unknown as Build997Input),
     );
     expect(reads).toBe(1);
     expect(text).not.toContain("CTX");
@@ -1157,7 +1157,7 @@ describe("build997: what it refuses", () => {
   }
 
   it("a null code list reads as none, as the 999 builder reads it", () => {
-    const text = serializeX12(build997(withResponse({ syntaxErrorCodes: null }) as Build997Spec));
+    const text = serializeX12(build997(withResponse({ syntaxErrorCodes: null }) as Build997Input));
     expect(text).toContain("~AK5*R~");
   });
 

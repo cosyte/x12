@@ -10,7 +10,7 @@
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import {
-  WARNING_CODES,
+  X12_WARNING_CODES,
   X12ParseError,
   parseX12,
   type X12FatalCode,
@@ -46,7 +46,7 @@ describe("parseX12 strict mode stops at the first warning", () => {
     }
     expect(thrown).toBeInstanceOf(X12ParseError);
     expect(thrown instanceof X12ParseError ? thrown.code : undefined).toBe(
-      WARNING_CODES.X12_PRE_005010,
+      X12_WARNING_CODES.X12_PRE_005010,
     );
     expect(recorded.count).toBe(0);
   });
@@ -55,7 +55,7 @@ describe("parseX12 strict mode stops at the first warning", () => {
     const raw = buildInterchange({ version: "00401" });
     recorded.count = 0;
     const ix = parseX12(raw);
-    expect(ix.warnings[0]?.code).toBe(WARNING_CODES.X12_PRE_005010);
+    expect(ix.warnings[0]?.code).toBe(X12_WARNING_CODES.X12_PRE_005010);
     expect(recorded.count).toBeGreaterThan(0);
   });
 
@@ -71,7 +71,7 @@ describe("parseX12 strict mode stops at the first warning", () => {
 describe("X12ParseError.code", () => {
   it("is typed to carry a fatal code or a warning code, with no cast", () => {
     expectTypeOf<X12ParseError["code"]>().toEqualTypeOf<X12FatalCode | X12WarningCode>();
-    const fromWarning: X12ParseError["code"] = WARNING_CODES.X12_PRE_005010;
+    const fromWarning: X12ParseError["code"] = X12_WARNING_CODES.X12_PRE_005010;
     expect(fromWarning).toBe("X12_PRE_005010");
   });
 });

@@ -15,8 +15,8 @@ import {
   build275,
   build277RequestForAdditionalInformation,
   serializeX12,
-  type Build275Spec,
-  type Build277RfaiSpec,
+  type Build275Input,
+  type Build277RfaiInput,
 } from "../../src/index.js";
 
 function dec(value: string): X12Decimal {
@@ -54,7 +54,7 @@ const PAYER = {
 } as const;
 
 /** The 275 fixtures, by file name. */
-export const ATTACHMENT_275_FIXTURES: Readonly<Record<string, Build275Spec>> = {
+export const ATTACHMENT_275_FIXTURES: Readonly<Record<string, Build275Input>> = {
   "275-canonical.edi": {
     envelope: PROVIDER_TO_PAYER,
     beginning: { transactionSetPurposeCode: "02", referenceId: "ATTACH-0001", date: "20260601" },
@@ -96,7 +96,7 @@ export const ATTACHMENT_275_FIXTURES: Readonly<Record<string, Build275Spec>> = {
 };
 
 /** The 277 request for additional information fixtures, by file name. */
-export const RFAI_277_FIXTURES: Readonly<Record<string, Build277RfaiSpec>> = {
+export const RFAI_277_FIXTURES: Readonly<Record<string, Build277RfaiInput>> = {
   "277-rfai-canonical.edi": {
     envelope: PAYER_TO_PROVIDER,
     header: {

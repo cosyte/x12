@@ -297,7 +297,7 @@ A namespace import works too: `import * as x12 from "@cosyte/x12"`, then `x12.to
   transport, and pre-005010 revisions, are out of scope.
 - **Vendor deviations become warnings, not exceptions.** Built-in profiles record whose
   companion-guide deviation they accommodate; selecting one never changes an otherwise correct
-  parse, and profiles are authored through the same public `defineProfile()` API you have.
+  parse, and profiles are authored through the same public `defineX12Profile()` API you have.
 - **Round trips are not byte-exact in general.** `serializeX12` reproduces the segments on the model
   verbatim, including element padding, composites, and `?`-release escapes, but
   **`serialize(parse(s)) === s` is not guaranteed in general**. Line breaks between segments are the

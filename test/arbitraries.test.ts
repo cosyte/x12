@@ -12,7 +12,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
-  WARNING_CODES,
+  X12_WARNING_CODES,
   X12_TR3_CONFORMANCE,
   buildInterchange,
   escapeRelease,
@@ -25,7 +25,7 @@ import {
   delimiters,
   hostileInput,
   interchange,
-  interchangeSpec,
+  interchangeInput,
   interchangeText,
   segment,
   transactionSetType,
@@ -335,12 +335,12 @@ describe("interchange and its clean text", () => {
   });
 });
 
-describe("interchangeSpec", () => {
+describe("interchangeInput", () => {
   it("builds with no refusal and no warning, with every option set or none", () => {
     const specs = [
-      ...draw(interchangeSpec(), 60),
+      ...draw(interchangeInput(), 60),
       ...draw(
-        interchangeSpec({
+        interchangeInput({
           delimiters: delimiters({ delimiters: "standard" }),
           maxGroups: 1,
           maxTransactions: 1,
@@ -380,25 +380,25 @@ describe("interchangeText and its quirks", () => {
   });
 
   const expected: Readonly<Record<EnvelopeQuirk, readonly string[]>> = {
-    pre5010: [WARNING_CODES.X12_PRE_005010],
+    pre5010: [X12_WARNING_CODES.X12_PRE_005010],
     seCount: [],
-    geCount: [WARNING_CODES.X12_TRANSACTION_COUNT_MISMATCH],
-    ieaCount: [WARNING_CODES.X12_GROUP_COUNT_MISMATCH],
-    seControl: [WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH],
-    geControl: [WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH],
-    ieaControl: [WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH],
-    dropSe: [WARNING_CODES.X12_MISSING_SE],
-    dropGe: [WARNING_CODES.X12_MISSING_GE],
-    dropIea: [WARNING_CODES.X12_MISSING_IEA],
-    ta1InGroup: [WARNING_CODES.X12_UNEXPECTED_SEGMENT],
-    orphanBody: [WARNING_CODES.X12_UNEXPECTED_SEGMENT],
-    strayTrailers: [WARNING_CODES.X12_UNEXPECTED_SEGMENT],
+    geCount: [X12_WARNING_CODES.X12_TRANSACTION_COUNT_MISMATCH],
+    ieaCount: [X12_WARNING_CODES.X12_GROUP_COUNT_MISMATCH],
+    seControl: [X12_WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH],
+    geControl: [X12_WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH],
+    ieaControl: [X12_WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH],
+    dropSe: [X12_WARNING_CODES.X12_MISSING_SE],
+    dropGe: [X12_WARNING_CODES.X12_MISSING_GE],
+    dropIea: [X12_WARNING_CODES.X12_MISSING_IEA],
+    ta1InGroup: [X12_WARNING_CODES.X12_UNEXPECTED_SEGMENT],
+    orphanBody: [X12_WARNING_CODES.X12_UNEXPECTED_SEGMENT],
+    strayTrailers: [X12_WARNING_CODES.X12_UNEXPECTED_SEGMENT],
     emptySegment: [],
     noIdSegment: [],
-    trailingGarbage: [WARNING_CODES.X12_TRAILING_GARBAGE],
+    trailingGarbage: [X12_WARNING_CODES.X12_TRAILING_GARBAGE],
     noFinalTerminator: [],
-    endsOnRelease: [WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH],
-    endsInBinary: [WARNING_CODES.X12_TRAILING_GARBAGE],
+    endsOnRelease: [X12_WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH],
+    endsInBinary: [X12_WARNING_CODES.X12_TRAILING_GARBAGE],
   };
 
   it.each(ENVELOPE_QUIRKS.map((q) => [q]))("%s parses, with the warnings it should raise", (q) => {
@@ -416,7 +416,7 @@ describe("interchangeText and its quirks", () => {
       specClean: true,
       onWarning: (w) => warnings.push(w),
     });
-    expect(warnings.map((w) => w.code)).toEqual([WARNING_CODES.X12_SEGMENT_COUNT_MISMATCH]);
+    expect(warnings.map((w) => w.code)).toEqual([X12_WARNING_CODES.X12_SEGMENT_COUNT_MISMATCH]);
   });
 
   it.each(SEGMENT_QUIRKS.map((q) => [q]))("%s changes one body segment, and parses", (q) => {
@@ -461,7 +461,7 @@ describe("interchangeText and its quirks", () => {
     const texts = draw(interchangeText(), 300);
     for (const text of texts) parseX12(text);
     expect(texts.some((t) => t.includes("\r\n"))).toBe(true);
-    expect(texts.some((t) => codes(t).includes(WARNING_CODES.X12_MISSING_IEA))).toBe(true);
+    expect(texts.some((t) => codes(t).includes(X12_WARNING_CODES.X12_MISSING_IEA))).toBe(true);
   });
 });
 

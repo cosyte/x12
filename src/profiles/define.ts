@@ -1,7 +1,7 @@
 /**
- * `defineProfile()` - public factory for building {@link
+ * `defineX12Profile()` - public factory for building {@link
  * "./types.js".X12Profile} objects with validation + a structured
- * `describe()` attached. Mirrors hl7's `defineProfile` flow: validate name →
+ * `describe()` attached. Mirrors hl7's `defineX12Profile` flow: validate name →
  * validate keys → validate self quirks → merge `extends` → re-validate the
  * merged set → assemble + freeze.
  *
@@ -12,7 +12,7 @@
 
 import { buildDescribe } from "./describe.js";
 import { mergeDescription, mergeLineage, mergeQuirks, normalizeParents } from "./merge.js";
-import type { X12Profile, X12ProfileSpec } from "./types.js";
+import type { X12Profile, X12ProfileInput } from "./types.js";
 import { validateOptionKeys, validateProfileName, validateQuirks } from "./validate.js";
 
 /**
@@ -28,8 +28,8 @@ import { validateOptionKeys, validateProfileName, validateQuirks } from "./valid
  *
  * @example
  * ```ts
- * import { defineProfile } from "@cosyte/x12";
- * const availity = defineProfile({
+ * import { defineX12Profile } from "@cosyte/x12";
+ * const availity = defineX12Profile({
  *   name: "availity",
  *   description: "Availity clearinghouse 835 ERA conventions",
  *   quirks: [
@@ -47,24 +47,24 @@ import { validateOptionKeys, validateProfileName, validateQuirks } from "./valid
  * availity.describe().adds;    // [{ id: "payer-loop-ref-2u", ... }]
  * ```
  */
-export function defineProfile(opts: X12ProfileSpec): X12Profile {
+export function defineX12Profile(opts: X12ProfileInput): X12Profile {
   return assembleProfile(opts, true);
 }
 
 /**
- * {@link defineProfile} for a profile this package ships, without the checks:
+ * {@link defineX12Profile} for a profile this package ships, without the checks:
  * the spec is our own, and `test/profiles-builtins.test.ts` holds every
- * built-in equal to `defineProfile` of the same spec, so the checks would only
+ * built-in equal to `defineX12Profile` of the same spec, so the checks would only
  * run (and compile) on every import to find nothing.
  *
  * @internal
  */
-export function defineBuiltInProfile(opts: X12ProfileSpec): X12Profile {
+export function defineBuiltInProfile(opts: X12ProfileInput): X12Profile {
   return assembleProfile(opts, false);
 }
 
-/** The body of {@link defineProfile}, its checks run only when `check` is set. @internal */
-function assembleProfile(opts: X12ProfileSpec, check: boolean): X12Profile {
+/** The body of {@link defineX12Profile}, its checks run only when `check` is set. @internal */
+function assembleProfile(opts: X12ProfileInput, check: boolean): X12Profile {
   // Fail-fast: name first so downstream throws can name the offending profile.
   if (check) {
     validateProfileName(opts);
@@ -83,7 +83,7 @@ function assembleProfile(opts: X12ProfileSpec, check: boolean): X12Profile {
   const description = mergeDescription(parents, opts.description);
 
   // Post-merge re-validation - catches a rogue parent (a hand-crafted
-  // X12Profile bypassing defineProfile whose quirks violate the rules) and
+  // X12Profile bypassing defineX12Profile whose quirks violate the rules) and
   // id collisions introduced by the merge.
   if (check) validateQuirks(quirks, opts.name);
 
@@ -103,3 +103,10 @@ function assembleProfile(opts: X12ProfileSpec, check: boolean): X12Profile {
 
   return Object.freeze(profile) as X12Profile;
 }
+
+/**
+ * The former name of {@link defineX12Profile}, the same function.
+ *
+ * @deprecated Use `defineX12Profile`. This name is removed in the next minor release.
+ */
+export const defineProfile: typeof defineX12Profile = defineX12Profile;

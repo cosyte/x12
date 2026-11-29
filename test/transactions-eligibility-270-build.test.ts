@@ -38,7 +38,7 @@ import {
   parseX12,
   serializeX12,
 } from "../src/index.js";
-import type { Build270Spec, X12Inquiry, X12Interchange, X12ParseWarning } from "../src/index.js";
+import type { Build270Input, X12Inquiry, X12Interchange, X12ParseWarning } from "../src/index.js";
 
 const FIXTURE_DIR = join(__dirname, "fixtures", "eligibility");
 
@@ -98,7 +98,7 @@ const OK_SUBSCRIBER = {
   inquiries: [{ serviceTypeCodes: [{ code: "30" }] }],
 } as const;
 
-const CANONICAL_SPEC: Build270Spec = {
+const CANONICAL_SPEC: Build270Input = {
   envelope: ENVELOPE,
   header: { referenceId: "REQ-0001" },
   informationSources: [
@@ -161,7 +161,7 @@ const CANONICAL_SPEC: Build270Spec = {
   ],
 };
 
-const DEPENDENT_SPEC: Build270Spec = {
+const DEPENDENT_SPEC: Build270Input = {
   envelope: { ...ENVELOPE, interchangeControlNumber: "000000003" },
   informationSources: [
     {
@@ -295,7 +295,7 @@ describe("build270 - the happy path", () => {
       qualifier,
       value,
     });
-    const spec: Build270Spec = {
+    const spec: Build270Input = {
       ...CANONICAL_SPEC,
       informationSources: [
         {
@@ -411,7 +411,7 @@ describe("build270 - structural refusals", () => {
 
 describe("build270 - refuses what it cannot emit spec-clean", () => {
   /** The canonical spec with its single subscriber replaced. */
-  function withSubscriber(subscriber: unknown): Build270Spec {
+  function withSubscriber(subscriber: unknown): Build270Input {
     return asJsCaller({
       ...CANONICAL_SPEC,
       informationSources: [
@@ -689,7 +689,7 @@ describe("build270 - a forged array-like, or a hole in a real one, refuses", () 
    * A spec that POPULATES every list slot, so a path can be planted in each.
    * Synthetic throughout, and the same shapes the rest of this file uses.
    */
-  const EVERY_LIST_SPEC: Build270Spec = {
+  const EVERY_LIST_SPEC: Build270Input = {
     envelope: ENVELOPE,
     header: { referenceId: "REQ-0001" },
     informationSources: [
@@ -769,7 +769,7 @@ describe("build270 - a forged array-like, or a hole in a real one, refuses", () 
    * above does not populate is the point: a case naming a slot that is not
    * there would otherwise pass vacuously.
    */
-  function plantAt(path: string, value: unknown): Build270Spec {
+  function plantAt(path: string, value: unknown): Build270Input {
     const root = structuredClone(EVERY_LIST_SPEC) as unknown as Record<string, unknown>;
     const keys = path.split(".");
     const last = keys[keys.length - 1] ?? "";
@@ -783,16 +783,16 @@ describe("build270 - a forged array-like, or a hole in a real one, refuses", () 
     }
     if (node[last] === undefined) throw new Error(`the sweep spec has no ${path}`);
     node[last] = value;
-    return root as unknown as Build270Spec;
+    return root as unknown as Build270Input;
   }
 
   /** The list at `path` replaced by one that is not a list at all. */
-  function plantForged(path: string): Build270Spec {
+  function plantForged(path: string): Build270Input {
     return plantAt(path, FORGED);
   }
 
   /** The list at `path` replaced by a REAL array whose only slot is empty. */
-  function plantHole(path: string): Build270Spec {
+  function plantHole(path: string): Build270Input {
     return plantAt(path, [undefined]);
   }
 
@@ -1147,11 +1147,11 @@ describe("build270 - optional elements and envelope helpers", () => {
   if (SOURCE === undefined || RECEIVER === undefined || SUBSCRIBER === undefined) {
     throw new Error("CANONICAL_SPEC shape");
   }
-  const withSubscriber = (subscriber: typeof SUBSCRIBER): Build270Spec => ({
+  const withSubscriber = (subscriber: typeof SUBSCRIBER): Build270Input => ({
     ...CANONICAL_SPEC,
     informationSources: [{ ...SOURCE, receivers: [{ ...RECEIVER, subscribers: [subscriber] }] }],
   });
-  const text = (spec: Build270Spec): string => serializeX12(build270(spec));
+  const text = (spec: Build270Input): string => serializeX12(build270(spec));
   const {
     address: _address,
     dateOfBirth: _dob,

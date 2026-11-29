@@ -23,12 +23,12 @@ import {
   parseX12,
   serializeX12,
   ServicesReview278BuildError,
-  type Build278ReviewSpec,
-  type Build278Spec,
+  type Build278ReviewInput,
+  type Build278Input,
 } from "@cosyte/x12";
 
 /** The review the provider asks for: an admission review, with its trace and diagnosis. */
-const review: Build278ReviewSpec = {
+const review: Build278ReviewInput = {
   requestCategoryCode: "HS",
   certificationTypeCode: "I",
   serviceTypeCode: "1",
@@ -36,7 +36,7 @@ const review: Build278ReviewSpec = {
   diagnoses: [{ qualifier: "ABK", code: "E1165" }],
 };
 
-const request: Build278Spec = {
+const request: Build278Input = {
   envelope: {
     senderId: "SUBMITTER",
     receiverId: "UMOPAYER",
@@ -86,7 +86,7 @@ console.log(
 );
 
 // The response reuses the parties and the trace, and adds the decision: certified in total (A1).
-const response: Build278Spec = {
+const response: Build278Input = {
   ...request,
   envelope: { ...request.envelope, senderId: "UMOPAYER", receiverId: "SUBMITTER" },
   header: { ...request.header, purposeCode: "11", referenceId: "AUTHRESP-202606" },

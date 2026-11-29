@@ -16,7 +16,7 @@ import { Buffer } from "node:buffer";
 import { getDefaultProfile } from "../profiles/default.js";
 
 import { detectDelimiters } from "./delimiters.js";
-import { FATAL_CODES, X12ParseError, strictError } from "./errors.js";
+import { X12_FATAL_CODES, X12ParseError, strictError } from "./errors.js";
 import { decodeEnvelope, type DecodedEnvelope } from "./envelope.js";
 import { rememberSource } from "./source.js";
 import type { Delimiters, X12Interchange, X12ParseOptions } from "./types.js";
@@ -48,7 +48,7 @@ function throwStrict(w: X12ParseWarning): never {
  *
  * @example
  * ```ts
- * import { parseX12, WARNING_CODES } from "@cosyte/x12";
+ * import { parseX12, X12_WARNING_CODES } from "@cosyte/x12";
  *
  * const raw = "ISA*00*          *00*          *ZZ*SENDER         *ZZ*RECEIVER       *250101*1200*^*00501*000000001*0*P*:~GS*HC*S*R*20250101*1200*1*X*005010X222A2~ST*837*0001~SE*2*0001~GE*1*1~IEA*1*000000001~";
  * const ix = parseX12(raw);
@@ -57,7 +57,7 @@ function throwStrict(w: X12ParseWarning): never {
  * ix.delimiters.segment;    // "~"
  * ix.groups[0]?.gs.elements[1]; // raw text of GS-01 (pre-?-unescape)
  * for (const w of ix.warnings) {
- *   if (w.code === WARNING_CODES.X12_PRE_005010) {
+ *   if (w.code === X12_WARNING_CODES.X12_PRE_005010) {
  *     // sender on pre-005010 version family
  *   }
  * }
@@ -77,7 +77,7 @@ export function parseX12(raw: string | Uint8Array, options: X12ParseOptions = {}
 
   // Step 2: EMPTY_INPUT fatal check at the top of the pipeline.
   if (text.length === 0) {
-    throw new X12ParseError(FATAL_CODES.X12_EMPTY_INPUT, "Input is empty.", {
+    throw new X12ParseError(X12_FATAL_CODES.X12_EMPTY_INPUT, "Input is empty.", {
       segmentIndex: 0,
       interchangeIndex: 0,
     });

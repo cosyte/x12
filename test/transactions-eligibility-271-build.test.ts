@@ -29,7 +29,7 @@ import {
   Eligibility271BuildError,
   get271Eligibility,
   X12Decimal,
-  type Build271Spec,
+  type Build271Input,
   type X12Eligibility,
   type X12Interchange,
 } from "../src/index.js";
@@ -58,7 +58,7 @@ const ENVELOPE = {
   transactionSetControlNumber: "0001",
 } as const;
 
-const CANONICAL_SPEC: Build271Spec = {
+const CANONICAL_SPEC: Build271Input = {
   envelope: ENVELOPE,
   informationSources: [
     {
@@ -181,7 +181,7 @@ describe("build271 - round-trip fidelity", () => {
   });
 
   it("reproduces benefit MSG free-text and a benefit-level related entity", () => {
-    const spec: Build271Spec = {
+    const spec: Build271Input = {
       envelope: ENVELOPE,
       informationSources: [
         {
@@ -246,7 +246,7 @@ describe("build271 - round-trip fidelity", () => {
 });
 
 describe("build271 - dependent hierarchy", () => {
-  const DEPENDENT_SPEC: Build271Spec = {
+  const DEPENDENT_SPEC: Build271Input = {
     envelope: ENVELOPE,
     informationSources: [
       {
@@ -326,7 +326,7 @@ describe("build271 - structural refusals", () => {
   });
 
   it("refuses a source with no receiver (INVALID_HIERARCHY)", () => {
-    const spec: Build271Spec = {
+    const spec: Build271Input = {
       envelope: ENVELOPE,
       informationSources: [
         {
@@ -339,7 +339,7 @@ describe("build271 - structural refusals", () => {
   });
 
   it("refuses a receiver with no subscriber (INVALID_HIERARCHY)", () => {
-    const spec: Build271Spec = {
+    const spec: Build271Input = {
       envelope: ENVELOPE,
       informationSources: [
         {
@@ -357,7 +357,7 @@ describe("build271 - structural refusals", () => {
   });
 
   it("refuses an over-long interchange control number (INVALID_SPEC)", () => {
-    const spec: Build271Spec = {
+    const spec: Build271Input = {
       ...CANONICAL_SPEC,
       envelope: { ...ENVELOPE, interchangeControlNumber: "0000000001" },
     };
@@ -395,7 +395,7 @@ describe("build271 - structural refusals", () => {
 
 describe("build271 - PHI safety", () => {
   it("structural-error message carries indices only, never a member id / name", () => {
-    const spec: Build271Spec = {
+    const spec: Build271Input = {
       envelope: ENVELOPE,
       informationSources: [
         {
@@ -431,7 +431,7 @@ describe("build271 - PHI safety", () => {
 
 describe("build271 - optional-field defaults", () => {
   it("round-trips a spec that omits the optional subscriber / benefit / member fields", () => {
-    const spec: Build271Spec = {
+    const spec: Build271Input = {
       envelope: ENVELOPE,
       informationSources: [
         {
@@ -646,14 +646,15 @@ describe("build271 - residual branches", () => {
   if (SOURCE === undefined || RECEIVER === undefined || SUBSCRIBER === undefined) {
     throw new Error("CANONICAL_SPEC shape");
   }
-  const withSubscriber = (subscriber: typeof SUBSCRIBER): Build271Spec => ({
+  const withSubscriber = (subscriber: typeof SUBSCRIBER): Build271Input => ({
     ...CANONICAL_SPEC,
     informationSources: [{ ...SOURCE, receivers: [{ ...RECEIVER, subscribers: [subscriber] }] }],
   });
-  const tx = (spec: Build271Spec) => build271(spec).groups[0]?.transactions[0];
-  const segmentsOf = (spec: Build271Spec): string[] => (tx(spec)?.segments ?? []).map((s) => s.raw);
+  const tx = (spec: Build271Input) => build271(spec).groups[0]?.transactions[0];
+  const segmentsOf = (spec: Build271Input): string[] =>
+    (tx(spec)?.segments ?? []).map((s) => s.raw);
 
-  function refusal(spec: Build271Spec): Eligibility271BuildError {
+  function refusal(spec: Build271Input): Eligibility271BuildError {
     try {
       build271(spec);
     } catch (err) {

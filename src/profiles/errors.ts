@@ -1,7 +1,7 @@
 /**
  * Error taxonomy for the `@cosyte/x12` profile subsystem.
  *
- * `X12ProfileError` is thrown by `defineProfile()` when a profile definition
+ * `X12ProfileError` is thrown by `defineX12Profile()` when a profile definition
  * is structurally invalid - a bad/missing name, an unknown option key, or a
  * quirk that violates the locked hard rule (missing `fixture`, unknown
  * `effect`, an `expectedWarnings` code outside the Tier-2 registry). It is a
@@ -10,15 +10,15 @@
  */
 
 /**
- * Thrown by `defineProfile()` and profile-validation code when a profile
+ * Thrown by `defineX12Profile()` and profile-validation code when a profile
  * definition is structurally invalid. Carries the offending profile name
  * (when known) so consumers can pinpoint which definition failed.
  *
  * @example
  * ```ts
- * import { defineProfile, X12ProfileError } from "@cosyte/x12";
+ * import { defineX12Profile, X12ProfileError } from "@cosyte/x12";
  * try {
- *   defineProfile({ name: "" });
+ *   defineX12Profile({ name: "" });
  * } catch (err) {
  *   if (err instanceof X12ProfileError) {
  *     console.error(err.message, err.profileName);

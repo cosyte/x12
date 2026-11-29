@@ -1,8 +1,8 @@
 /**
- * Validation helpers for `defineProfile()`. Every validator returns `void`
+ * Validation helpers for `defineX12Profile()`. Every validator returns `void`
  * on success and throws {@link "./errors.js".X12ProfileError} on failure.
  *
- * The name validator is split out so `defineProfile()` can call it FIRST and
+ * The name validator is split out so `defineX12Profile()` can call it FIRST and
  * pass `opts.name` to every subsequent throw site (fail-fast: a caller who
  * hits a quirk error should see their own profile flagged by name).
  *
@@ -33,14 +33,14 @@
  */
 
 import { renderCallerJson, renderCallerValue } from "../builder/caller-value.js";
-import { WARNING_CODES } from "../parser/warnings.js";
+import { X12_WARNING_CODES } from "../parser/warnings.js";
 import type { X12WarningCode } from "../parser/warnings.js";
 
 import { X12ProfileError } from "./errors.js";
-import type { X12ProfileQuirk, X12ProfileSpec } from "./types.js";
+import type { X12ProfileQuirk, X12ProfileInput } from "./types.js";
 
 /**
- * Known top-level option keys accepted by `defineProfile()`. Any key outside
+ * Known top-level option keys accepted by `defineX12Profile()`. Any key outside
  * this list throws with an optional Levenshtein "did you mean?" hint.
  *
  * @internal
@@ -87,7 +87,7 @@ const FIXTURE_PATH_RE = /^[A-Za-z0-9._-]+(?:\/[A-Za-z0-9._-]+)+$/u;
  *
  * @internal
  */
-const WARNING_CODE_SET: ReadonlySet<string> = new Set(Object.values(WARNING_CODES));
+const WARNING_CODE_SET: ReadonlySet<string> = new Set(Object.values(X12_WARNING_CODES));
 
 /**
  * Iterative DP Levenshtein distance. Used by {@link validateOptionKeys} for
@@ -122,21 +122,21 @@ function levenshtein(a: string, b: string): number {
  *
  * @internal
  */
-export function validateProfileName(opts: X12ProfileSpec): void {
+export function validateProfileName(opts: X12ProfileInput): void {
   if (opts === null || opts === undefined) {
     throw new X12ProfileError(
-      `defineProfile: options is required and must be an object. Received: ${renderCallerJson(opts)}.`,
+      `defineX12Profile: options is required and must be an object. Received: ${renderCallerJson(opts)}.`,
     );
   }
   if (typeof opts.name !== "string") {
     throw new X12ProfileError(
-      "defineProfile: 'name' is required and must be a non-empty string. " +
+      "defineX12Profile: 'name' is required and must be a non-empty string. " +
         `Received: ${renderCallerJson((opts as { name?: unknown }).name)}.`,
     );
   }
   if (opts.name.trim().length === 0) {
     throw new X12ProfileError(
-      "defineProfile: 'name' is required and must be a non-empty string. " +
+      "defineX12Profile: 'name' is required and must be a non-empty string. " +
         `Received: ${renderCallerJson(opts.name)}.`,
       opts.name,
     );
@@ -149,7 +149,7 @@ export function validateProfileName(opts: X12ProfileSpec): void {
  *
  * @internal
  */
-export function validateOptionKeys(opts: X12ProfileSpec): void {
+export function validateOptionKeys(opts: X12ProfileInput): void {
   for (const key of Object.keys(opts)) {
     if (KNOWN_OPTION_KEYS.includes(key)) continue;
     let hint: string | undefined;
@@ -245,7 +245,7 @@ export function validateQuirks(quirks: readonly X12ProfileQuirk[], profileName: 
         if (!WARNING_CODE_SET.has(code)) {
           throw new X12ProfileError(
             `Profile ${renderCallerValue(profileName)} quirk ${renderCallerValue(q.id)} lists unknown ` +
-              `expected warning ${renderCallerJson(code)} - must be a member of WARNING_CODES.`,
+              `expected warning ${renderCallerJson(code)} - must be a member of X12_WARNING_CODES.`,
             profileName,
           );
         }

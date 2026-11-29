@@ -20,13 +20,13 @@ import { describe, expect, it } from "vitest";
 import {
   RFAI_277_BUILD_ERROR_CODES,
   Rfai277BuildError,
-  WARNING_CODES,
+  X12_WARNING_CODES,
   X12Decimal,
   build277RequestForAdditionalInformation,
   get277RequestForAdditionalInformation,
   parseX12,
   serializeX12,
-  type Build277RfaiSpec,
+  type Build277RfaiInput,
   type Delimiters,
   type X12AdditionalInformationRequest,
   type X12ClaimStatusResponse,
@@ -331,7 +331,7 @@ describe("AC-3: C043-04 names the code source of C043-02, so a qualified code is
   }
 
   const statusWarnings = (reading: X12AdditionalInformationRequest) =>
-    reading.warnings.filter((w) => w.code === WARNING_CODES.X12_UNKNOWN_CLAIM_STATUS);
+    reading.warnings.filter((w) => w.code === X12_WARNING_CODES.X12_UNKNOWN_CLAIM_STATUS);
 
   it("AC-3: a code the claim status list DOES carry gets no description when C043-04 is present", () => {
     // Control first: with C043-04 empty, "20" IS a claim status code, known to
@@ -439,7 +439,7 @@ describe("AC-6: an absent BHT, HL or request is left absent, and each absence is
   it("AC-6: no BHT leaves the header undefined and raises X12_277_RFAI_HEADER_ABSENT", () => {
     const reading = readDefined(RFAI_BODY.slice(1));
     expect(reading.header).toBeUndefined();
-    expect(codesAtSt(reading)).toEqual([[WARNING_CODES.X12_277_RFAI_HEADER_ABSENT, 0]]);
+    expect(codesAtSt(reading)).toEqual([[X12_WARNING_CODES.X12_277_RFAI_HEADER_ABSENT, 0]]);
     expect(reading.levels).toHaveLength(4);
   });
 
@@ -451,15 +451,15 @@ describe("AC-6: an absent BHT, HL or request is left absent, and each absence is
     ]);
     expect(reading.levels).toEqual([]);
     expect(codesAtSt(reading)).toEqual([
-      [WARNING_CODES.X12_277_RFAI_LEVEL_ABSENT, 0],
-      [WARNING_CODES.X12_277_RFAI_REQUEST_ABSENT, 0],
+      [X12_WARNING_CODES.X12_277_RFAI_LEVEL_ABSENT, 0],
+      [X12_WARNING_CODES.X12_277_RFAI_REQUEST_ABSENT, 0],
     ]);
   });
 
   it("AC-6: no claim-level request leaves every level's requests empty and raises X12_277_RFAI_REQUEST_ABSENT", () => {
     const reading = readDefined(RFAI_BODY.slice(0, 9));
     expect(reading.levels.map((l) => l.requests)).toEqual([[], [], [], []]);
-    expect(codesAtSt(reading)).toEqual([[WARNING_CODES.X12_277_RFAI_REQUEST_ABSENT, 0]]);
+    expect(codesAtSt(reading)).toEqual([[X12_WARNING_CODES.X12_277_RFAI_REQUEST_ABSENT, 0]]);
   });
 
   it("AC-6: a document short of all three raises all three, once each, and invents nothing", () => {
@@ -467,9 +467,9 @@ describe("AC-6: an absent BHT, HL or request is left absent, and each absence is
     expect(reading.header).toBeUndefined();
     expect(reading.levels).toEqual([]);
     expect(codesAtSt(reading)).toEqual([
-      [WARNING_CODES.X12_277_RFAI_HEADER_ABSENT, 0],
-      [WARNING_CODES.X12_277_RFAI_LEVEL_ABSENT, 0],
-      [WARNING_CODES.X12_277_RFAI_REQUEST_ABSENT, 0],
+      [X12_WARNING_CODES.X12_277_RFAI_HEADER_ABSENT, 0],
+      [X12_WARNING_CODES.X12_277_RFAI_LEVEL_ABSENT, 0],
+      [X12_WARNING_CODES.X12_277_RFAI_REQUEST_ABSENT, 0],
     ]);
   });
 
@@ -506,7 +506,7 @@ const ENVELOPE = {
 } as const;
 
 /** Tier 1 build request: the same shape as `RFAI_BODY`, nested. */
-const SPEC: Build277RfaiSpec = {
+const SPEC: Build277RfaiInput = {
   envelope: ENVELOPE,
   header: {
     hierarchicalStructureCode: "0010",
@@ -685,7 +685,7 @@ describe("AC-15: a built 277 declares 006020X313 and reads back as it was built"
   });
 
   it("AC-15: writes every delimiter a caller value holds released, so it reads back as given", () => {
-    const withDelimiters: Build277RfaiSpec = {
+    const withDelimiters: Build277RfaiInput = {
       ...SPEC,
       levels: [
         {
@@ -710,7 +710,7 @@ describe("AC-15: a built 277 declares 006020X313 and reads back as it was built"
 });
 
 describe("AC-16: the builder refuses exactly the absences the base 006020 277 makes mandatory", () => {
-  function refusal(spec: Build277RfaiSpec): Rfai277BuildError {
+  function refusal(spec: Build277RfaiInput): Rfai277BuildError {
     let thrown: unknown;
     let returned: unknown;
     try {
@@ -724,11 +724,11 @@ describe("AC-16: the builder refuses exactly the absences the base 006020 277 ma
     return thrown as Rfai277BuildError;
   }
 
-  const oneLevel = (level: Build277RfaiSpec["levels"][number]): Build277RfaiSpec => ({
+  const oneLevel = (level: Build277RfaiInput["levels"][number]): Build277RfaiInput => ({
     ...SPEC,
     levels: [level],
   });
-  const withStatus = (codes: unknown): Build277RfaiSpec =>
+  const withStatus = (codes: unknown): Build277RfaiInput =>
     oneLevel({
       levelCode: "20",
       requests: [
@@ -804,7 +804,7 @@ describe("AC-16: the builder refuses exactly the absences the base 006020 277 ma
   });
 
   it("AC-16: refuses no other element for being empty: a level code, BHT codes, trace id and reference written as given", () => {
-    const sparse: Build277RfaiSpec = {
+    const sparse: Build277RfaiInput = {
       ...SPEC,
       header: { hierarchicalStructureCode: "", transactionSetPurposeCode: "" },
       levels: [
@@ -848,14 +848,14 @@ describe("build277RequestForAdditionalInformation: a spec not shaped like one is
     throw new Error("SPEC shape");
   }
   /** SPEC with the subscriber level's first request replaced. */
-  const withRequest = (replacement: unknown): Build277RfaiSpec => ({
+  const withRequest = (replacement: unknown): Build277RfaiInput => ({
     ...SPEC,
     levels: [{ ...top, children: [{ ...child, requests: asJsCaller([replacement]) }] }],
   });
-  const withLine = (replacement: unknown): Build277RfaiSpec =>
+  const withLine = (replacement: unknown): Build277RfaiInput =>
     withRequest({ ...request, serviceLines: asJsCaller([replacement]) });
 
-  const cases: readonly (readonly [string, Build277RfaiSpec, RegExp])[] = [
+  const cases: readonly (readonly [string, Build277RfaiInput, RegExp])[] = [
     ["envelope", { ...SPEC, envelope: asJsCaller(null) }, /spec\.envelope must be an object/u],
     ["header", { ...SPEC, header: asJsCaller("0010") }, /spec\.header must be an object/u],
     [
@@ -919,7 +919,7 @@ describe("build277RequestForAdditionalInformation: optional amounts and the GS-0
   }
 
   it("writes SVC-03 and SVC-05 and STC-05 where they are given", () => {
-    const spec: Build277RfaiSpec = {
+    const spec: Build277RfaiInput = {
       ...SPEC,
       levels: [
         {
@@ -1023,7 +1023,7 @@ describe("get277RequestForAdditionalInformation: lenient corners of the walk", (
     expect(code?.categoryCode).toBeUndefined();
     expect(code?.statusCode).toBe("18842-5");
     expect(reading.warnings.map((w) => w.code)).not.toContain(
-      WARNING_CODES.X12_UNKNOWN_CLAIM_STATUS_CATEGORY,
+      X12_WARNING_CODES.X12_UNKNOWN_CLAIM_STATUS_CATEGORY,
     );
   });
 });

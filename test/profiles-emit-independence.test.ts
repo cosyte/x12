@@ -77,30 +77,30 @@ import {
   build999,
   buildInterchange,
   buildTA1,
-  defineProfile,
+  defineX12Profile,
   parseX12,
-  profiles,
+  x12Profiles,
   serializeX12,
   setDefaultProfile,
   X12Decimal,
 } from "../src/index.js";
 import type {
-  Build270Spec,
-  Build271Spec,
-  Build275Spec,
-  Build276Spec,
-  Build277RfaiSpec,
-  Build277Spec,
-  Build278Spec,
-  Build820Spec,
-  Build834Spec,
-  Build835Spec,
-  Build837ServiceLineSpec,
-  Build837Spec,
-  Build997Spec,
-  Build999Spec,
-  BuildTA1Spec,
-  InterchangeSpec,
+  Build270Input,
+  Build271Input,
+  Build275Input,
+  Build276Input,
+  Build277RfaiInput,
+  Build277Input,
+  Build278Input,
+  Build820Input,
+  Build834Input,
+  Build835Input,
+  Build837ServiceLineInput,
+  Build837Input,
+  Build997Input,
+  Build999Input,
+  BuildTA1Input,
+  InterchangeInput,
   SerializeOptions,
   X12Interchange,
   X12Profile,
@@ -142,7 +142,7 @@ afterEach(() => {
  * all. Both fixtures cited are real committed corpus files (the hard rule:
  * no quirk without a demonstrating fixture).
  */
-const KITCHEN_SINK: X12Profile = defineProfile({
+const KITCHEN_SINK: X12Profile = defineX12Profile({
   name: "emit-independence-probe",
   description: "Caller-defined probe carrying a relaxes, an adds and a requires quirk",
   quirks: [
@@ -184,13 +184,13 @@ interface Activation {
 }
 
 const ACTIVATIONS: readonly Activation[] = [
-  { name: "availity as the process default", asDefault: profiles.availity },
-  { name: "bcbsCommon as the process default", asDefault: profiles.bcbsCommon },
+  { name: "availity as the process default", asDefault: x12Profiles.availity },
+  { name: "bcbsCommon as the process default", asDefault: x12Profiles.bcbsCommon },
   {
     name: "a caller-defined relaxes/adds/requires profile as the default",
     asDefault: KITCHEN_SINK,
   },
-  { name: "availity supplied per call", perCall: profiles.availity },
+  { name: "availity supplied per call", perCall: x12Profiles.availity },
   { name: "the caller-defined profile supplied per call", perCall: KITCHEN_SINK },
 ];
 
@@ -268,7 +268,7 @@ const ENVELOPE = {
 const OVER_LONG_CONTROL_NUMBER = "0123456789";
 const BAD_ENVELOPE = { ...ENVELOPE, interchangeControlNumber: OVER_LONG_CONTROL_NUMBER } as const;
 
-const INTERCHANGE_SPEC: InterchangeSpec = {
+const INTERCHANGE_SPEC: InterchangeInput = {
   senderId: "SENDER",
   receiverId: "RECEIVER",
   interchangeDate: "250101",
@@ -291,7 +291,7 @@ const INTERCHANGE_SPEC: InterchangeSpec = {
   ],
 };
 
-const SPEC_270: Build270Spec = {
+const SPEC_270: Build270Input = {
   envelope: ENVELOPE,
   informationSources: [
     {
@@ -331,7 +331,7 @@ const SPEC_270: Build270Spec = {
   ],
 };
 
-const SPEC_276: Build276Spec = {
+const SPEC_276: Build276Input = {
   envelope: ENVELOPE,
   informationSources: [
     {
@@ -386,7 +386,7 @@ const SPEC_276: Build276Spec = {
   ],
 };
 
-const SPEC_271: Build271Spec = {
+const SPEC_271: Build271Input = {
   envelope: ENVELOPE,
   informationSources: [
     {
@@ -433,7 +433,7 @@ const SPEC_271: Build271Spec = {
   ],
 };
 
-const SPEC_277: Build277Spec = {
+const SPEC_277: Build277Input = {
   envelope: ENVELOPE,
   informationSources: [
     {
@@ -486,7 +486,7 @@ const SPEC_277: Build277Spec = {
   ],
 };
 
-const SPEC_278_REQUEST: Build278Spec = {
+const SPEC_278_REQUEST: Build278Input = {
   envelope: ENVELOPE,
   header: { structurePurposeCode: "0078", purposeCode: "13", referenceId: "AUTHREQ-202606" },
   utilizationManagementOrganization: {
@@ -516,7 +516,7 @@ const SPEC_278_REQUEST: Build278Spec = {
   },
 };
 
-const SPEC_278_RESPONSE: Build278Spec = {
+const SPEC_278_RESPONSE: Build278Input = {
   ...SPEC_278_REQUEST,
   subscriber: {
     ...SPEC_278_REQUEST.subscriber,
@@ -531,7 +531,7 @@ const SPEC_278_RESPONSE: Build278Spec = {
   },
 };
 
-const SPEC_820: Build820Spec = {
+const SPEC_820: Build820Input = {
   envelope: ENVELOPE,
   payment: {
     transactionHandlingCode: "I",
@@ -554,7 +554,7 @@ const SPEC_820: Build820Spec = {
   ],
 };
 
-const SPEC_834: Build834Spec = {
+const SPEC_834: Build834Input = {
   envelope: ENVELOPE,
   header: {
     transactionSetPurposeCode: "00",
@@ -572,7 +572,7 @@ const SPEC_834: Build834Spec = {
   ],
 };
 
-const SPEC_835: Build835Spec = {
+const SPEC_835: Build835Input = {
   envelope: ENVELOPE,
   payment: {
     transactionHandlingCode: "I",
@@ -595,7 +595,7 @@ const SPEC_835: Build835Spec = {
 };
 
 /** The 837 spine, shared by P / I / D; only the service line differs. */
-function spec837(line: Build837ServiceLineSpec): Build837Spec {
+function spec837(line: Build837ServiceLineInput): Build837Input {
   return {
     envelope: ENVELOPE,
     submitter: {
@@ -686,7 +686,7 @@ const SPEC_837D = spec837({
   units: dec("1"),
 });
 
-const SPEC_999: Build999Spec = {
+const SPEC_999: Build999Input = {
   envelope: ENVELOPE,
   functionalGroup: {
     functionalIdCode: "HC",
@@ -703,7 +703,7 @@ const SPEC_999: Build999Spec = {
 };
 
 /** The 997 shares the 999's envelope and group shape, without AK1-03. */
-const SPEC_997: Build997Spec = {
+const SPEC_997: Build997Input = {
   envelope: ENVELOPE,
   functionalGroup: {
     functionalIdCode: "HC",
@@ -718,7 +718,7 @@ const SPEC_997: Build997Spec = {
   },
 };
 
-const SPEC_TA1: BuildTA1Spec = {
+const SPEC_TA1: BuildTA1Input = {
   interchangeControlNumber: "000000001",
   interchangeDate: "250101",
   interchangeTime: "1200",
@@ -727,7 +727,7 @@ const SPEC_TA1: BuildTA1Spec = {
 };
 
 /** A 277 request for additional information: one level, one request (AC-15). */
-const SPEC_277_RFAI: Build277RfaiSpec = {
+const SPEC_277_RFAI: Build277RfaiInput = {
   envelope: ENVELOPE,
   header: { hierarchicalStructureCode: "0010", transactionSetPurposeCode: "08" },
   levels: [
@@ -746,7 +746,7 @@ const SPEC_277_RFAI: Build277RfaiSpec = {
 };
 
 /** A 275 carrying one attachment (AC-12). */
-const SPEC_275: Build275Spec = {
+const SPEC_275: Build275Input = {
   envelope: ENVELOPE,
   lines: [{ attachments: [{ filterCode: "B64", data: "U1lOVEhFVElD" }] }],
 };
@@ -1002,14 +1002,17 @@ describe("emit independence: the emit surface takes no profile", () => {
     // A JS caller reaching a key the TypeScript options type does not declare.
     // If a `profile` option were ever added to the emit path, this stops being
     // a no-op and the assertion below reds.
-    const smuggled = serializeX12(ix, asJsCaller<SerializeOptions>({ profile: profiles.availity }));
+    const smuggled = serializeX12(
+      ix,
+      asJsCaller<SerializeOptions>({ profile: x12Profiles.availity }),
+    );
     expect(smuggled).toBe(baseline);
   });
 
   it("emits the same bytes from an interchange parsed with a profile attached", () => {
     const raw = readFixture("remit/835-availity-quirk.edi");
     const off = parseX12(raw);
-    const on = parseX12(raw, { profile: profiles.availity });
+    const on = parseX12(raw, { profile: x12Profiles.availity });
     expect(on.profile?.name).toBe("availity");
     expect(serializeX12(on)).toBe(serializeX12(off));
   });

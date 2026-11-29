@@ -30,8 +30,8 @@ import {
   get278Response,
   parseX12,
   serializeX12,
-  type Build278ReviewSpec,
-  type Build278Spec,
+  type Build278ReviewInput,
+  type Build278Input,
   type X12Interchange,
   type X12ServicesReview,
 } from "../../src/index.js";
@@ -68,7 +68,7 @@ function readOnly(
 }
 
 /** What the reading of one review must carry: the spec's values, and empty lists for absent ones. */
-function expectedReview(review: Build278ReviewSpec): unknown {
+function expectedReview(review: Build278ReviewInput): unknown {
   return plain({
     requestCategoryCode: review.requestCategoryCode,
     certificationTypeCode: review.certificationTypeCode,
@@ -84,7 +84,7 @@ function expectedReview(review: Build278ReviewSpec): unknown {
 }
 
 /** What a reading of a 278 built from `spec` must carry. */
-function expected(spec: Build278Spec): unknown {
+function expected(spec: Build278Input): unknown {
   const { subscriber } = spec;
   return plain({
     header: spec.header,

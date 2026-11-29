@@ -39,18 +39,18 @@
 
 import { CLAIM_STATUS_277_BUILD_ERROR_CODES, ClaimStatus277BuildError } from "./build-errors.js";
 import type {
-  Build277ClaimSpec,
-  Build277DependentSpec,
-  Build277EntitySpec,
-  Build277InformationReceiverSpec,
-  Build277InformationSourceSpec,
-  Build277MemberSpec,
-  Build277ProviderSpec,
-  Build277ReferenceSpec,
-  Build277ServiceLineSpec,
-  Build277Spec,
-  Build277StatusSpec,
-  Build277SubscriberSpec,
+  Build277ClaimInput,
+  Build277DependentInput,
+  Build277EntityInput,
+  Build277InformationReceiverInput,
+  Build277InformationSourceInput,
+  Build277MemberInput,
+  Build277ProviderInput,
+  Build277ReferenceInput,
+  Build277ServiceLineInput,
+  Build277Input,
+  Build277StatusInput,
+  Build277SubscriberInput,
 } from "./build-277-types.js";
 import { SegmentLog, builtInterchange } from "../../builder/assemble.js";
 import type { X12Interchange } from "../../parser/types.js";
@@ -142,7 +142,7 @@ const HL_LEVEL = {
  * });
  * ```
  */
-export function build277(spec: Build277Spec): X12Interchange {
+export function build277(spec: Build277Input): X12Interchange {
   return buildClaimStatus("005010X212", spec);
 }
 
@@ -156,11 +156,11 @@ export function build277(spec: Build277Spec): X12Interchange {
  * @example
  * ```ts
  * import { build277CA } from "@cosyte/x12";
- * declare const spec: import("@cosyte/x12").Build277Spec;
+ * declare const spec: import("@cosyte/x12").Build277Input;
  * const ix = build277CA(spec); // ST-03 = 005010X214
  * ```
  */
-export function build277CA(spec: Build277Spec): X12Interchange {
+export function build277CA(spec: Build277Input): X12Interchange {
   return buildClaimStatus("005010X214", spec);
 }
 
@@ -169,7 +169,7 @@ export function build277CA(spec: Build277Spec): X12Interchange {
  * reference; everything else is driven by the spec. Mirrors how
  * `build837P/I/D` delegate to a single `buildClaim837`. @internal
  */
-function buildClaimStatus(version: ClaimStatusVersion, spec: Build277Spec): X12Interchange {
+function buildClaimStatus(version: ClaimStatusVersion, spec: Build277Input): X12Interchange {
   const { envelope } = spec;
 
   // ---- Structural preconditions (refuse an impossible spine) ------------
@@ -353,7 +353,7 @@ function buildClaimStatus(version: ClaimStatusVersion, spec: Build277Spec): X12I
  * PHI-clean: messages carry indices + counts, never names / member ids.
  * @internal
  */
-function enforceStructuralSpec(version: ClaimStatusVersion, spec: Build277Spec): void {
+function enforceStructuralSpec(version: ClaimStatusVersion, spec: Build277Input): void {
   const sources = requireCallerArray(
     spec.informationSources,
     "build277: spec.informationSources",
@@ -423,7 +423,7 @@ function enforceStructuralSpec(version: ClaimStatusVersion, spec: Build277Spec):
 /** @internal */
 function enforceSubscriber(
   version: ClaimStatusVersion,
-  subscriber: Build277SubscriberSpec,
+  subscriber: Build277SubscriberInput,
   locator: string,
 ): void {
   const claims = requireCallerArray(
@@ -484,7 +484,7 @@ function enforceSubscriber(
  */
 function enforceClaim(
   version: ClaimStatusVersion,
-  claim: Build277ClaimSpec,
+  claim: Build277ClaimInput,
   locator: string,
   isFirst: boolean,
 ): void {
@@ -545,7 +545,7 @@ function requireEntryObject<T>(entry: T | undefined, locator: string): asserts e
 }
 
 /** @internal */
-function enforceStatus(status: Build277StatusSpec | undefined, locator: string): void {
+function enforceStatus(status: Build277StatusInput | undefined, locator: string): void {
   requireEntryObject(status, `status at ${locator}`);
   const first = requireCallerEntries(
     status.statuses,
@@ -576,7 +576,7 @@ interface HlCounter {
 
 /** Emit a Loop 2000A information source HL + its receiver subtree. @internal */
 function emitSource(
-  source: Build277InformationSourceSpec,
+  source: Build277InformationSourceInput,
   body: string[],
   ctx: EmitContext,
   counter: HlCounter,
@@ -592,7 +592,7 @@ function emitSource(
 
 /** Emit a Loop 2000B information receiver HL + its provider subtree. @internal */
 function emitReceiver(
-  receiver: Build277InformationReceiverSpec,
+  receiver: Build277InformationReceiverInput,
   parentHlId: string,
   body: string[],
   ctx: EmitContext,
@@ -609,7 +609,7 @@ function emitReceiver(
 
 /** Emit a Loop 2000C service provider HL (level 19) + its subscriber subtree. @internal */
 function emitProvider(
-  provider: Build277ProviderSpec,
+  provider: Build277ProviderInput,
   parentHlId: string,
   body: string[],
   ctx: EmitContext,
@@ -630,7 +630,7 @@ function emitProvider(
  * read side only consumes an NM1 when no claim is open. @internal
  */
 function emitSubscriber(
-  subscriber: Build277SubscriberSpec,
+  subscriber: Build277SubscriberInput,
   parentHlId: string,
   body: string[],
   ctx: EmitContext,
@@ -652,7 +652,7 @@ function emitSubscriber(
 
 /** Emit a Loop 2000E dependent HL + member NM1 + claims. @internal */
 function emitDependent(
-  dependent: Build277DependentSpec,
+  dependent: Build277DependentInput,
   parentHlId: string,
   body: string[],
   ctx: EmitContext,
@@ -671,7 +671,7 @@ function emitDependent(
  * claim-level STC / REF / DTP must precede any SVC (after an SVC the read
  * side attaches REF / DTP to the line). @internal
  */
-function emitClaim(claim: Build277ClaimSpec, body: string[], ctx: EmitContext): void {
+function emitClaim(claim: Build277ClaimInput, body: string[], ctx: EmitContext): void {
   if (claim.trace !== undefined) {
     body.push(
       ctx.seg([
@@ -704,7 +704,7 @@ function emitClaim(claim: Build277ClaimSpec, body: string[], ctx: EmitContext): 
  * trailing empty elements, so a 277CA line with no units emits no placeholder
  * at all. @internal
  */
-function emitServiceLine(line: Build277ServiceLineSpec, body: string[], ctx: EmitContext): void {
+function emitServiceLine(line: Build277ServiceLineInput, body: string[], ctx: EmitContext): void {
   const svc01 = ctx.comp([
     line.serviceIdQualifier ?? "",
     line.procedureCode ?? "",
@@ -734,7 +734,7 @@ function emitServiceLine(line: Build277ServiceLineSpec, body: string[], ctx: Emi
  * headline date / action / amounts live in STC-02..06; the message in
  * STC-12. @internal
  */
-function emitStatus(status: Build277StatusSpec, body: string[], ctx: EmitContext): void {
+function emitStatus(status: Build277StatusInput, body: string[], ctx: EmitContext): void {
   const composite = (index: number): string => {
     const code = status.statuses[index];
     if (code === undefined) return "";
@@ -760,7 +760,7 @@ function emitStatus(status: Build277StatusSpec, body: string[], ctx: EmitContext
 }
 
 /** Emit an NM1 entity (payer / receiver / provider). @internal */
-function emitEntity(entity: Build277EntitySpec, body: string[], ctx: EmitContext): void {
+function emitEntity(entity: Build277EntityInput, body: string[], ctx: EmitContext): void {
   body.push(
     ctx.seg([
       "NM1",
@@ -778,7 +778,7 @@ function emitEntity(entity: Build277EntitySpec, body: string[], ctx: EmitContext
 }
 
 /** Emit an NM1 member name (subscriber / dependent). @internal */
-function emitMember(member: Build277MemberSpec, body: string[], ctx: EmitContext): void {
+function emitMember(member: Build277MemberInput, body: string[], ctx: EmitContext): void {
   body.push(
     ctx.seg([
       "NM1",
@@ -796,7 +796,7 @@ function emitMember(member: Build277MemberSpec, body: string[], ctx: EmitContext
 }
 
 /** @internal */
-function emitRef(ref: Build277ReferenceSpec, ctx: EmitContext): string {
+function emitRef(ref: Build277ReferenceInput, ctx: EmitContext): string {
   return ctx.seg([
     "REF",
     ctx.esc(ref.qualifier),

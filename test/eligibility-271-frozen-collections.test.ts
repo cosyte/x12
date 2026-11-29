@@ -22,7 +22,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { WARNING_CODES, get271Eligibility, parseX12 } from "../src/index.js";
+import { X12_WARNING_CODES, get271Eligibility, parseX12 } from "../src/index.js";
 import type { X12Eligibility, X12ParseWarning } from "../src/index.js";
 import {
   GOLDEN_FILES,
@@ -36,10 +36,10 @@ import {
 
 /** The warning codes this change introduced. Nothing else may be added. */
 const CODES_THIS_CHANGE_INTRODUCED: ReadonlySet<string> = new Set([
-  WARNING_CODES.X12_271_AAA_REJECT_REASON_ABSENT,
-  WARNING_CODES.X12_271_AAA_UNKNOWN_CODE,
-  WARNING_CODES.X12_271_AAA_SEGMENT_MALFORMED,
-  WARNING_CODES.X12_271_AAA_LOOP_UNIDENTIFIED,
+  X12_WARNING_CODES.X12_271_AAA_REJECT_REASON_ABSENT,
+  X12_WARNING_CODES.X12_271_AAA_UNKNOWN_CODE,
+  X12_WARNING_CODES.X12_271_AAA_SEGMENT_MALFORMED,
+  X12_WARNING_CODES.X12_271_AAA_LOOP_UNIDENTIFIED,
 ]);
 
 const docs = corpus271();

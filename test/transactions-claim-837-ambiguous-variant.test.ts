@@ -40,7 +40,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   ALL_WARNING_MESSAGES,
-  WARNING_CODES,
+  X12_WARNING_CODES,
   ambiguous837Variant,
   get837Claims,
   parseX12,
@@ -139,10 +139,10 @@ function channel(sub: X12_837Submission): string[] {
   return sub.warnings.map((w) => w.code);
 }
 
-const AMBIGUOUS = WARNING_CODES.X12_837_AMBIGUOUS_VARIANT;
-const NOT_DECODED = WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED;
-const WITHOUT_LX = WARNING_CODES.X12_837_SERVICE_SEGMENT_WITHOUT_LX;
-const UNKNOWN_VARIANT = WARNING_CODES.X12_837_UNKNOWN_VARIANT;
+const AMBIGUOUS = X12_WARNING_CODES.X12_837_AMBIGUOUS_VARIANT;
+const NOT_DECODED = X12_WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED;
+const WITHOUT_LX = X12_WARNING_CODES.X12_837_SERVICE_SEGMENT_WITHOUT_LX;
+const UNKNOWN_VARIANT = X12_WARNING_CODES.X12_837_UNKNOWN_VARIANT;
 
 /**
  * Every Tier-2 code added after `0.0.13`, which is the release the additivity
@@ -153,10 +153,10 @@ const UNKNOWN_VARIANT = WARNING_CODES.X12_837_UNKNOWN_VARIANT;
  * which is the opposite of what it asserts. Additions only; never remove one.
  */
 const ADDED_SINCE_0_0_13: ReadonlySet<string> = new Set<string>([
-  WARNING_CODES.X12_837_AMBIGUOUS_VARIANT,
-  WARNING_CODES.X12_837_SERVICE_SEGMENT_REPEATED,
-  WARNING_CODES.X12_GUIDE_NOT_IMPLEMENTED,
-  WARNING_CODES.X12_GUIDE_NOT_DECLARED,
+  X12_WARNING_CODES.X12_837_AMBIGUOUS_VARIANT,
+  X12_WARNING_CODES.X12_837_SERVICE_SEGMENT_REPEATED,
+  X12_WARNING_CODES.X12_GUIDE_NOT_IMPLEMENTED,
+  X12_WARNING_CODES.X12_GUIDE_NOT_DECLARED,
 ]);
 
 // ---------------------------------------------------------------------------
@@ -293,7 +293,7 @@ describe("#87: a contested SVx fall-back is reported", () => {
       "CLM*PT-ACCT-900*8500***11:B:1*Y*A*Y*Y~",
     ]);
     expect(sub.variant).toBe("P");
-    expect(channel(sub)).toEqual([AMBIGUOUS, WARNING_CODES.X12_837_SERVICE_LINE_DROPPED]);
+    expect(channel(sub)).toEqual([AMBIGUOUS, X12_WARNING_CODES.X12_837_SERVICE_LINE_DROPPED]);
     expect(channel(sub)).not.toContain(WITHOUT_LX);
   });
 
@@ -340,7 +340,7 @@ describe("#87: controls, where the fall-back was not contested", () => {
     // travel together: a conflicting body has something to fall back on.
     const { sub } = parse837(UNRESOLVED_ICR, claimBody(["LX*1~", "DTP*472*D8*20260601~"]));
     expect(sub.variant).toBe("unknown");
-    expect(channel(sub)).toEqual([UNKNOWN_VARIANT, WARNING_CODES.X12_837_SERVICE_LINE_DROPPED]);
+    expect(channel(sub)).toEqual([UNKNOWN_VARIANT, X12_WARNING_CODES.X12_837_SERVICE_LINE_DROPPED]);
   });
 
   it("CONTROL: a clean 837P on a resolving ST-03 stays completely silent", () => {
@@ -358,8 +358,8 @@ describe("#87: controls, where the fall-back was not contested", () => {
     });
     expect(sub.variant).toBe("X");
     expect(channel(sub)).toEqual([
-      WARNING_CODES.X12_837_SERVICE_LINE_DROPPED,
-      WARNING_CODES.X12_837_SERVICE_LINE_DROPPED,
+      X12_WARNING_CODES.X12_837_SERVICE_LINE_DROPPED,
+      X12_WARNING_CODES.X12_837_SERVICE_LINE_DROPPED,
     ]);
   });
 });

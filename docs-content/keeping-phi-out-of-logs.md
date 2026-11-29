@@ -122,7 +122,7 @@ the acknowledged transaction set's ST-02, and `buildTA1` echoes an inbound ISA-1
 control numbers reach those refusals by design. They are envelope control numbers, not clinical
 content, and they are bounded like the rest.
 
-**`defineProfile()` follows the same rule, since `0.0.6`.** An `X12ProfileError` naming a bad profile
+**`defineX12Profile()` follows the same rule, since `0.0.6`.** An `X12ProfileError` naming a bad profile
 name, quirk id, effect, fixture path, or expected-warning code used to interpolate it verbatim, so a
 long value grew the message without limit. Every profile refusal site now routes its caller values
 through the same bound, and the test suite holds every such message under 500 characters. Where the

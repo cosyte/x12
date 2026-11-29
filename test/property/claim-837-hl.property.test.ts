@@ -10,7 +10,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { WARNING_CODES, get837Claims, parseX12 } from "../../src/index.js";
+import { X12_WARNING_CODES, get837Claims, parseX12 } from "../../src/index.js";
 
 const FIXTURE_DIR = join(__dirname, "..", "fixtures", "claim");
 const fixtures = readdirSync(FIXTURE_DIR).filter((f) => f.endsWith(".edi"));
@@ -69,6 +69,8 @@ describe("HL hierarchy properties (over every 837 fixture)", () => {
     if (tx === undefined) throw new Error("no tx");
     const sub = get837Claims(ix.delimiters, tx);
     if (sub === undefined) throw new Error("no sub");
-    expect(sub.warnings.some((w) => w.code === WARNING_CODES.X12_HL_PARENT_MISMATCH)).toBe(true);
+    expect(sub.warnings.some((w) => w.code === X12_WARNING_CODES.X12_HL_PARENT_MISMATCH)).toBe(
+      true,
+    );
   });
 });

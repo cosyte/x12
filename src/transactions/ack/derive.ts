@@ -24,11 +24,11 @@
 import type { Ik304Code, Ik403Code, Ta1NoteCode } from "./codes.js";
 import { ACK_BUILD_ERROR_CODES, AckBuildError } from "./errors.js";
 import type {
-  Build999EnvelopeSpec,
-  Build999SegmentErrorSpec,
-  Build999Spec,
-  Build999TransactionResponseSpec,
-  BuildTA1Spec,
+  Build999EnvelopeInput,
+  Build999SegmentErrorInput,
+  Build999Input,
+  Build999TransactionResponseInput,
+  BuildTA1Input,
 } from "./types.js";
 import { unescapeRelease } from "../../parser/release.js";
 import { NON_SPEC_SEGMENT_ID } from "../../parser/segment.js";
@@ -39,7 +39,11 @@ import type {
   X12OrphanSegment,
   X12TransactionSet,
 } from "../../parser/types.js";
-import { WARNING_CODES, type X12ParseWarning, type X12WarningCode } from "../../parser/warnings.js";
+import {
+  X12_WARNING_CODES,
+  type X12ParseWarning,
+  type X12WarningCode,
+} from "../../parser/warnings.js";
 
 /**
  * What one warning code becomes in a derived acknowledgment, at each place a
@@ -248,8 +252,8 @@ export const ACK_WARNING_MAPPINGS: Readonly<Record<X12WarningCode, X12AckWarning
  *
  * @example
  * ```ts
- * import { deriveTA1Spec, parseX12 } from "@cosyte/x12";
- * const { spec, reported, unreported } = deriveTA1Spec(parseX12(raw));
+ * import { deriveTA1Input, parseX12 } from "@cosyte/x12";
+ * const { spec, reported, unreported } = deriveTA1Input(parseX12(raw));
  * ```
  */
 export interface X12DerivedAck<Spec> {
@@ -259,7 +263,7 @@ export interface X12DerivedAck<Spec> {
 }
 
 /**
- * Options for {@link derive999Spec}.
+ * Options for {@link derive999Input}.
  *
  * @example
  * ```ts
@@ -277,7 +281,7 @@ export interface X12DerivedAck<Spec> {
  */
 export interface Derive999Options {
   /** The envelope of the 999 itself: its own parties, date, time and control numbers. */
-  readonly envelope: Build999EnvelopeSpec;
+  readonly envelope: Build999EnvelopeInput;
   /** Which functional group of the interchange to acknowledge, from 0. Defaults to 0. */
   readonly groupIndex?: number;
 }
@@ -318,7 +322,7 @@ function scopeOf(w: X12ParseWarning, ix: X12Interchange): Scope {
   let group = w.position.groupIndex;
   let transaction = w.position.transactionIndex;
   let orphan: X12OrphanSegment | undefined;
-  if (w.code === WARNING_CODES.X12_UNEXPECTED_SEGMENT) {
+  if (w.code === X12_WARNING_CODES.X12_UNEXPECTED_SEGMENT) {
     orphan = ix.orphanSegments.find((o) => o.segmentIndex === w.position.segmentIndex);
     if (orphan?.anchor.kind !== "transaction") return INTERCHANGE;
     group = orphan.anchor.groupIndex;
@@ -358,7 +362,7 @@ function isaField(ix: X12Interchange, start: number, width: number): string {
  * or group count that disagrees between ISA and IEA, a missing IEA, an ISA
  * that does not split into its elements, and a segment outside every
  * transaction set. A finding inside a functional group belongs to the 999 for
- * that group (see {@link derive999Spec}). `X12_PRE_005010` and
+ * that group (see {@link derive999Input}). `X12_PRE_005010` and
  * `X12_TRAILING_GARBAGE` are never reported; the table says why.
  *
  * Every mapped finding rejects. A receiver that accepts an interchange with
@@ -369,12 +373,12 @@ function isaField(ix: X12Interchange, start: number, width: number): string {
  *
  * @example
  * ```ts
- * import { buildTA1, deriveTA1Spec, parseX12 } from "@cosyte/x12";
- * const { spec } = deriveTA1Spec(parseX12(raw));
+ * import { buildTA1, deriveTA1Input, parseX12 } from "@cosyte/x12";
+ * const { spec } = deriveTA1Input(parseX12(raw));
  * const ta1 = buildTA1(spec);
  * ```
  */
-export function deriveTA1Spec(interchange: X12Interchange): X12DerivedAck<BuildTA1Spec> {
+export function deriveTA1Input(interchange: X12Interchange): X12DerivedAck<BuildTA1Input> {
   const reported: X12ParseWarning[] = [];
   const unreported: X12ParseWarning[] = [];
   let noteCode: Ta1NoteCode | undefined;
@@ -388,7 +392,7 @@ export function deriveTA1Spec(interchange: X12Interchange): X12DerivedAck<BuildT
     noteCode = note;
     reported.push(w);
   }
-  const spec: BuildTA1Spec = Object.freeze({
+  const spec: BuildTA1Input = Object.freeze({
     // ISA-13 at bytes 90 to 98, ISA-09 at 70 to 75, ISA-10 at 77 to 80.
     interchangeControlNumber: isaField(interchange, 90, 9),
     interchangeDate: isaField(interchange, 70, 6),
@@ -408,7 +412,7 @@ export function deriveTA1Spec(interchange: X12Interchange): X12DerivedAck<BuildT
  */
 interface SetFindings {
   readonly codes: string[];
-  readonly segmentErrors: Build999SegmentErrorSpec[];
+  readonly segmentErrors: Build999SegmentErrorInput[];
   /** True when a segment finding could not be located and so has no IK3. */
   unlocated: boolean;
 }
@@ -458,8 +462,8 @@ interface SetFindings {
  *
  * @example
  * ```ts
- * import { build999, derive999Spec, parseX12 } from "@cosyte/x12";
- * const { spec } = derive999Spec(parseX12(raw), {
+ * import { build999, derive999Input, parseX12 } from "@cosyte/x12";
+ * const { spec } = derive999Input(parseX12(raw), {
  *   envelope: {
  *     senderId: "RECEIVER", receiverId: "SENDER",
  *     interchangeDate: "260601", interchangeTime: "1205",
@@ -470,16 +474,16 @@ interface SetFindings {
  * const ack = build999(spec);
  * ```
  */
-export function derive999Spec(
+export function derive999Input(
   interchange: X12Interchange,
   options: Derive999Options,
-): X12DerivedAck<Build999Spec> {
+): X12DerivedAck<Build999Input> {
   const groupIndex = options.groupIndex ?? 0;
   const group = interchange.groups[groupIndex];
   if (group === undefined) {
     throw new AckBuildError(
       ACK_BUILD_ERROR_CODES.X12_ACK_INVALID_SPEC,
-      `derive999Spec: groupIndex ${String(groupIndex)} names no functional group; the interchange has ${String(interchange.groups.length)}.`,
+      `derive999Input: groupIndex ${String(groupIndex)} names no functional group; the interchange has ${String(interchange.groups.length)}.`,
     );
   }
   const text = (raw: string | undefined): string =>
@@ -528,7 +532,7 @@ export function derive999Spec(
   );
   const received = transactionResponses.length;
   const accepted = transactionResponses.filter((r) => r.disposition === "A").length;
-  const spec: Build999Spec = Object.freeze({
+  const spec: Build999Input = Object.freeze({
     envelope: options.envelope,
     functionalGroup: Object.freeze({
       functionalIdCode: text(group.gs.elements[1]),
@@ -637,7 +641,7 @@ function responseFor(
   tx: X12TransactionSet,
   set: SetFindings,
   text: (raw: string | undefined) => string,
-): Build999TransactionResponseSpec {
+): Build999TransactionResponseInput {
   const codes = [...set.codes];
   if (set.segmentErrors.length > 0 || set.unlocated) addCode(codes, "5");
   const guide = text(tx.st.elements[3]);
@@ -678,3 +682,17 @@ function declaredSets(group: X12FunctionalGroup, received: number): number {
   if (!/^\d+$/u.test(ge01) || !Number.isSafeInteger(declared)) return received;
   return Math.max(declared, received);
 }
+
+/**
+ * The former name of {@link deriveTA1Input}, the same function.
+ *
+ * @deprecated Use `deriveTA1Input`. This name is removed in the next minor release.
+ */
+export const deriveTA1Spec: typeof deriveTA1Input = deriveTA1Input;
+
+/**
+ * The former name of {@link derive999Input}, the same function.
+ *
+ * @deprecated Use `derive999Input`. This name is removed in the next minor release.
+ */
+export const derive999Spec: typeof derive999Input = derive999Input;

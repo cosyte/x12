@@ -1,5 +1,5 @@
 /**
- * Pure merge helpers consumed by `defineProfile()` when `opts.extends` is
+ * Pure merge helpers consumed by `defineX12Profile()` when `opts.extends` is
  * supplied. Every helper takes a `readonly parents[]` + a self value and
  * returns the merged result; none mutate input. Mirrors hl7's merge
  * semantics: lineage flatten+dedupe (first occurrence wins), scalar

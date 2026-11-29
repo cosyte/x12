@@ -1,7 +1,7 @@
 /**
  * Built-in `bcbsCommon` profile - the lowest-common-denominator BCBS
- * envelope quirk. Authored via the public `defineProfile()` API; use via
- * `parseX12(raw, { profile: profiles.bcbsCommon })`.
+ * envelope quirk. Authored via the public `defineX12Profile()` API; use via
+ * `parseX12(raw, { profile: x12Profiles.bcbsCommon })`.
  *
  * Each BCBS plan still ships its own companion guide - this is a documented
  * starting point, not a complete BCBS edit set. The one quirk here is
@@ -13,10 +13,10 @@
  */
 
 import { defineBuiltInProfile } from "./define.js";
-import type { X12Profile, X12ProfileSpec } from "./types.js";
+import type { X12Profile, X12ProfileInput } from "./types.js";
 
-/** The spec bcbsCommon is defined from, for the test that holds it equal to `defineProfile` of it. @internal */
-export const BCBS_COMMON_SPEC: X12ProfileSpec = {
+/** The spec bcbsCommon is defined from, for the test that holds it equal to `defineX12Profile` of it. @internal */
+export const BCBS_COMMON_SPEC: X12ProfileInput = {
   name: "bcbsCommon",
   description:
     "Lowest-common-denominator BCBS envelope quirks - a documented starting point, not a complete plan-specific edit set",
@@ -44,17 +44,17 @@ let bcbsCommonBuilt: X12Profile | undefined;
 
 /**
  * Built-in BCBS common-denominator profile. See file header for grounding;
- * use via `parseX12(raw, { profile: profiles.bcbsCommon })`.
+ * use via `parseX12(raw, { profile: x12Profiles.bcbsCommon })`.
  *
  * @example
  * ```ts
- * import { parseX12, profiles } from "@cosyte/x12";
- * const ix = parseX12(raw, { profile: profiles.bcbsCommon });
+ * import { parseX12, x12Profiles } from "@cosyte/x12";
+ * const ix = parseX12(raw, { profile: x12Profiles.bcbsCommon });
  * ix.profile?.describe().relaxes.map((q) => q.id);
  * ```
  */
 export function bcbsCommon(): X12Profile {
-  // Built on the first read of `profiles.bcbsCommon`, not at import, and kept only once the build
+  // Built on the first read of `x12Profiles.bcbsCommon`, not at import, and kept only once the build
   // has returned, so every read after it answers the same frozen profile.
   bcbsCommonBuilt ??= defineBuiltInProfile(BCBS_COMMON_SPEC);
   return bcbsCommonBuilt;

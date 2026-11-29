@@ -45,7 +45,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   ALL_WARNING_MESSAGES,
-  WARNING_CODES,
+  X12_WARNING_CODES,
   get271Eligibility,
   parseX12,
   type X12Eligibility,
@@ -293,7 +293,7 @@ describe("AC-7 / AC-7a: the three-part key names exactly one loop occurrence", (
     expect(elig.aaaConditions[0]?.key.hierarchyId).toBeUndefined();
     expect(elig.aaaConditions[0]?.key.occurrenceIndex).toBe(0);
     expect(
-      elig.warnings.filter((w) => w.code === WARNING_CODES.X12_271_AAA_LOOP_UNIDENTIFIED),
+      elig.warnings.filter((w) => w.code === X12_WARNING_CODES.X12_271_AAA_LOOP_UNIDENTIFIED),
     ).toHaveLength(1);
   });
 
@@ -305,7 +305,7 @@ describe("AC-7 / AC-7a: the three-part key names exactly one loop occurrence", (
     expect(elig.aaaConditions.map((c) => c.key.occurrenceIndex)).toEqual([0, 1]);
     expect(elig.aaaConditions.map((c) => c.key.occurrenceIndex)).not.toEqual([0, 0]);
     expect(
-      elig.warnings.filter((w) => w.code === WARNING_CODES.X12_271_AAA_LOOP_UNIDENTIFIED),
+      elig.warnings.filter((w) => w.code === X12_WARNING_CODES.X12_271_AAA_LOOP_UNIDENTIFIED),
     ).toHaveLength(2);
   });
 });
@@ -341,15 +341,15 @@ describe("AC-10 / AC-11 / AC-12: the fail-safe posture applied to a malformed AA
     expect(elig.aaaConditions[0]?.rejectReasonCode).toBeUndefined();
     expect(elig.aaaConditions[0]?.followUpActionCode?.code).toBe("C");
     const absent = elig.warnings.filter(
-      (w) => w.code === WARNING_CODES.X12_271_AAA_REJECT_REASON_ABSENT,
+      (w) => w.code === X12_WARNING_CODES.X12_271_AAA_REJECT_REASON_ABSENT,
     );
     expect(absent).toHaveLength(1);
     expect(absent[0]?.position.elementIndex).toBe(SOURCED_REJECT_REASON_POSITION);
   });
 
   it("AC-10: the absent-code warning code differs from the unrecognised-code one", () => {
-    expect(WARNING_CODES.X12_271_AAA_REJECT_REASON_ABSENT).not.toBe(
-      WARNING_CODES.X12_271_AAA_UNKNOWN_CODE,
+    expect(X12_WARNING_CODES.X12_271_AAA_REJECT_REASON_ABSENT).not.toBe(
+      X12_WARNING_CODES.X12_271_AAA_UNKNOWN_CODE,
     );
   });
 
@@ -360,7 +360,7 @@ describe("AC-10 / AC-11 / AC-12: the fail-safe posture applied to a malformed AA
     // Absent is silent on the malformed channel; present-and-empty is not.
     const malformedAt4 = elig.warnings.filter(
       (w) =>
-        w.code === WARNING_CODES.X12_271_AAA_SEGMENT_MALFORMED &&
+        w.code === X12_WARNING_CODES.X12_271_AAA_SEGMENT_MALFORMED &&
         w.position.elementIndex === SOURCED_FOLLOW_UP_ACTION_POSITION,
     );
     expect(malformedAt4).toHaveLength(1);
@@ -370,7 +370,7 @@ describe("AC-10 / AC-11 / AC-12: the fail-safe posture applied to a malformed AA
     const { tx, elig } = malformed();
     const past = elig.warnings.filter(
       (w) =>
-        w.code === WARNING_CODES.X12_271_AAA_SEGMENT_MALFORMED &&
+        w.code === X12_WARNING_CODES.X12_271_AAA_SEGMENT_MALFORMED &&
         w.position.elementIndex === SOURCED_FOLLOW_UP_ACTION_POSITION + 1,
     );
     expect(past).toHaveLength(1);
@@ -393,7 +393,9 @@ describe("AC-10 / AC-11 / AC-12: the fail-safe posture applied to a malformed AA
 describe("AC-22: one warning per unrecognised code occurrence", () => {
   it("a segment stating both codes raises exactly two, at the two positions", () => {
     const { elig } = read271("271-aaa-subscriber.edi");
-    const unknown = elig.warnings.filter((w) => w.code === WARNING_CODES.X12_271_AAA_UNKNOWN_CODE);
+    const unknown = elig.warnings.filter(
+      (w) => w.code === X12_WARNING_CODES.X12_271_AAA_UNKNOWN_CODE,
+    );
     expect(unknown).toHaveLength(2);
     expect(unknown.map((w) => w.position.elementIndex)).toEqual([
       SOURCED_REJECT_REASON_POSITION,
@@ -419,7 +421,7 @@ describe("AC-22: one warning per unrecognised code occurrence", () => {
         );
       }, 0);
       const unknown = elig.warnings.filter(
-        (w) => w.code === WARNING_CODES.X12_271_AAA_UNKNOWN_CODE,
+        (w) => w.code === X12_WARNING_CODES.X12_271_AAA_UNKNOWN_CODE,
       );
       expect(unknown).toHaveLength(stated);
     }
@@ -428,10 +430,10 @@ describe("AC-22: one warning per unrecognised code occurrence", () => {
   it("the warning stream carries a position for every AAA diagnostic", () => {
     const { elig } = read271("271-aaa-malformed.edi");
     const aaaCodes = new Set<string>([
-      WARNING_CODES.X12_271_AAA_REJECT_REASON_ABSENT,
-      WARNING_CODES.X12_271_AAA_UNKNOWN_CODE,
-      WARNING_CODES.X12_271_AAA_SEGMENT_MALFORMED,
-      WARNING_CODES.X12_271_AAA_LOOP_UNIDENTIFIED,
+      X12_WARNING_CODES.X12_271_AAA_REJECT_REASON_ABSENT,
+      X12_WARNING_CODES.X12_271_AAA_UNKNOWN_CODE,
+      X12_WARNING_CODES.X12_271_AAA_SEGMENT_MALFORMED,
+      X12_WARNING_CODES.X12_271_AAA_LOOP_UNIDENTIFIED,
     ]);
     const aaaWarnings = elig.warnings.filter((w) => aaaCodes.has(w.code));
     expect(aaaWarnings.length).toBeGreaterThan(0);
@@ -502,7 +504,7 @@ describe("AC-1 / AC-7a / AC-16: an HL-03 naming a prototype member is an ordinar
     const ordinary = decodeWithHl03("99");
     expect(ordinary.aaaConditions[0]?.key.level).toBeUndefined();
     expect(
-      ordinary.warnings.filter((w) => w.code === WARNING_CODES.X12_271_AAA_LOOP_UNIDENTIFIED),
+      ordinary.warnings.filter((w) => w.code === X12_WARNING_CODES.X12_271_AAA_LOOP_UNIDENTIFIED),
     ).toHaveLength(1);
   });
 
@@ -517,7 +519,7 @@ describe("AC-1 / AC-7a / AC-16: an HL-03 naming a prototype member is an ordinar
       // AC-7a: the AAA is not dropped and the unidentified-loop warning fires
       // exactly as it does for an ordinary unknown level code.
       expect(
-        elig.warnings.filter((w) => w.code === WARNING_CODES.X12_271_AAA_LOOP_UNIDENTIFIED),
+        elig.warnings.filter((w) => w.code === X12_WARNING_CODES.X12_271_AAA_LOOP_UNIDENTIFIED),
       ).toHaveLength(1);
       // AC-16: every diagnostic is a literal in the frozen registry.
       expect(elig.warnings.length).toBeGreaterThan(0);

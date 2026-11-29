@@ -19,7 +19,7 @@ import {
   parseX12,
   TA1_ACK_CODES,
   X12_ACK_DISPOSITION_CODES,
-  type Build999Spec,
+  type Build999Input,
 } from "../src/index.js";
 
 const ENVELOPE = (controlNumber: string, groupCN: string, txCN: string): string =>
@@ -200,7 +200,7 @@ describe("parse999 - lenient fallbacks", () => {
 // build-999 branch coverage.
 // ---------------------------------------------------------------------------
 
-const BASE_ACCEPT: Build999Spec = {
+const BASE_ACCEPT: Build999Input = {
   envelope: {
     senderId: "RECEIVER",
     receiverId: "SENDER",

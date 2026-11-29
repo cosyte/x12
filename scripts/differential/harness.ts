@@ -31,7 +31,7 @@
  */
 
 import {
-  FATAL_CODES,
+  X12_FATAL_CODES,
   getAllSegmentValues,
   getSegmentValue,
   parseX12,
@@ -620,7 +620,7 @@ function fatalCode(error: unknown): X12FatalCode | null {
 
 /** Whether a parse error's code is one of the four Tier-3 codes, not a strict-mode warning's. */
 function isFatalCode(code: string): code is X12FatalCode {
-  return Object.values<string>(FATAL_CODES).includes(code);
+  return Object.values<string>(X12_FATAL_CODES).includes(code);
 }
 
 /** What the run needs about the library itself, supplied by the caller. */

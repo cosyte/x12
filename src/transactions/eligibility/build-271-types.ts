@@ -22,14 +22,14 @@ import type { X12Decimal } from "../../decimal.js";
 
 /**
  * Interchange + group + transaction identity for the built 271. Mirrors the
- * {@link "../remit/build-835-types.js".Build835EnvelopeSpec}; the builder
+ * {@link "../remit/build-835-types.js".Build835EnvelopeInput}; the builder
  * fixes GS-01 to `"HB"` and the version/release to `"005010X279A1"` (the
  * 271 functional group + TR3) so the caller never hand-codes them.
  *
  * @example
  * ```ts
- * import type { Build271EnvelopeSpec } from "@cosyte/x12";
- * const env: Build271EnvelopeSpec = {
+ * import type { Build271EnvelopeInput } from "@cosyte/x12";
+ * const env: Build271EnvelopeInput = {
  *   senderId: "MEDPAY", receiverId: "PROVIDER",
  *   interchangeDate: "260601", interchangeTime: "1200",
  *   interchangeControlNumber: "000000001",
@@ -37,7 +37,7 @@ import type { X12Decimal } from "../../decimal.js";
  * };
  * ```
  */
-export interface Build271EnvelopeSpec {
+export interface Build271EnvelopeInput {
   /** ISA-06 - interchange sender id (padded to 15 on emit). */
   readonly senderId: string;
   /** ISA-08 - interchange receiver id (padded to 15 on emit). */
@@ -93,11 +93,11 @@ export interface Build271EnvelopeSpec {
  *
  * @example
  * ```ts
- * import type { Build271HeaderSpec } from "@cosyte/x12";
- * const h: Build271HeaderSpec = { referenceId: "REQ-0001" };
+ * import type { Build271HeaderInput } from "@cosyte/x12";
+ * const h: Build271HeaderInput = { referenceId: "REQ-0001" };
  * ```
  */
-export interface Build271HeaderSpec {
+export interface Build271HeaderInput {
   /** BHT-01 - hierarchical structure code. Default `"0022"`. */
   readonly hierarchicalStructureCode?: string;
   /** BHT-02 - transaction set purpose code. Default `"11"` (response); `"06"` is confirmation. */
@@ -117,14 +117,14 @@ export interface Build271HeaderSpec {
  *
  * @example
  * ```ts
- * import type { Build271EntitySpec } from "@cosyte/x12";
- * const payer: Build271EntitySpec = {
+ * import type { Build271EntityInput } from "@cosyte/x12";
+ * const payer: Build271EntityInput = {
  *   entityIdentifierCode: "PR", entityTypeQualifier: "2",
  *   name: "MEDPAY INSURANCE", idQualifier: "PI", idCode: "00123",
  * };
  * ```
  */
-export interface Build271EntitySpec {
+export interface Build271EntityInput {
   /** NM1-01 - entity identifier code (`PR` payer, `1P` provider, …). */
   readonly entityIdentifierCode: string;
   /** NM1-02 - entity type qualifier (`1` person, `2` non-person). */
@@ -143,13 +143,13 @@ export interface Build271EntitySpec {
  *
  * @example
  * ```ts
- * import type { Build271AddressSpec } from "@cosyte/x12";
- * const a: Build271AddressSpec = {
+ * import type { Build271AddressInput } from "@cosyte/x12";
+ * const a: Build271AddressInput = {
  *   lines: ["123 MAIN ST"], city: "ANYTOWN", state: "CA", postalCode: "90001",
  * };
  * ```
  */
-export interface Build271AddressSpec {
+export interface Build271AddressInput {
   /** N3 address lines (1-2). */
   readonly lines: readonly string[];
   /** N4-01 - city. */
@@ -170,15 +170,15 @@ export interface Build271AddressSpec {
  *
  * @example
  * ```ts
- * import type { Build271MemberSpec } from "@cosyte/x12";
- * const m: Build271MemberSpec = {
+ * import type { Build271MemberInput } from "@cosyte/x12";
+ * const m: Build271MemberInput = {
  *   entityIdentifierCode: "IL", entityTypeQualifier: "1",
  *   lastName: "DOE", firstName: "JANE", idQualifier: "MI", idCode: "MBR0001",
  *   dateOfBirth: "19800101", genderCode: "F",
  * };
  * ```
  */
-export interface Build271MemberSpec {
+export interface Build271MemberInput {
   /** NM1-01 - entity identifier code (`IL` insured / subscriber, `03` dependent). */
   readonly entityIdentifierCode: string;
   /** NM1-02 - entity type qualifier (`1` person). */
@@ -196,7 +196,7 @@ export interface Build271MemberSpec {
   /** NM1-09 - identification code (the member id). */
   readonly idCode?: string;
   /** N3 + N4 postal address. */
-  readonly address?: Build271AddressSpec;
+  readonly address?: Build271AddressInput;
   /** DMG-02 - date of birth (CCYYMMDD; emitted with DMG-01 = `D8`). */
   readonly dateOfBirth?: string;
   /** DMG-03 - gender code (`M` / `F` / `U`). */
@@ -211,11 +211,11 @@ export interface Build271MemberSpec {
  *
  * @example
  * ```ts
- * import type { Build271TraceSpec } from "@cosyte/x12";
- * const t: Build271TraceSpec = { traceTypeCode: "2", referenceId: "ELIG20260627001" };
+ * import type { Build271TraceInput } from "@cosyte/x12";
+ * const t: Build271TraceInput = { traceTypeCode: "2", referenceId: "ELIG20260627001" };
  * ```
  */
-export interface Build271TraceSpec {
+export interface Build271TraceInput {
   /** TRN-01 - trace type code (`2` referenced - added by the payer in the 271). */
   readonly traceTypeCode: string;
   /** TRN-02 - reference identification (echoed verbatim from the 270). */
@@ -232,11 +232,11 @@ export interface Build271TraceSpec {
  *
  * @example
  * ```ts
- * import type { Build271ReferenceSpec } from "@cosyte/x12";
- * const r: Build271ReferenceSpec = { qualifier: "6P", value: "GRP0001" };
+ * import type { Build271ReferenceInput } from "@cosyte/x12";
+ * const r: Build271ReferenceInput = { qualifier: "6P", value: "GRP0001" };
  * ```
  */
-export interface Build271ReferenceSpec {
+export interface Build271ReferenceInput {
   /** REF-01 - reference identification qualifier. */
   readonly qualifier: string;
   /** REF-02 - reference identification. */
@@ -251,11 +251,11 @@ export interface Build271ReferenceSpec {
  *
  * @example
  * ```ts
- * import type { Build271DateSpec } from "@cosyte/x12";
- * const d: Build271DateSpec = { qualifier: "307", formatQualifier: "D8", value: "20260101" };
+ * import type { Build271DateInput } from "@cosyte/x12";
+ * const d: Build271DateInput = { qualifier: "307", formatQualifier: "D8", value: "20260101" };
  * ```
  */
-export interface Build271DateSpec {
+export interface Build271DateInput {
   /** DTP-01 - date/time qualifier. */
   readonly qualifier: string;
   /** DTP-02 - date/time format qualifier (`D8` / `RD8`). */
@@ -271,11 +271,11 @@ export interface Build271DateSpec {
  *
  * @example
  * ```ts
- * import type { Build271ServiceTypeSpec } from "@cosyte/x12";
- * const st: Build271ServiceTypeSpec = { code: "30" };
+ * import type { Build271ServiceTypeInput } from "@cosyte/x12";
+ * const st: Build271ServiceTypeInput = { code: "30" };
  * ```
  */
-export interface Build271ServiceTypeSpec {
+export interface Build271ServiceTypeInput {
   /** EB-03 - a single Service Type Code. */
   readonly code: string;
 }
@@ -293,11 +293,11 @@ export interface Build271ServiceTypeSpec {
  *
  * @example
  * ```ts
- * import type { Build271ProcedureSpec } from "@cosyte/x12";
- * const p: Build271ProcedureSpec = { qualifier: "AD", code: "D2150" };
+ * import type { Build271ProcedureInput } from "@cosyte/x12";
+ * const p: Build271ProcedureInput = { qualifier: "AD", code: "D2150" };
  * ```
  */
-export interface Build271ProcedureSpec {
+export interface Build271ProcedureInput {
   /** EB-13-1 - product or service id qualifier (`AD` for CDT, `HC` for HCPCS, ...). */
   readonly qualifier: string;
   /** EB-13-2 - the procedure code. */
@@ -316,22 +316,22 @@ export interface Build271ProcedureSpec {
  *
  * @example
  * ```ts
- * import type { Build271BenefitSpec } from "@cosyte/x12";
+ * import type { Build271BenefitInput } from "@cosyte/x12";
  * import { X12Decimal } from "@cosyte/x12";
- * const b: Build271BenefitSpec = {
+ * const b: Build271BenefitInput = {
  *   eligibilityCode: "1", coverageLevelCode: "IND",
  *   serviceTypeCodes: [{ code: "30" }], inPlanNetwork: "Y",
  *   monetaryAmount: X12Decimal.fromString("1000.00")!,
  * };
  * ```
  */
-export interface Build271BenefitSpec {
+export interface Build271BenefitInput {
   /** EB-01 - eligibility or benefit information code. */
   readonly eligibilityCode: string;
   /** EB-02 - coverage level code (`IND`, `FAM`, …). */
   readonly coverageLevelCode?: string;
   /** EB-03 - one-or-more Service Type Codes (emitted as a repeating element). */
-  readonly serviceTypeCodes?: readonly Build271ServiceTypeSpec[];
+  readonly serviceTypeCodes?: readonly Build271ServiceTypeInput[];
   /** EB-04 - insurance type code. */
   readonly insuranceTypeCode?: string;
   /** EB-05 - plan coverage description. */
@@ -351,15 +351,15 @@ export interface Build271BenefitSpec {
   /** EB-12 - in-plan-network indicator (`Y` / `N` / `U` / `W`). */
   readonly inPlanNetwork?: string;
   /** EB-13 - the procedure this benefit line applies to. */
-  readonly procedure?: Build271ProcedureSpec;
+  readonly procedure?: Build271ProcedureInput;
   /** Loop 2120 benefit-related REF identifiers. */
-  readonly references?: readonly Build271ReferenceSpec[];
+  readonly references?: readonly Build271ReferenceInput[];
   /** Loop 2120 benefit-related DTP dates. */
-  readonly dates?: readonly Build271DateSpec[];
+  readonly dates?: readonly Build271DateInput[];
   /** MSG free-form benefit messages. */
   readonly messages?: readonly string[];
   /** Loop 2120C/D benefit-related entities (NM1). */
-  readonly relatedEntities?: readonly Build271EntitySpec[];
+  readonly relatedEntities?: readonly Build271EntityInput[];
 }
 
 /**
@@ -369,24 +369,24 @@ export interface Build271BenefitSpec {
  *
  * @example
  * ```ts
- * import type { Build271DependentSpec } from "@cosyte/x12";
- * const d: Build271DependentSpec = {
+ * import type { Build271DependentInput } from "@cosyte/x12";
+ * const d: Build271DependentInput = {
  *   name: { entityIdentifierCode: "03", entityTypeQualifier: "1", lastName: "DOE", firstName: "JUNIOR" },
  *   benefits: [{ eligibilityCode: "1", coverageLevelCode: "IND" }],
  * };
  * ```
  */
-export interface Build271DependentSpec {
+export interface Build271DependentInput {
   /** Loop 2000D TRN reassociation traces. */
-  readonly traces?: readonly Build271TraceSpec[];
+  readonly traces?: readonly Build271TraceInput[];
   /** Loop 2100D dependent name (NM1 + DMG + N3/N4). */
-  readonly name?: Build271MemberSpec;
+  readonly name?: Build271MemberInput;
   /** Loop 2100D REF identifiers. */
-  readonly references?: readonly Build271ReferenceSpec[];
+  readonly references?: readonly Build271ReferenceInput[];
   /** Loop 2100D DTP dates. */
-  readonly dates?: readonly Build271DateSpec[];
+  readonly dates?: readonly Build271DateInput[];
   /** Loop 2110D eligibility / benefit lines. */
-  readonly benefits?: readonly Build271BenefitSpec[];
+  readonly benefits?: readonly Build271BenefitInput[];
 }
 
 /**
@@ -397,27 +397,27 @@ export interface Build271DependentSpec {
  *
  * @example
  * ```ts
- * import type { Build271SubscriberSpec } from "@cosyte/x12";
- * const s: Build271SubscriberSpec = {
+ * import type { Build271SubscriberInput } from "@cosyte/x12";
+ * const s: Build271SubscriberInput = {
  *   traces: [{ traceTypeCode: "2", referenceId: "ELIG001" }],
  *   name: { entityIdentifierCode: "IL", entityTypeQualifier: "1", lastName: "DOE", firstName: "JANE" },
  *   benefits: [{ eligibilityCode: "1", coverageLevelCode: "IND" }],
  * };
  * ```
  */
-export interface Build271SubscriberSpec {
+export interface Build271SubscriberInput {
   /** Loop 2000C TRN reassociation traces. */
-  readonly traces?: readonly Build271TraceSpec[];
+  readonly traces?: readonly Build271TraceInput[];
   /** Loop 2100C subscriber name (NM1 + DMG + N3/N4). */
-  readonly name?: Build271MemberSpec;
+  readonly name?: Build271MemberInput;
   /** Loop 2100C REF identifiers. */
-  readonly references?: readonly Build271ReferenceSpec[];
+  readonly references?: readonly Build271ReferenceInput[];
   /** Loop 2100C DTP dates. */
-  readonly dates?: readonly Build271DateSpec[];
+  readonly dates?: readonly Build271DateInput[];
   /** Loop 2110C eligibility / benefit lines. */
-  readonly benefits?: readonly Build271BenefitSpec[];
+  readonly benefits?: readonly Build271BenefitInput[];
   /** Loop 2000D dependents (a non-empty list sets the subscriber HL-04 to `"1"`). */
-  readonly dependents?: readonly Build271DependentSpec[];
+  readonly dependents?: readonly Build271DependentInput[];
 }
 
 /**
@@ -427,18 +427,18 @@ export interface Build271SubscriberSpec {
  *
  * @example
  * ```ts
- * import type { Build271InformationReceiverSpec } from "@cosyte/x12";
- * const r: Build271InformationReceiverSpec = {
+ * import type { Build271InformationReceiverInput } from "@cosyte/x12";
+ * const r: Build271InformationReceiverInput = {
  *   entity: { entityIdentifierCode: "1P", entityTypeQualifier: "2", name: "ANYTOWN CLINIC", idQualifier: "XX", idCode: "1234567890" },
  *   subscribers: [],
  * };
  * ```
  */
-export interface Build271InformationReceiverSpec {
+export interface Build271InformationReceiverInput {
   /** Loop 2100B information-receiver provider entity (NM1). */
-  readonly entity: Build271EntitySpec;
+  readonly entity: Build271EntityInput;
   /** Loop 2000C subscribers (at least one required - a receiver with none is refused). */
-  readonly subscribers: readonly Build271SubscriberSpec[];
+  readonly subscribers: readonly Build271SubscriberInput[];
 }
 
 /**
@@ -447,18 +447,18 @@ export interface Build271InformationReceiverSpec {
  *
  * @example
  * ```ts
- * import type { Build271InformationSourceSpec } from "@cosyte/x12";
- * const src: Build271InformationSourceSpec = {
+ * import type { Build271InformationSourceInput } from "@cosyte/x12";
+ * const src: Build271InformationSourceInput = {
  *   entity: { entityIdentifierCode: "PR", entityTypeQualifier: "2", name: "MEDPAY INSURANCE", idQualifier: "PI", idCode: "00123" },
  *   receivers: [],
  * };
  * ```
  */
-export interface Build271InformationSourceSpec {
+export interface Build271InformationSourceInput {
   /** Loop 2100A information-source payer entity (NM1). */
-  readonly entity: Build271EntitySpec;
+  readonly entity: Build271EntityInput;
   /** Loop 2000B receivers (at least one required - a source with none is refused). */
-  readonly receivers: readonly Build271InformationReceiverSpec[];
+  readonly receivers: readonly Build271InformationReceiverInput[];
 }
 
 /**
@@ -468,8 +468,8 @@ export interface Build271InformationSourceSpec {
  *
  * @example
  * ```ts
- * import { build271, X12Decimal, type Build271Spec } from "@cosyte/x12";
- * const spec: Build271Spec = {
+ * import { build271, X12Decimal, type Build271Input } from "@cosyte/x12";
+ * const spec: Build271Input = {
  *   envelope: {
  *     senderId: "MEDPAY", receiverId: "PROVIDER",
  *     interchangeDate: "260601", interchangeTime: "1200",
@@ -491,11 +491,11 @@ export interface Build271InformationSourceSpec {
  * const ix = build271(spec);
  * ```
  */
-export interface Build271Spec {
+export interface Build271Input {
   /** Interchange + group + transaction identity. */
-  readonly envelope: Build271EnvelopeSpec;
+  readonly envelope: Build271EnvelopeInput;
   /** The BHT header. Every element but BHT-03 defaults; the whole object may be omitted. */
-  readonly header?: Build271HeaderSpec;
+  readonly header?: Build271HeaderInput;
   /** Loop 2000A information sources (at least one required). */
-  readonly informationSources: readonly Build271InformationSourceSpec[];
+  readonly informationSources: readonly Build271InformationSourceInput[];
 }

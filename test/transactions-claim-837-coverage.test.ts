@@ -19,7 +19,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { WARNING_CODES, X12Decimal, get837Claims, parseX12 } from "../src/index.js";
+import { X12_WARNING_CODES, X12Decimal, get837Claims, parseX12 } from "../src/index.js";
 import type { X12_837Submission } from "../src/index.js";
 
 const FIXTURE_DIR = join(__dirname, "fixtures", "claim");
@@ -175,7 +175,9 @@ describe("get837Claims - edge cases (empty optionals, unknown HL levels, subscri
     const sub = readClaimFixture("837p-edge-cases.edi");
     const orphanSub = sub.hierarchies.find((h) => h.hlId === "7");
     expect(orphanSub?.parentHlId).toBeUndefined();
-    expect(sub.warnings.some((w) => w.code === WARNING_CODES.X12_HL_PARENT_MISMATCH)).toBe(true);
+    expect(sub.warnings.some((w) => w.code === X12_WARNING_CODES.X12_HL_PARENT_MISMATCH)).toBe(
+      true,
+    );
   });
 
   it("HL with an unknown level code (e.g. 21 Information Receiver, no expected parent) does not warn", () => {
@@ -185,7 +187,7 @@ describe("get837Claims - edge cases (empty optionals, unknown HL levels, subscri
     // No HL_PARENT_LEVEL_INVALID for unknown levels - only known levels
     // assert an expected parent.
     expect(
-      sub.warnings.filter((w) => w.code === WARNING_CODES.X12_HL_PARENT_LEVEL_INVALID).length,
+      sub.warnings.filter((w) => w.code === X12_WARNING_CODES.X12_HL_PARENT_LEVEL_INVALID).length,
     ).toBe(0);
   });
 
@@ -281,7 +283,9 @@ describe("get837Claims - variant fallback", () => {
   it("emits X12_837_UNKNOWN_VARIANT for an ST-03 that keys no variant; walks shared structure", () => {
     const sub = readEdited("837p-unknown-variant.edi", withoutForeignGuide);
     expect(sub.variant).toBe("unknown");
-    expect(sub.warnings.some((w) => w.code === WARNING_CODES.X12_837_UNKNOWN_VARIANT)).toBe(true);
+    expect(sub.warnings.some((w) => w.code === X12_WARNING_CODES.X12_837_UNKNOWN_VARIANT)).toBe(
+      true,
+    );
     expect(sub.implementationConventionReference).toBeUndefined();
 
     // Shared structure (HL + entities + CLM + HI) still extracts; only
@@ -391,7 +395,9 @@ describe("get837Claims - residual branches", () => {
     expect(dx?.qualifier).toBe("");
     expect(dx?.code).toBe("J20.9");
     expect(dx?.codeSystem).toBe("unknown");
-    expect(sub.warnings.map((w) => w.code)).not.toContain(WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER);
+    expect(sub.warnings.map((w) => w.code)).not.toContain(
+      X12_WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER,
+    );
   });
 
   it("reads a CAS triple with an amount but no reason code without looking one up", () => {
@@ -403,7 +409,7 @@ describe("get837Claims - residual branches", () => {
     expect(adjustment?.groupCode).toBe("CO");
     expect(adjustment?.reasonCode).toBe("");
     expect(adjustment?.amount?.toString()).toBe("50");
-    expect(sub.warnings.map((w) => w.code)).not.toContain(WARNING_CODES.X12_UNKNOWN_CARC);
+    expect(sub.warnings.map((w) => w.code)).not.toContain(X12_WARNING_CODES.X12_UNKNOWN_CARC);
   });
 
   it("reads an SV1 with no procedure qualifier as an empty one", () => {

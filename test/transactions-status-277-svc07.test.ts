@@ -52,11 +52,11 @@ import {
   get277Status,
   parseX12,
   serializeX12,
-  WARNING_CODES,
+  X12_WARNING_CODES,
   X12Decimal,
-  type Build277MemberSpec,
-  type Build277ServiceLineSpec,
-  type Build277Spec,
+  type Build277MemberInput,
+  type Build277ServiceLineInput,
+  type Build277Input,
   type X12ClaimStatusResponse,
   type X12Interchange,
   type X12ServiceLineStatus,
@@ -141,9 +141,9 @@ const PHI_SHAPED_MEMBER = {
 
 /** A minimal one-claim spec whose service lines are supplied by the caller. */
 function specWithLines(
-  lines: readonly Build277ServiceLineSpec[],
-  member: Build277MemberSpec = PLAIN_MEMBER,
-): Build277Spec {
+  lines: readonly Build277ServiceLineInput[],
+  member: Build277MemberInput = PLAIN_MEMBER,
+): Build277Input {
   return {
     envelope: ENVELOPE,
     informationSources: [
@@ -176,7 +176,7 @@ function specWithLines(
 }
 
 /** A minimal one-claim spec with exactly one service line. */
-function specWithLine(line: Build277ServiceLineSpec): Build277Spec {
+function specWithLine(line: Build277ServiceLineInput): Build277Input {
   return specWithLines([line]);
 }
 
@@ -236,7 +236,7 @@ describe("get277Status - absent versus undecodable SVC-07", () => {
     // other code is the assertion shape that let a previous residual pass.
     expect(status.warnings.map((w) => ({ code: w.code, position: w.position }))).toEqual([
       {
-        code: WARNING_CODES.X12_UNPARSEABLE_DECIMAL,
+        code: X12_WARNING_CODES.X12_UNPARSEABLE_DECIMAL,
         position: { segmentIndex: SVC_SEGMENT_INDEX, transactionIndex: 0, elementIndex: 7 },
       },
     ]);
@@ -304,7 +304,7 @@ describe("build277 - SVC-07 on the wire", () => {
 });
 
 describe("build277 - refuses a service line with no units (X212 usage R)", () => {
-  const bare: Build277ServiceLineSpec = {
+  const bare: Build277ServiceLineInput = {
     serviceIdQualifier: "HC",
     procedureCode: "99213",
     lineChargeAmount: dec("150.00"),
@@ -334,7 +334,7 @@ describe("build277 - refuses a service line with no units (X212 usage R)", () =>
   });
 
   it("refuses a line under a DEPENDENT claim too", () => {
-    const spec: Build277Spec = {
+    const spec: Build277Input = {
       envelope: ENVELOPE,
       informationSources: [
         {
@@ -395,7 +395,7 @@ describe("build277 - refuses a service line with no units (X212 usage R)", () =>
 // ---------------------------------------------------------------------------
 
 describe("build277CA - SVC-07 is situational, so the same line is accepted", () => {
-  const bare: Build277ServiceLineSpec = {
+  const bare: Build277ServiceLineInput = {
     serviceIdQualifier: "HC",
     procedureCode: "99213",
     lineChargeAmount: dec("150.00"),

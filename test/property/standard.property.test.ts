@@ -29,8 +29,8 @@ import fc from "fast-check";
 import { describe, it } from "vitest";
 
 import {
-  FATAL_CODES,
-  WARNING_CODES,
+  X12_FATAL_CODES,
+  X12_WARNING_CODES,
   X12ParseError,
   buildInterchange,
   escapeRelease,
@@ -45,7 +45,7 @@ import {
   delimiters,
   hostileInput,
   interchange,
-  interchangeSpec,
+  interchangeInput,
   interchangeText,
 } from "../../src/arbitraries/index.js";
 import { interchangeParts, writeClean } from "../../src/arbitraries/interchange.js";
@@ -55,8 +55,8 @@ import { assertProperty, propertyTimeout } from "./_runner.js";
 /** Each test's budget, scaled to the depth `COSYTE_PROPERTY_RUNS` sets. */
 const TIMEOUT = propertyTimeout();
 
-const FATAL: ReadonlySet<string> = new Set(Object.values(FATAL_CODES));
-const KNOWN: ReadonlySet<string> = new Set(Object.values(WARNING_CODES));
+const FATAL: ReadonlySet<string> = new Set(Object.values(X12_FATAL_CODES));
+const KNOWN: ReadonlySet<string> = new Set(Object.values(X12_WARNING_CODES));
 
 /** Parse leniently: the interchange, or `undefined` when refused with a documented fatal. */
 function parseOrFatal(raw: string | Buffer): X12Interchange | undefined {
@@ -139,7 +139,7 @@ describe("property: round trip", () => {
     () => {
       assertProperty(
         "builder round trip",
-        fc.property(interchangeSpec(), (spec) => {
+        fc.property(interchangeInput(), (spec) => {
           const built = buildInterchange(spec);
           assert.deepStrictEqual(built.warnings, []);
           assert.deepStrictEqual(parseX12(serializeX12(built)), built);

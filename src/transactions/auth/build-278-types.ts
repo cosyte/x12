@@ -35,8 +35,8 @@
  *
  * @example
  * ```ts
- * import type { Build278EnvelopeSpec } from "@cosyte/x12";
- * const env: Build278EnvelopeSpec = {
+ * import type { Build278EnvelopeInput } from "@cosyte/x12";
+ * const env: Build278EnvelopeInput = {
  *   senderId: "SUBMITTER", receiverId: "UMOPAYER",
  *   interchangeDate: "260601", interchangeTime: "1200",
  *   interchangeControlNumber: "000000001",
@@ -44,7 +44,7 @@
  * };
  * ```
  */
-export interface Build278EnvelopeSpec {
+export interface Build278EnvelopeInput {
   /** ISA-06 - interchange sender id (padded to 15 on emit). */
   readonly senderId: string;
   /** ISA-08 - interchange receiver id (padded to 15 on emit). */
@@ -90,14 +90,14 @@ export interface Build278EnvelopeSpec {
  *
  * @example
  * ```ts
- * import type { Build278HeaderSpec } from "@cosyte/x12";
- * const h: Build278HeaderSpec = {
+ * import type { Build278HeaderInput } from "@cosyte/x12";
+ * const h: Build278HeaderInput = {
  *   structurePurposeCode: "0078", purposeCode: "13",
  *   referenceId: "AUTHREQ-202606", date: "20260601", time: "1200",
  * };
  * ```
  */
-export interface Build278HeaderSpec {
+export interface Build278HeaderInput {
   /** BHT-01 - hierarchical structure code (`0078` services review). */
   readonly structurePurposeCode: string;
   /** BHT-02 - transaction set purpose code (`13` request / `11` response). */
@@ -119,14 +119,14 @@ export interface Build278HeaderSpec {
  *
  * @example
  * ```ts
- * import type { Build278EntitySpec } from "@cosyte/x12";
- * const umo: Build278EntitySpec = {
+ * import type { Build278EntityInput } from "@cosyte/x12";
+ * const umo: Build278EntityInput = {
  *   entityIdentifierCode: "X3", entityTypeQualifier: "2",
  *   name: "UTILIZATION REVIEW CO", idQualifier: "PI", idCode: "UMO001",
  * };
  * ```
  */
-export interface Build278EntitySpec {
+export interface Build278EntityInput {
   /** NM1-01 - entity identifier code (`X3` UMO, `1P` requester, `71` attending). */
   readonly entityIdentifierCode: string;
   /** NM1-02 - entity type qualifier (`1` person, `2` non-person). */
@@ -146,15 +146,15 @@ export interface Build278EntitySpec {
  *
  * @example
  * ```ts
- * import type { Build278MemberSpec } from "@cosyte/x12";
- * const m: Build278MemberSpec = {
+ * import type { Build278MemberInput } from "@cosyte/x12";
+ * const m: Build278MemberInput = {
  *   entityIdentifierCode: "IL", entityTypeQualifier: "1",
  *   lastName: "DOE", firstName: "JANE", idQualifier: "MI", idCode: "MBR0001",
  *   dateOfBirth: "19850515", genderCode: "F",
  * };
  * ```
  */
-export interface Build278MemberSpec {
+export interface Build278MemberInput {
   /** NM1-01 - entity identifier code (`IL` insured, `QC` patient). */
   readonly entityIdentifierCode: string;
   /** NM1-02 - entity type qualifier (`1` person). */
@@ -184,11 +184,11 @@ export interface Build278MemberSpec {
  *
  * @example
  * ```ts
- * import type { Build278TraceSpec } from "@cosyte/x12";
- * const t: Build278TraceSpec = { traceTypeCode: "1", referenceId: "AUTHREQ-202606-0001" };
+ * import type { Build278TraceInput } from "@cosyte/x12";
+ * const t: Build278TraceInput = { traceTypeCode: "1", referenceId: "AUTHREQ-202606-0001" };
  * ```
  */
-export interface Build278TraceSpec {
+export interface Build278TraceInput {
   /** TRN-01 - trace type code. */
   readonly traceTypeCode: string;
   /** TRN-02 - reference identification (echoed verbatim between request/response). */
@@ -207,11 +207,11 @@ export interface Build278TraceSpec {
  *
  * @example
  * ```ts
- * import type { Build278DiagnosisSpec } from "@cosyte/x12";
- * const dx: Build278DiagnosisSpec = { qualifier: "ABK", code: "E1165" };
+ * import type { Build278DiagnosisInput } from "@cosyte/x12";
+ * const dx: Build278DiagnosisInput = { qualifier: "ABK", code: "E1165" };
  * ```
  */
-export interface Build278DiagnosisSpec {
+export interface Build278DiagnosisInput {
   /** HI-0x-01 - diagnosis code-source qualifier (`ABK` ICD-10-CM principal). */
   readonly qualifier: string;
   /** HI-0x-02 - diagnosis code. */
@@ -224,11 +224,11 @@ export interface Build278DiagnosisSpec {
  *
  * @example
  * ```ts
- * import type { Build278ReferenceSpec } from "@cosyte/x12";
- * const r: Build278ReferenceSpec = { qualifier: "BB", value: "PRIORAUTH-1" };
+ * import type { Build278ReferenceInput } from "@cosyte/x12";
+ * const r: Build278ReferenceInput = { qualifier: "BB", value: "PRIORAUTH-1" };
  * ```
  */
-export interface Build278ReferenceSpec {
+export interface Build278ReferenceInput {
   /** REF-01 - reference identification qualifier. */
   readonly qualifier: string;
   /** REF-02 - reference identification. */
@@ -243,11 +243,11 @@ export interface Build278ReferenceSpec {
  *
  * @example
  * ```ts
- * import type { Build278DateSpec } from "@cosyte/x12";
- * const d: Build278DateSpec = { qualifier: "472", formatQualifier: "RD8", value: "20260601-20260605" };
+ * import type { Build278DateInput } from "@cosyte/x12";
+ * const d: Build278DateInput = { qualifier: "472", formatQualifier: "RD8", value: "20260601-20260605" };
  * ```
  */
-export interface Build278DateSpec {
+export interface Build278DateInput {
   /** DTP-01 - date/time qualifier (`435` admission, `472` service). */
   readonly qualifier: string;
   /** DTP-02 - date/time format qualifier (`D8` / `RD8`). */
@@ -265,11 +265,11 @@ export interface Build278DateSpec {
  *
  * @example
  * ```ts
- * import type { Build278DecisionSpec } from "@cosyte/x12";
- * const d: Build278DecisionSpec = { actionCode: "A1", reviewIdentificationNumber: "AUTH123456" };
+ * import type { Build278DecisionInput } from "@cosyte/x12";
+ * const d: Build278DecisionInput = { actionCode: "A1", reviewIdentificationNumber: "AUTH123456" };
  * ```
  */
-export interface Build278DecisionSpec {
+export interface Build278DecisionInput {
   /** HCR-01 - action code (`A1` certified, `A3` not certified, `A4` pended, `A6` modified). */
   readonly actionCode: string;
   /** HCR-02 - review / authorization identification number. */
@@ -290,8 +290,8 @@ export interface Build278DecisionSpec {
  *
  * @example
  * ```ts
- * import type { Build278ReviewSpec } from "@cosyte/x12";
- * const r: Build278ReviewSpec = {
+ * import type { Build278ReviewInput } from "@cosyte/x12";
+ * const r: Build278ReviewInput = {
  *   levelCode: "EV", requestCategoryCode: "HS", certificationTypeCode: "I", serviceTypeCode: "1",
  *   traces: [{ traceTypeCode: "1", referenceId: "AUTHREQ-202606-0001" }],
  *   diagnoses: [{ qualifier: "ABK", code: "E1165" }],
@@ -299,7 +299,7 @@ export interface Build278DecisionSpec {
  * };
  * ```
  */
-export interface Build278ReviewSpec {
+export interface Build278ReviewInput {
   /**
    * HL-03 - review level code (`EV` patient event / `SS` service). Default
    * `"EV"`.
@@ -321,21 +321,21 @@ export interface Build278ReviewSpec {
   /** UM-06 - level of service code. */
   readonly levelOfServiceCode?: string;
   /** HCR decision - RESPONSE ONLY (a request review carrying one is refused). */
-  readonly decision?: Build278DecisionSpec;
+  readonly decision?: Build278DecisionInput;
   /** Loop 2000E/2000F TRN traces. */
-  readonly traces?: readonly Build278TraceSpec[];
+  readonly traces?: readonly Build278TraceInput[];
   /** HI diagnosis composites (emitted as one HI segment). */
-  readonly diagnoses?: readonly Build278DiagnosisSpec[];
+  readonly diagnoses?: readonly Build278DiagnosisInput[];
   /** Attached provider NM1s (rendering / attending / operating). */
-  readonly providers?: readonly Build278EntitySpec[];
+  readonly providers?: readonly Build278EntityInput[];
   /** Supplemental REF identifiers. */
-  readonly references?: readonly Build278ReferenceSpec[];
+  readonly references?: readonly Build278ReferenceInput[];
   /** Supplemental DTP dates. */
-  readonly dates?: readonly Build278DateSpec[];
+  readonly dates?: readonly Build278DateInput[];
   /** MSG free-form messages. */
   readonly messages?: readonly string[];
   /** Nested service (`SS`) reviews parented to this review. */
-  readonly reviews?: readonly Build278ReviewSpec[];
+  readonly reviews?: readonly Build278ReviewInput[];
 }
 
 /**
@@ -345,18 +345,18 @@ export interface Build278ReviewSpec {
  *
  * @example
  * ```ts
- * import type { Build278DependentSpec } from "@cosyte/x12";
- * const d: Build278DependentSpec = {
+ * import type { Build278DependentInput } from "@cosyte/x12";
+ * const d: Build278DependentInput = {
  *   member: { entityIdentifierCode: "QC", entityTypeQualifier: "1", lastName: "DOE", firstName: "JUNIOR" },
  *   reviews: [{ requestCategoryCode: "HS", certificationTypeCode: "I" }],
  * };
  * ```
  */
-export interface Build278DependentSpec {
+export interface Build278DependentInput {
   /** Loop 2010D dependent member (NM1 + DMG). */
-  readonly member?: Build278MemberSpec;
+  readonly member?: Build278MemberInput;
   /** Loop 2000E/2000F reviews tracked for the dependent (at least one required). */
-  readonly reviews: readonly Build278ReviewSpec[];
+  readonly reviews: readonly Build278ReviewInput[];
 }
 
 /**
@@ -366,20 +366,20 @@ export interface Build278DependentSpec {
  *
  * @example
  * ```ts
- * import type { Build278SubscriberSpec } from "@cosyte/x12";
- * const s: Build278SubscriberSpec = {
+ * import type { Build278SubscriberInput } from "@cosyte/x12";
+ * const s: Build278SubscriberInput = {
  *   member: { entityIdentifierCode: "IL", entityTypeQualifier: "1", lastName: "DOE", firstName: "JANE" },
  *   reviews: [{ requestCategoryCode: "HS", certificationTypeCode: "I", serviceTypeCode: "1" }],
  * };
  * ```
  */
-export interface Build278SubscriberSpec {
+export interface Build278SubscriberInput {
   /** Loop 2010C subscriber member (NM1 + DMG). */
-  readonly member?: Build278MemberSpec;
+  readonly member?: Build278MemberInput;
   /** Loop 2000E/2000F subscriber-level reviews. */
-  readonly reviews?: readonly Build278ReviewSpec[];
+  readonly reviews?: readonly Build278ReviewInput[];
   /** Loop 2000D dependent (sets the subscriber HL-04 to `"1"`). */
-  readonly dependent?: Build278DependentSpec;
+  readonly dependent?: Build278DependentInput;
 }
 
 /**
@@ -390,8 +390,8 @@ export interface Build278SubscriberSpec {
  *
  * @example
  * ```ts
- * import { build278Request, type Build278Spec } from "@cosyte/x12";
- * const spec: Build278Spec = {
+ * import { build278Request, type Build278Input } from "@cosyte/x12";
+ * const spec: Build278Input = {
  *   envelope: {
  *     senderId: "SUBMITTER", receiverId: "UMOPAYER",
  *     interchangeDate: "260601", interchangeTime: "1200",
@@ -413,15 +413,15 @@ export interface Build278SubscriberSpec {
  * const ix = build278Request(spec);
  * ```
  */
-export interface Build278Spec {
+export interface Build278Input {
   /** Interchange + group + transaction identity. */
-  readonly envelope: Build278EnvelopeSpec;
+  readonly envelope: Build278EnvelopeInput;
   /** BHT header. */
-  readonly header: Build278HeaderSpec;
+  readonly header: Build278HeaderInput;
   /** Loop 2010A utilization management organization (HL level 20). */
-  readonly utilizationManagementOrganization: Build278EntitySpec;
+  readonly utilizationManagementOrganization: Build278EntityInput;
   /** Loop 2010B requester (HL level 21). */
-  readonly requester: Build278EntitySpec;
+  readonly requester: Build278EntityInput;
   /** Loop 2000C subscriber (HL level 22). */
-  readonly subscriber: Build278SubscriberSpec;
+  readonly subscriber: Build278SubscriberInput;
 }

@@ -13,7 +13,7 @@ import {
   type EnvelopeWalk,
   type FrameWait,
 } from "./envelope.js";
-import { FATAL_CODES, X12ParseError, strictError } from "./errors.js";
+import { X12_FATAL_CODES, X12ParseError, strictError } from "./errors.js";
 import type { Delimiters, IsaSegment, X12ParseOptions, X12TransactionSet } from "./types.js";
 import type { X12ParseWarning } from "./warnings.js";
 
@@ -147,7 +147,7 @@ export async function* readTransactionSets(
   /** Open the walk on the ISA at the start of `text`, or throw what `parseX12` throws for it. */
   const open = (text: string): NonNullable<typeof header> => {
     if (text.length === 0) {
-      throw new X12ParseError(FATAL_CODES.X12_EMPTY_INPUT, "Input is empty.", {
+      throw new X12ParseError(X12_FATAL_CODES.X12_EMPTY_INPUT, "Input is empty.", {
         segmentIndex: 0,
         interchangeIndex: 0,
       });

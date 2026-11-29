@@ -16,7 +16,7 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 
-import { WARNING_CODES, get835, parseX12 } from "../../src/index.js";
+import { X12_WARNING_CODES, get835, parseX12 } from "../../src/index.js";
 
 /**
  * Synthesize a minimal 835 interchange with a single claim and single
@@ -77,7 +77,7 @@ describe("835 balance - balanced fixtures produce no balance warning", () => {
         const remit = get835(ix.delimiters, tx);
         if (remit === undefined) return;
         const balanceWarnings = remit.warnings.filter(
-          (w) => w.code === WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
+          (w) => w.code === X12_WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
         );
         expect(balanceWarnings).toEqual([]);
       }),
@@ -100,7 +100,7 @@ describe("835 balance - imbalanced fixtures warn and never rebalance", () => {
         const remit = get835(ix.delimiters, tx);
         if (remit === undefined) return;
         const balanceWarnings = remit.warnings.filter(
-          (w) => w.code === WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
+          (w) => w.code === X12_WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
         );
         expect(balanceWarnings.length).toBeGreaterThan(0);
         // Verbatim inbound amounts preserved - never silently rebalanced.

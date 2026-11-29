@@ -48,7 +48,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
-  WARNING_CODES,
+  X12_WARNING_CODES,
   detectDelimiters,
   get270Inquiry,
   parse270Inquiries,
@@ -94,7 +94,7 @@ describe("AC5 class (i): a declared non-conventional delimiter", () => {
   it("reports the tolerance with a registered code and a position", () => {
     const inquiry = only("270-quirk-delimiters.edi");
     expect(inquiry.warnings.map((w) => w.code)).toEqual([
-      WARNING_CODES.X12_270_NON_CONVENTIONAL_DELIMITER,
+      X12_WARNING_CODES.X12_270_NON_CONVENTIONAL_DELIMITER,
     ]);
     expect(inquiry.warnings[0]?.position).toEqual({ segmentIndex: 0, interchangeIndex: 0 });
   });
@@ -111,7 +111,7 @@ describe("AC5 class (i): a declared non-conventional delimiter", () => {
   it("is raised once per transaction set however many roles deviate", () => {
     const inquiry = only("270-quirk-delimiters.edi");
     const raised = inquiry.warnings.filter(
-      (w) => w.code === WARNING_CODES.X12_270_NON_CONVENTIONAL_DELIMITER,
+      (w) => w.code === X12_WARNING_CODES.X12_270_NON_CONVENTIONAL_DELIMITER,
     );
     expect(raised).toHaveLength(1);
   });
@@ -129,7 +129,7 @@ describe("AC5 class (ii): a line break between segments", () => {
   it("reports the tolerance with a registered code and a position", () => {
     const inquiry = only("270-quirk-linebreaks.edi");
     expect(inquiry.warnings.map((w) => w.code)).toEqual([
-      WARNING_CODES.X12_270_INTER_SEGMENT_LINE_BREAK,
+      X12_WARNING_CODES.X12_270_INTER_SEGMENT_LINE_BREAK,
     ]);
     expect(inquiry.warnings[0]?.position).toEqual({ segmentIndex: 0, interchangeIndex: 0 });
   });
@@ -139,7 +139,7 @@ describe("AC5 class (ii): a line break between segments", () => {
     const raw = fixture("270-quirk-linebreaks.edi");
     expect(raw.split("\n").length).toBeGreaterThan(10);
     const raised = only("270-quirk-linebreaks.edi").warnings.filter(
-      (w) => w.code === WARNING_CODES.X12_270_INTER_SEGMENT_LINE_BREAK,
+      (w) => w.code === X12_WARNING_CODES.X12_270_INTER_SEGMENT_LINE_BREAK,
     );
     expect(raised).toHaveLength(1);
   });
@@ -149,7 +149,7 @@ describe("AC5 class (ii): a line break between segments", () => {
     const inquiries = parse270Inquiries(pretty);
     expect(data(inquiries[0])).toBe(data(only("270-canonical.edi")));
     expect(inquiries[0]?.warnings.map((w) => w.code)).toEqual([
-      WARNING_CODES.X12_270_INTER_SEGMENT_LINE_BREAK,
+      X12_WARNING_CODES.X12_270_INTER_SEGMENT_LINE_BREAK,
     ]);
   });
 
@@ -217,8 +217,8 @@ describe("class (ii) is CR and LF, and the boundary is measured rather than clai
     const raw = fixture("270-canonical.edi").replaceAll("~", `~${filler}`);
     const ix = parseX12(raw);
     expect(ix.groups).toEqual([]);
-    expect(ix.warnings.map((w) => w.code)).toContain(WARNING_CODES.X12_UNEXPECTED_SEGMENT);
-    expect(ix.warnings.map((w) => w.code)).toContain(WARNING_CODES.X12_MISSING_IEA);
+    expect(ix.warnings.map((w) => w.code)).toContain(X12_WARNING_CODES.X12_UNEXPECTED_SEGMENT);
+    expect(ix.warnings.map((w) => w.code)).toContain(X12_WARNING_CODES.X12_MISSING_IEA);
     expect(ix.orphanSegments.length).toBeGreaterThan(0);
   });
 
@@ -227,8 +227,8 @@ describe("class (ii) is CR and LF, and the boundary is measured rather than clai
     // appears anywhere, because no 270 was found to report on.
     const raw = fixture("270-canonical.edi").replaceAll("~", `~${filler}`);
     const codes = parseX12(raw).warnings.map((w) => w.code);
-    expect(codes).not.toContain(WARNING_CODES.X12_270_INTER_SEGMENT_LINE_BREAK);
-    expect(codes).not.toContain(WARNING_CODES.X12_270_NON_CONVENTIONAL_DELIMITER);
+    expect(codes).not.toContain(X12_WARNING_CODES.X12_270_INTER_SEGMENT_LINE_BREAK);
+    expect(codes).not.toContain(X12_WARNING_CODES.X12_270_NON_CONVENTIONAL_DELIMITER);
   });
 });
 
@@ -239,7 +239,7 @@ describe("the two classes are closed", () => {
     // neither 270 tolerance code appears.
     const raw = fixture("270-canonical.edi").replace("~IEA*1*", "~IEA*7*");
     const ix = parseX12(raw);
-    expect(ix.warnings.map((w) => w.code)).toContain(WARNING_CODES.X12_GROUP_COUNT_MISMATCH);
+    expect(ix.warnings.map((w) => w.code)).toContain(X12_WARNING_CODES.X12_GROUP_COUNT_MISMATCH);
     const inquiry = parse270Inquiries(raw)[0];
     expect(inquiry?.warnings).toEqual([]);
   });
@@ -259,11 +259,11 @@ describe("parse270Inquiries and get270Inquiry: residual branches", () => {
     const raw = fixture("270-canonical.edi");
     const withBreaks = parse270Inquiries(raw.replaceAll("~", "?\n"))[0];
     expect(withBreaks?.warnings.map((w) => w.code)).toContain(
-      WARNING_CODES.X12_270_INTER_SEGMENT_LINE_BREAK,
+      X12_WARNING_CODES.X12_270_INTER_SEGMENT_LINE_BREAK,
     );
     const withoutBreaks = parse270Inquiries(raw.replaceAll("~", "?"))[0];
     expect(withoutBreaks?.warnings.map((w) => w.code)).not.toContain(
-      WARNING_CODES.X12_270_INTER_SEGMENT_LINE_BREAK,
+      X12_WARNING_CODES.X12_270_INTER_SEGMENT_LINE_BREAK,
     );
     expect(data(withBreaks)).toBe(data(withoutBreaks));
   });

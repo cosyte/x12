@@ -24,8 +24,8 @@ import {
   parseX12,
   serializeX12,
   X12Decimal,
-  type Build271BenefitSpec,
-  type Build271Spec,
+  type Build271BenefitInput,
+  type Build271Input,
   type X12EligibilityBenefit,
   type X12Interchange,
 } from "../src/index.js";
@@ -47,7 +47,7 @@ function percent(value: string): X12Decimal {
 }
 
 /** The dental coinsurance line from the issue: `EB*A*******0.20****W*AD:D2150~`. */
-const DENTAL_BENEFIT: Build271BenefitSpec = {
+const DENTAL_BENEFIT: Build271BenefitInput = {
   eligibilityCode: "A",
   percent: percent("0.20"),
   inPlanNetwork: "W",
@@ -55,9 +55,9 @@ const DENTAL_BENEFIT: Build271BenefitSpec = {
 };
 
 function specWith(
-  benefit: Build271BenefitSpec,
-  envelope: Partial<Build271Spec["envelope"]> = {},
-): Build271Spec {
+  benefit: Build271BenefitInput,
+  envelope: Partial<Build271Input["envelope"]> = {},
+): Build271Input {
   return {
     envelope: { ...ENVELOPE, ...envelope },
     informationSources: [
@@ -114,7 +114,7 @@ function benefitOf(ix: X12Interchange): X12EligibilityBenefit {
   return benefit;
 }
 
-function refusalOf(spec: Build271Spec): Eligibility271BuildError {
+function refusalOf(spec: Build271Input): Eligibility271BuildError {
   try {
     build271(spec);
   } catch (err) {

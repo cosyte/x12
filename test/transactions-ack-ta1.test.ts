@@ -27,7 +27,7 @@ import {
   parseX12,
   TA1_ACK_CODES,
   TA1_NOTE_CODES,
-  WARNING_CODES,
+  X12_WARNING_CODES,
 } from "../src/index.js";
 
 const FIXTURE_DIR = join(__dirname, "fixtures", "ack");
@@ -45,7 +45,9 @@ describe("parseTA1 - Tier-1 fixtures", () => {
     const ix = parseX12(readFixture("ta1-accept.edi"));
     expect(ix.ta1Segments).toHaveLength(1);
     expect(ix.groups).toHaveLength(0);
-    const unexpected = ix.warnings.filter((w) => w.code === WARNING_CODES.X12_UNEXPECTED_SEGMENT);
+    const unexpected = ix.warnings.filter(
+      (w) => w.code === X12_WARNING_CODES.X12_UNEXPECTED_SEGMENT,
+    );
     expect(unexpected).toHaveLength(0);
     const ta1 = parseTA1(ix);
     expect(ta1).not.toBeUndefined();
@@ -98,9 +100,9 @@ describe("envelope walker - TA1 capture", () => {
     expect(ta1Seg?.raw).toBe("TA1*000000019*250101*1200*A*000");
     expect(ta1Seg?.elements).toEqual(["TA1", "000000019", "250101", "1200", "A", "000"]);
     // No unexpected-segment warning - TA1 at envelope level is spec-conformant.
-    expect(ix.warnings.filter((w) => w.code === WARNING_CODES.X12_UNEXPECTED_SEGMENT)).toHaveLength(
-      0,
-    );
+    expect(
+      ix.warnings.filter((w) => w.code === X12_WARNING_CODES.X12_UNEXPECTED_SEGMENT),
+    ).toHaveLength(0);
   });
 
   it("flags a TA1 found inside an open functional group as unexpected", () => {
@@ -110,7 +112,9 @@ describe("envelope walker - TA1 capture", () => {
       "TA1*000000019*250101*1200*A*000~" +
       "ST*837*0001~SE*2*0001~GE*1*1~IEA*1*000000099~";
     const ix = parseX12(raw);
-    const unexpected = ix.warnings.filter((w) => w.code === WARNING_CODES.X12_UNEXPECTED_SEGMENT);
+    const unexpected = ix.warnings.filter(
+      (w) => w.code === X12_WARNING_CODES.X12_UNEXPECTED_SEGMENT,
+    );
     expect(unexpected.length).toBeGreaterThanOrEqual(1);
     expect(unexpected[0]?.message).toContain("TA1");
     expect(ix.ta1Segments).toHaveLength(0); // not captured at envelope level

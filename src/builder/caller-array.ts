@@ -13,7 +13,7 @@
  * for (let m = 0; m < spec.members.length; m += 1) { … }
  * ```
  *
- * The types say `readonly Build834MemberSpec[]`, and a TypeScript caller
+ * The types say `readonly Build834MemberInput[]`, and a TypeScript caller
  * cannot reach this. A JavaScript or JSON-driven caller can, and
  * `@cosyte/cli` is such a caller. Hand that loop a forged
  * `{ length: "9".repeat(120_000) }` and `m < spec.members.length` compares a

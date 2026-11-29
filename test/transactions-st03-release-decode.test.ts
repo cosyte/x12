@@ -39,7 +39,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  WARNING_CODES,
+  X12_WARNING_CODES,
   get277CADisposition,
   get277Status,
   get278Request,
@@ -239,7 +239,7 @@ describe("what the decode leaves alone", () => {
     const submission = get837Claims(delimiters, tx);
     expect(submission?.implementationConventionReference).toBe(" 005010X222A1 ");
     expect(submission?.warnings.map((w) => w.code)).toContain(
-      WARNING_CODES.X12_GUIDE_NOT_IMPLEMENTED,
+      X12_WARNING_CODES.X12_GUIDE_NOT_IMPLEMENTED,
     );
   });
 

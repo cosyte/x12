@@ -19,7 +19,7 @@ that is not an 837.
 ## Read a claim
 
 ```ts runnable
-import { parseX12, get837Claims, HL_LEVEL_CODES, WARNING_CODES } from "@cosyte/x12";
+import { parseX12, get837Claims, HL_LEVEL_CODES, X12_WARNING_CODES } from "@cosyte/x12";
 
 const raw837 = [
   "ISA*00*          *00*          *ZZ*SUBMITTER      *ZZ*RECEIVER       *260601*1200*^*00501*000000001*0*P*:~",
@@ -93,7 +93,7 @@ if (line?.variant === "P") {
 }
 
 // An unknown HI qualifier would be kept verbatim (codeSystem "unknown") and warned:
-sub.warnings.some((w) => w.code === WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER); // => false
+sub.warnings.some((w) => w.code === X12_WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER); // => false
 ```
 
 ## How the variant is decided
@@ -159,9 +159,9 @@ guide identifier a partner accepts is a partner fact rather than a spec fact, so
 not choose for you: state it on the envelope, and one value reaches both elements.
 
 ```ts runnable
-import { build837P, get837Claims, X12Decimal, type Build837Spec } from "@cosyte/x12";
+import { build837P, get837Claims, X12Decimal, type Build837Input } from "@cosyte/x12";
 
-const spec: Build837Spec = {
+const spec: Build837Input = {
   envelope: {
     senderId: "SUBMITTER",
     receiverId: "RECEIVER",
@@ -279,7 +279,7 @@ ending in a literal `?` merges with its successor. The behavior, in both directi
 
 ## Build a dental or an institutional claim
 
-`build837D` and `build837I` take the same [`Build837Spec`](./api/src.md#build837spec) as
+`build837D` and `build837I` take the same [`Build837Input`](./api/src.md#build837input) as
 `build837P`; only the service lines differ. A `variant: "D"` line is written as `SV3`, with its
 teeth as `TOO` segments after it, and a `variant: "I"` line as `SV2`, keyed by its revenue code.
 The reader hands the variant's own fields back on the line once you narrow on `variant`. Every line
@@ -291,12 +291,12 @@ import {
   build837I,
   get837Claims,
   X12Decimal,
-  type Build837ServiceLineSpec,
-  type Build837Spec,
+  type Build837ServiceLineInput,
+  type Build837Input,
 } from "@cosyte/x12";
 
 /** One claim from one billing provider, with the service lines given. */
-function claimSpec(provider: string, lines: readonly Build837ServiceLineSpec[]): Build837Spec {
+function claimSpec(provider: string, lines: readonly Build837ServiceLineInput[]): Build837Input {
   return {
     envelope: {
       senderId: "SUBMITTER",
@@ -426,4 +426,4 @@ if (room?.variant === "I") {
 - [Build and serialize X12](./emit-and-serialize.md): what every builder refuses.
 - Reference: [`get837Claims`](./api/src.md#get837claims),
   [`build837P`](./api/src.md#build837p), [`build837I`](./api/src.md#build837i),
-  [`build837D`](./api/src.md#build837d), [`Build837Spec`](./api/src.md#build837spec).
+  [`build837D`](./api/src.md#build837d), [`Build837Input`](./api/src.md#build837input).

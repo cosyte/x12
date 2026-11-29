@@ -79,7 +79,7 @@ review?.diagnoses[0]?.codeSystem; // => "ICD-10-CM"
 ## Build a request, then the response that answers it
 
 `build278Request(spec)` and `build278Response(spec)` take one spec shape,
-[`Build278Spec`](./api/src.md#build278spec), declare `005010X217` in `GS-08` and `ST-03`, compute
+[`Build278Input`](./api/src.md#build278input), declare `005010X217` in `GS-08` and `ST-03`, compute
 the HL spine (organization, requester, subscriber, optional dependent, review), and return an
 `X12Interchange`. Neither one sends anything, opens a socket or touches the filesystem.
 
@@ -88,7 +88,7 @@ that carries a `decision`, and `build278Response` refuses a decision with an emp
 response writes the `HCR-01` action code you give it, as given, and the reader hands it back the same.
 
 Every `HL-03` in this library is a library constant chosen by tree position, with a single
-exception: `Build278ReviewSpec.levelCode`, which you supply and which the guides limit to `EV`
+exception: `Build278ReviewInput.levelCode`, which you supply and which the guides limit to `EV`
 (patient event) and `SS` (service). A level outside those two emits a perfectly well-formed document
 whose review loop no reader opens, so the review **and its certification decision** would come back
 absent with no warning. Both builders therefore **refuse** an out-of-enum level rather than emit a
@@ -102,10 +102,10 @@ import {
   get278Response,
   serializeX12,
   ServicesReview278BuildError,
-  type Build278Spec,
+  type Build278Input,
 } from "@cosyte/x12";
 
-const request: Build278Spec = {
+const request: Build278Input = {
   envelope: {
     senderId: "SUBMITTER",
     receiverId: "UMOPAYER",
@@ -168,7 +168,7 @@ asRead?.reviews[0]?.hierarchy?.levelCode; // => "EV"
 asRead?.reviews[0]?.decision; // => undefined
 
 // The response reuses the request's parties and trace and adds the decision.
-const response: Build278Spec = {
+const response: Build278Input = {
   ...request,
   envelope: { ...request.envelope, senderId: "UMOPAYER", receiverId: "SUBMITTER" },
   header: { ...request.header, purposeCode: "11", referenceId: "AUTHRESP-202606" },
@@ -212,5 +212,5 @@ refused; // => "X12_278_BUILD_INVALID_SPEC"
   [`get278Request`](./api/src.md#get278request),
   [`build278Request`](./api/src.md#build278request),
   [`build278Response`](./api/src.md#build278response),
-  [`Build278Spec`](./api/src.md#build278spec),
+  [`Build278Input`](./api/src.md#build278input),
   [`ServicesReview278BuildError`](./api/src.md#servicesreview278builderror).

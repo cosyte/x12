@@ -39,7 +39,7 @@ import {
   parseX12,
   serializeX12,
   ServicesReview278BuildError,
-  type Build278Spec,
+  type Build278Input,
   type X12Interchange,
   type X12ServicesReview,
 } from "../src/index.js";
@@ -86,7 +86,7 @@ const REQUESTER = {
   idCode: "1234567893",
 } as const;
 
-const CANONICAL_SPEC: Build278Spec = {
+const CANONICAL_SPEC: Build278Input = {
   envelope: ENVELOPE,
   header: {
     structurePurposeCode: "0078",
@@ -215,7 +215,7 @@ describe("build278Request - round-trip fidelity", () => {
 });
 
 describe("build278Response - verbatim certification decision", () => {
-  const RESPONSE_SPEC: Build278Spec = {
+  const RESPONSE_SPEC: Build278Input = {
     ...CANONICAL_SPEC,
     header: { ...CANONICAL_SPEC.header, purposeCode: "11", referenceId: "AUTHRESP-202606" },
     subscriber: {
@@ -267,7 +267,7 @@ describe("build278Response - verbatim certification decision", () => {
 
 describe("build278 - HCR direction gate", () => {
   it("refuses a request review carrying an HCR decision (INVALID_SPEC)", () => {
-    const spec: Build278Spec = {
+    const spec: Build278Input = {
       ...CANONICAL_SPEC,
       subscriber: {
         ...CANONICAL_SPEC.subscriber,
@@ -287,7 +287,7 @@ describe("build278 - HCR direction gate", () => {
 
   it("refuses a response decision with an empty action code (INVALID_SPEC)", () => {
     // AC-6
-    const spec: Build278Spec = {
+    const spec: Build278Input = {
       ...CANONICAL_SPEC,
       subscriber: {
         ...CANONICAL_SPEC.subscriber,
@@ -306,7 +306,7 @@ describe("build278 - HCR direction gate", () => {
 });
 
 describe("build278 - dependent hierarchy", () => {
-  const DEPENDENT_SPEC: Build278Spec = {
+  const DEPENDENT_SPEC: Build278Input = {
     ...CANONICAL_SPEC,
     subscriber: {
       member: {
@@ -356,7 +356,7 @@ describe("build278 - dependent hierarchy", () => {
 
 describe("build278 - nested service review", () => {
   it("parents an SS service HL to its EV event HL", () => {
-    const spec: Build278Spec = {
+    const spec: Build278Input = {
       ...CANONICAL_SPEC,
       subscriber: {
         member: { entityIdentifierCode: "IL", entityTypeQualifier: "1", lastName: "DOE" },
@@ -388,7 +388,7 @@ describe("build278 - the review HL-03 level code (REFUSAL-MESSAGE-PHI-ECHO)", ()
   // but never constrained the VALUE, so a JS / JSON caller reached the wire
   // with anything.
 
-  const withLevel = (level: unknown): Build278Spec =>
+  const withLevel = (level: unknown): Build278Input =>
     ({
       ...CANONICAL_SPEC,
       subscriber: {
@@ -402,7 +402,7 @@ describe("build278 - the review HL-03 level code (REFUSAL-MESSAGE-PHI-ECHO)", ()
           },
         ],
       },
-    }) as unknown as Build278Spec;
+    }) as unknown as Build278Input;
 
   it("MEASURES the harm on bytes, because only bytes can make it", () => {
     // The honest document and the lying one differ by one element. Built with
@@ -458,7 +458,7 @@ describe("build278 - the review HL-03 level code (REFUSAL-MESSAGE-PHI-ECHO)", ()
                 ...spec.subscriber,
                 reviews: [{ levelCode: "ZZ", requestCategoryCode: "HS" }],
               },
-            } as unknown as Build278Spec)
+            } as unknown as Build278Input)
           : spec;
       try {
         build(forDirection);
@@ -490,7 +490,7 @@ describe("build278 - the review HL-03 level code (REFUSAL-MESSAGE-PHI-ECHO)", ()
           },
         ],
       },
-    } as unknown as Build278Spec;
+    } as unknown as Build278Input;
     expect(() => build278Request(nested)).toThrow(/HL-03 level code "XX"/u);
 
     const dependent = {
@@ -503,7 +503,7 @@ describe("build278 - the review HL-03 level code (REFUSAL-MESSAGE-PHI-ECHO)", ()
           reviews: [{ levelCode: "99", requestCategoryCode: "HS" }],
         },
       },
-    } as unknown as Build278Spec;
+    } as unknown as Build278Input;
     expect(() => build278Request(dependent)).toThrow(/HL-03 level code "99"/u);
   });
 
@@ -524,7 +524,7 @@ describe("build278 - the review HL-03 level code (REFUSAL-MESSAGE-PHI-ECHO)", ()
 
 describe("build278 - structural refusals", () => {
   it("refuses a subscriber with neither review nor dependent (INVALID_HIERARCHY)", () => {
-    const spec: Build278Spec = {
+    const spec: Build278Input = {
       ...CANONICAL_SPEC,
       subscriber: { member: { entityIdentifierCode: "IL", entityTypeQualifier: "1" } },
     };
@@ -540,7 +540,7 @@ describe("build278 - structural refusals", () => {
   });
 
   it("refuses a dependent with no review (INVALID_HIERARCHY)", () => {
-    const spec: Build278Spec = {
+    const spec: Build278Input = {
       ...CANONICAL_SPEC,
       subscriber: {
         member: { entityIdentifierCode: "IL", entityTypeQualifier: "1" },
@@ -561,7 +561,7 @@ describe("build278 - structural refusals", () => {
   });
 
   it("refuses a review with no request category code (INVALID_SPEC)", () => {
-    const spec: Build278Spec = {
+    const spec: Build278Input = {
       ...CANONICAL_SPEC,
       subscriber: {
         member: { entityIdentifierCode: "IL", entityTypeQualifier: "1" },
@@ -579,7 +579,7 @@ describe("build278 - structural refusals", () => {
   });
 
   it("refuses an over-long interchange control number (INVALID_SPEC)", () => {
-    const spec: Build278Spec = {
+    const spec: Build278Input = {
       ...CANONICAL_SPEC,
       envelope: { ...ENVELOPE, interchangeControlNumber: "0000000001" },
     };
@@ -619,7 +619,7 @@ describe("build278 - structural refusals", () => {
 
 describe("build278 - PHI safety", () => {
   it("structural-error message carries indices only, never a name / member id", () => {
-    const spec: Build278Spec = {
+    const spec: Build278Input = {
       ...CANONICAL_SPEC,
       subscriber: {
         member: {
@@ -644,7 +644,7 @@ describe("build278 - PHI safety", () => {
 
 describe("build278 - optional-field defaults", () => {
   it("round-trips a spec that omits the optional member / review fields", () => {
-    const spec: Build278Spec = {
+    const spec: Build278Input = {
       envelope: ENVELOPE,
       header: { structurePurposeCode: "0078" },
       utilizationManagementOrganization: {
@@ -846,7 +846,7 @@ describe("build278 - a review list entry that is not an object is refused", () =
 
   // A hole in a sparse array, or a `null` from a JSON spec, passed the
   // structural check and then threw an untyped TypeError while emitting.
-  const cases: readonly (readonly [string, Build278Spec])[] = [
+  const cases: readonly (readonly [string, Build278Input])[] = [
     [
       "a hole in subscriber.reviews",
       {

@@ -100,7 +100,7 @@ equation is `undefined` the equation cannot be run at all and you get
 alone stops firing on it when you upgrade.
 
 ```ts runnable
-import { parseX12, get835, WARNING_CODES } from "@cosyte/x12";
+import { parseX12, get835, X12_WARNING_CODES } from "@cosyte/x12";
 
 const raw =
   "ISA*00*          *00*          *ZZ*MEDPAY         *ZZ*CLINIC001      " +
@@ -124,8 +124,8 @@ const remit = get835(ix.delimiters, tx!)!;
 
 const doNotPost = remit.warnings.some(
   (w) =>
-    w.code === WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH ||
-    w.code === WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE,
+    w.code === X12_WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH ||
+    w.code === X12_WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE,
 );
 doNotPost; // => false
 

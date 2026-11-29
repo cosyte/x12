@@ -17,14 +17,14 @@ import { join } from "node:path";
 import fc from "fast-check";
 import { describe, it } from "vitest";
 
-import { FATAL_CODES, X12ParseError, get837Claims, parseX12 } from "../../src/index.js";
+import { X12_FATAL_CODES, X12ParseError, get837Claims, parseX12 } from "../../src/index.js";
 
 import { amplified, fuzzTimeout, withinBudget } from "./_fuzz-config.js";
 
 const FIXTURE_DIR = join(__dirname, "..", "fixtures", "claim");
 const fixtures = readdirSync(FIXTURE_DIR).filter((f) => f.endsWith(".edi"));
 
-const ALLOWED_FATAL_CODES = new Set<string>(Object.values(FATAL_CODES));
+const ALLOWED_FATAL_CODES = new Set<string>(Object.values(X12_FATAL_CODES));
 
 describe("get837Claims byte-flip fuzz (300 runs per fixture)", () => {
   for (const name of fixtures) {

@@ -47,7 +47,7 @@ import {
   buildInterchange,
   serializeX12,
 } from "../src/index.js";
-import type { InterchangeSpec, X12Interchange } from "../src/index.js";
+import type { InterchangeInput, X12Interchange } from "../src/index.js";
 import { parseX12 } from "../src/parser/index.js";
 
 function dec(value: string): X12Decimal {
@@ -65,7 +65,7 @@ function expectReadsAsItsBytes(ix: X12Interchange): void {
   expect(ix.warnings).toStrictEqual(reread.warnings);
 }
 
-const SPEC: InterchangeSpec = {
+const SPEC: InterchangeInput = {
   senderId: "SENDER",
   receiverId: "RECEIVER",
   interchangeDate: "250101",

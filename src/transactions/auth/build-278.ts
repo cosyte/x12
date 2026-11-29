@@ -37,12 +37,12 @@
 
 import { AUTH_278_BUILD_ERROR_CODES, ServicesReview278BuildError } from "./build-errors.js";
 import type {
-  Build278DependentSpec,
-  Build278EntitySpec,
-  Build278MemberSpec,
-  Build278ReviewSpec,
-  Build278Spec,
-  Build278SubscriberSpec,
+  Build278DependentInput,
+  Build278EntityInput,
+  Build278MemberInput,
+  Build278ReviewInput,
+  Build278Input,
+  Build278SubscriberInput,
 } from "./build-278-types.js";
 import { SegmentLog, builtInterchange } from "../../builder/assemble.js";
 import type { X12Interchange } from "../../parser/types.js";
@@ -126,7 +126,7 @@ const DEFAULT_REVIEW_LEVEL = "EV";
  *
  * This is the one HL-03 in the library the caller supplies. Every other level
  * on every builder's spine is a module constant selected by tree position, so
- * `Build278ReviewSpec.levelCode` is the only place an out-of-enum level can
+ * `Build278ReviewInput.levelCode` is the only place an out-of-enum level can
  * enter - which is why the guard is a two-member list here and nothing
  * anywhere else. @internal
  */
@@ -158,7 +158,7 @@ const REVIEW_LEVEL_CODES: readonly string[] = Object.freeze(["EV", "SS"]);
  * });
  * ```
  */
-export function build278Request(spec: Build278Spec): X12Interchange {
+export function build278Request(spec: Build278Input): X12Interchange {
   return buildServicesReview("005010X217", "request", spec);
 }
 
@@ -175,7 +175,7 @@ export function build278Request(spec: Build278Spec): X12Interchange {
  * @example
  * ```ts
  * import { build278Response } from "@cosyte/x12";
- * declare const base: import("@cosyte/x12").Build278Spec;
+ * declare const base: import("@cosyte/x12").Build278Input;
  * const ix = build278Response({
  *   ...base,
  *   subscriber: {
@@ -185,7 +185,7 @@ export function build278Request(spec: Build278Spec): X12Interchange {
  * }); // GS-08 = ST-03 = 005010X217, HCR*A1*AUTH123456
  * ```
  */
-export function build278Response(spec: Build278Spec): X12Interchange {
+export function build278Response(spec: Build278Input): X12Interchange {
   return buildServicesReview("005010X217", "response", spec);
 }
 
@@ -198,7 +198,7 @@ export function build278Response(spec: Build278Spec): X12Interchange {
 function buildServicesReview(
   version: ServicesReviewVersion,
   direction: "request" | "response",
-  spec: Build278Spec,
+  spec: Build278Input,
 ): X12Interchange {
   const { envelope } = spec;
 
@@ -404,7 +404,7 @@ function buildServicesReview(
  * empty). PHI-clean: messages carry structural indices, counts and X12 control
  * codes, never names / member ids / traces. @internal
  */
-function enforceStructuralSpec(spec: Build278Spec, direction: "request" | "response"): void {
+function enforceStructuralSpec(spec: Build278Input, direction: "request" | "response"): void {
   const subscriber = spec.subscriber;
   const subscriberReviews = requireCallerArray(
     subscriber.reviews,
@@ -467,10 +467,10 @@ function enforceStructuralSpec(spec: Build278Spec, direction: "request" | "respo
  * all. An ABSENT `levelCode` still defaults to `EV` and is untouched. @internal
  */
 function enforceReview(
-  review: Build278ReviewSpec | undefined,
+  review: Build278ReviewInput | undefined,
   locator: string,
   direction: "request" | "response",
-): asserts review is Build278ReviewSpec {
+): asserts review is Build278ReviewInput {
   // A hole in a sparse list, or a `null` from a JSON spec, used to be skipped
   // here and then read by the emitter, which threw an untyped TypeError.
   if (typeof review !== "object" || review === null) {
@@ -542,7 +542,7 @@ interface HlCounter {
  * reviews + an optional dependent subtree. @internal
  */
 function emitSubscriber(
-  subscriber: Build278SubscriberSpec,
+  subscriber: Build278SubscriberInput,
   parentHlId: string,
   direction: "request" | "response",
   body: string[],
@@ -564,7 +564,7 @@ function emitSubscriber(
 
 /** Emit the Loop 2000D dependent HL + member NM1/DMG + reviews. @internal */
 function emitDependent(
-  dependent: Build278DependentSpec,
+  dependent: Build278DependentInput,
   parentHlId: string,
   direction: "request" | "response",
   body: string[],
@@ -587,7 +587,7 @@ function emitDependent(
  * `"1"` when nested reviews are present. @internal
  */
 function emitReview(
-  review: Build278ReviewSpec,
+  review: Build278ReviewInput,
   parentHlId: string,
   direction: "request" | "response",
   body: string[],
@@ -679,7 +679,7 @@ function emitReview(
 }
 
 /** Emit an NM1 entity (UMO / requester / provider). @internal */
-function emitEntity(entity: Build278EntitySpec, body: string[], ctx: EmitContext): void {
+function emitEntity(entity: Build278EntityInput, body: string[], ctx: EmitContext): void {
   body.push(
     ctx.seg([
       "NM1",
@@ -697,7 +697,7 @@ function emitEntity(entity: Build278EntitySpec, body: string[], ctx: EmitContext
 }
 
 /** Emit an NM1 member name (subscriber / dependent) + optional DMG. @internal */
-function emitMember(member: Build278MemberSpec, body: string[], ctx: EmitContext): void {
+function emitMember(member: Build278MemberInput, body: string[], ctx: EmitContext): void {
   body.push(
     ctx.seg([
       "NM1",

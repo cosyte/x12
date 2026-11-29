@@ -57,7 +57,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   ALL_WARNING_MESSAGES,
-  WARNING_CODES,
+  X12_WARNING_CODES,
   get837Claims,
   parseX12,
   serviceSegmentWithoutLx,
@@ -160,7 +160,7 @@ describe("#71: a service segment with no LX is reported", () => {
     const sub = parse837(claimBody([SV1]));
     expect(sub.claims).toHaveLength(1);
     expect(sub.claims[0]?.serviceLines).toEqual([]);
-    expect(channel(sub)).toEqual([WARNING_CODES.X12_837_SERVICE_SEGMENT_WITHOUT_LX]);
+    expect(channel(sub)).toEqual([X12_WARNING_CODES.X12_837_SERVICE_SEGMENT_WITHOUT_LX]);
   });
 
   it("CONTROL: the same SV1 with its LX restored decodes and stays silent", () => {
@@ -174,12 +174,12 @@ describe("#71: a service segment with no LX is reported", () => {
   it("🩺 an SV1 with no LX and no CLM either is reported too", () => {
     const sub = parse837([...HEADER, SV1]);
     expect(sub.claims).toEqual([]);
-    expect(channel(sub)).toEqual([WARNING_CODES.X12_837_SERVICE_SEGMENT_WITHOUT_LX]);
+    expect(channel(sub)).toEqual([X12_WARNING_CODES.X12_837_SERVICE_SEGMENT_WITHOUT_LX]);
   });
 
   it("🩺 an SV1 in the header, before any HL, is reported", () => {
     const sub = parse837([SV1, ...HEADER, CLM]);
-    expect(channel(sub)).toEqual([WARNING_CODES.X12_837_SERVICE_SEGMENT_WITHOUT_LX]);
+    expect(channel(sub)).toEqual([X12_WARNING_CODES.X12_837_SERVICE_SEGMENT_WITHOUT_LX]);
   });
 
   for (const [name, seg] of [
@@ -190,7 +190,7 @@ describe("#71: a service segment with no LX is reported", () => {
     it(`🩺 all three service segments report: ${name}`, () => {
       const sub = parse837(claimBody([seg]));
       expect(sub.claims[0]?.serviceLines).toEqual([]);
-      expect(channel(sub)).toEqual([WARNING_CODES.X12_837_SERVICE_SEGMENT_WITHOUT_LX]);
+      expect(channel(sub)).toEqual([X12_WARNING_CODES.X12_837_SERVICE_SEGMENT_WITHOUT_LX]);
     });
   }
 
@@ -200,8 +200,8 @@ describe("#71: a service segment with no LX is reported", () => {
     const sub = parse837(claimBody([SV1, SV2]));
     const anchors = sub.warnings.map((w) => w.position.segmentIndex);
     expect(channel(sub)).toEqual([
-      WARNING_CODES.X12_837_SERVICE_SEGMENT_WITHOUT_LX,
-      WARNING_CODES.X12_837_SERVICE_SEGMENT_WITHOUT_LX,
+      X12_WARNING_CODES.X12_837_SERVICE_SEGMENT_WITHOUT_LX,
+      X12_WARNING_CODES.X12_837_SERVICE_SEGMENT_WITHOUT_LX,
     ]);
     expect(new Set(anchors).size).toBe(2);
   });
@@ -218,12 +218,12 @@ describe("#71: one loss is never reported twice under two codes", () => {
     // already named, at the segment that is present in every case.
     const sub = parse837([...HEADER, "LX*1~", SV1]);
     expect(sub.claims).toEqual([]);
-    expect(channel(sub)).toEqual([WARNING_CODES.X12_837_SERVICE_LINE_DROPPED]);
+    expect(channel(sub)).toEqual([X12_WARNING_CODES.X12_837_SERVICE_LINE_DROPPED]);
   });
 
   it("🩺 a dropped LX carrying TWO service segments still reports once", () => {
     const sub = parse837([...HEADER, "LX*1~", SV1, SV2]);
-    expect(channel(sub)).toEqual([WARNING_CODES.X12_837_SERVICE_LINE_DROPPED]);
+    expect(channel(sub)).toEqual([X12_WARNING_CODES.X12_837_SERVICE_LINE_DROPPED]);
   });
 
   it("🩺 a retained but undecoded line reports only X12_837_SERVICE_LINE_NOT_DECODED", () => {
@@ -232,7 +232,7 @@ describe("#71: one loss is never reported twice under two codes", () => {
     // Its SV2 decoded into nothing, but it decoded into a line that exists.
     const sub = parse837(claimBody(["LX*1~", SV2]));
     expect(sub.claims[0]?.serviceLines).toHaveLength(1);
-    expect(channel(sub)).toEqual([WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED]);
+    expect(channel(sub)).toEqual([X12_WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED]);
   });
 
   it("🩺 the suppression is scoped to the dropped LX, not to the rest of the walk", () => {
@@ -240,8 +240,8 @@ describe("#71: one loss is never reported twice under two codes", () => {
     // later orphan in the document. A fresh CLM re-arms it.
     const sub = parse837([...HEADER, "LX*1~", SV1, CLM, SV1]);
     expect(channel(sub)).toEqual([
-      WARNING_CODES.X12_837_SERVICE_LINE_DROPPED,
-      WARNING_CODES.X12_837_SERVICE_SEGMENT_WITHOUT_LX,
+      X12_WARNING_CODES.X12_837_SERVICE_LINE_DROPPED,
+      X12_WARNING_CODES.X12_837_SERVICE_SEGMENT_WITHOUT_LX,
     ]);
   });
 
@@ -257,9 +257,9 @@ describe("#71: one loss is never reported twice under two codes", () => {
       SV1, // no LX at all: without-LX
     ]);
     expect(channel(sub)).toEqual([
-      WARNING_CODES.X12_837_SERVICE_LINE_DROPPED,
-      WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED,
-      WARNING_CODES.X12_837_SERVICE_SEGMENT_WITHOUT_LX,
+      X12_WARNING_CODES.X12_837_SERVICE_LINE_DROPPED,
+      X12_WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED,
+      X12_WARNING_CODES.X12_837_SERVICE_SEGMENT_WITHOUT_LX,
     ]);
     expect(new Set(sub.warnings.map((w) => w.position.segmentIndex)).size).toBe(3);
   });
@@ -317,7 +317,7 @@ describe("#71: what X12_837_SERVICE_SEGMENT_WITHOUT_LX carries", () => {
       const sub = parse837(claimBody([seg]));
       expect(sub.variant).toBe("P");
       expect(sub.claims[0]?.serviceLines).toEqual([]);
-      expect(channel(sub)).toEqual([WARNING_CODES.X12_837_SERVICE_SEGMENT_WITHOUT_LX]);
+      expect(channel(sub)).toEqual([X12_WARNING_CODES.X12_837_SERVICE_SEGMENT_WITHOUT_LX]);
     }
   });
 
@@ -348,9 +348,9 @@ describe("#71: what X12_837_SERVICE_SEGMENT_WITHOUT_LX carries", () => {
     // `revenueCode`, and this repo distinguishes the two by rule.
     expect(stray.claims[0]?.serviceLines[0]?.procedureCode).toBeUndefined();
     expect(channel(stray)).toEqual([
-      WARNING_CODES.X12_837_AMBIGUOUS_VARIANT,
-      WARNING_CODES.X12_837_SERVICE_SEGMENT_WITHOUT_LX,
-      WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED,
+      X12_WARNING_CODES.X12_837_AMBIGUOUS_VARIANT,
+      X12_WARNING_CODES.X12_837_SERVICE_SEGMENT_WITHOUT_LX,
+      X12_WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED,
     ]);
 
     // CONTROL: the same document without the stray segment reads correctly.
@@ -367,7 +367,7 @@ describe("#71: what X12_837_SERVICE_SEGMENT_WITHOUT_LX carries", () => {
     expect(typed.variant).toBe("P");
     expect(typed.claims[0]?.serviceLines[0]?.charge?.toString()).toBe("8500");
     expect(typed.claims[0]?.serviceLines[0]?.procedureCode).toBe("99213");
-    expect(channel(typed)).toEqual([WARNING_CODES.X12_837_SERVICE_SEGMENT_WITHOUT_LX]);
+    expect(channel(typed)).toEqual([X12_WARNING_CODES.X12_837_SERVICE_SEGMENT_WITHOUT_LX]);
 
     // And the fallback takes the FIRST SVx: a stray SV2 placed AFTER the
     // conformant line changes nothing. Every sentence about this says
@@ -384,8 +384,8 @@ describe("#71: what X12_837_SERVICE_SEGMENT_WITHOUT_LX carries", () => {
     // `[AMBIGUOUS]` alone until that change, and its going red is the finding
     // rather than a regression: it was the pin ON that silence.
     expect(channel(trailing)).toEqual([
-      WARNING_CODES.X12_837_AMBIGUOUS_VARIANT,
-      WARNING_CODES.X12_837_SERVICE_SEGMENT_REPEATED,
+      X12_WARNING_CODES.X12_837_AMBIGUOUS_VARIANT,
+      X12_WARNING_CODES.X12_837_SERVICE_SEGMENT_REPEATED,
     ]);
   });
 
@@ -397,7 +397,7 @@ describe("#71: what X12_837_SERVICE_SEGMENT_WITHOUT_LX carries", () => {
     expect(sub.claims[0]?.serviceLines).toHaveLength(1);
     expect(sub.claims[0]?.serviceLines[0]?.charge?.toString()).toBe("8500");
     expect(sub.claims[1]?.serviceLines).toEqual([]);
-    expect(channel(sub)).toEqual([WARNING_CODES.X12_837_SERVICE_SEGMENT_WITHOUT_LX]);
+    expect(channel(sub)).toEqual([X12_WARNING_CODES.X12_837_SERVICE_SEGMENT_WITHOUT_LX]);
   });
 
   it("the segments stay verbatim on the transaction set", () => {

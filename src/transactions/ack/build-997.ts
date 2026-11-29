@@ -21,14 +21,14 @@ import { requireCallerSegment } from "../../builder/caller-segment.js";
 
 import {
   buildAcknowledgment,
-  type AckElementErrorSpec,
-  type AckSegmentErrorSpec,
-  type AckSpec,
-  type AckTransactionResponseSpec,
+  type AckElementErrorInput,
+  type AckSegmentErrorInput,
+  type AckInput,
+  type AckTransactionResponseInput,
 } from "./build-999.js";
 import { X12_997_SET_DISPOSITION_CODES, X12_ACK_DISPOSITION_CODES } from "./codes.js";
 import { ACK_BUILD_ERROR_CODES, AckBuildError } from "./errors.js";
-import type { Build997Spec } from "./types.js";
+import type { Build997Input } from "./types.js";
 
 /** Refuse with this module's typed error. @internal */
 function refuseSpec(message: string): never {
@@ -71,7 +71,7 @@ function refuseSpec(message: string): never {
  * serializeX12(ix); // "ISA*00*...~GS*FA*RECEIVER*SENDER*20260601*1200*1*X*005010~ST*997*0001~AK1*HC*7~..."
  * ```
  */
-export function build997(spec: Build997Spec): X12Interchange {
+export function build997(spec: Build997Input): X12Interchange {
   // Every field is read once, here, into fresh plain objects, and the writer
   // is handed that snapshot rather than the caller's spec: a getter or a
   // prototype cannot show one answer to these checks and another to the
@@ -105,7 +105,7 @@ const ENVELOPE_FIELDS = [
  * refusing on the way what a 997 cannot carry. Fields the writer does not
  * read are not copied. @internal
  */
-function snapshot(spec: Build997Spec): AckSpec {
+function snapshot(spec: Build997Input): AckInput {
   const source = spec.envelope as unknown as Readonly<Record<string, unknown>>;
   const envelope: Record<string, unknown> = {};
   for (const field of ENVELOPE_FIELDS) {
@@ -138,7 +138,7 @@ function snapshot(spec: Build997Spec): AckSpec {
   const versionRelease = group.versionRelease;
   const groupCodes = copyList(group.syntaxErrorCodes, "functionalGroup.syntaxErrorCodes");
 
-  const transactionResponses: AckTransactionResponseSpec[] = [];
+  const transactionResponses: AckTransactionResponseInput[] = [];
   let r = 0;
   for (const response of requireCallerEntries(
     group.transactionResponses,
@@ -152,7 +152,7 @@ function snapshot(spec: Build997Spec): AckSpec {
         `build997: transactionResponses[${String(r)}].disposition (AK5-01) must be one of A, E, M, R, W or X, the codes of code list 717, which has no P.`,
       );
     }
-    const segmentErrors: AckSegmentErrorSpec[] = [];
+    const segmentErrors: AckSegmentErrorInput[] = [];
     let s = 0;
     for (const segError of requireCallerEntries(
       response.segmentErrors,
@@ -176,7 +176,7 @@ function snapshot(spec: Build997Spec): AckSpec {
       const segmentIdCode = segError.segmentIdCode;
       const loopIdentifier = segError.loopIdentifier;
       const segmentCode = segError.syntaxErrorCode;
-      const elementErrors: AckElementErrorSpec[] = [];
+      const elementErrors: AckElementErrorInput[] = [];
       let e = 0;
       for (const elemError of requireCallerEntries(
         segError.elementErrors,
@@ -240,7 +240,7 @@ function snapshot(spec: Build997Spec): AckSpec {
   }
 
   return {
-    envelope: envelope as unknown as AckSpec["envelope"],
+    envelope: envelope as unknown as AckInput["envelope"],
     functionalGroup: {
       functionalIdCode,
       groupControlNumber,

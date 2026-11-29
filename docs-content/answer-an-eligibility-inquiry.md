@@ -29,13 +29,13 @@ import {
   get271Eligibility,
   serializeX12,
   X12Decimal,
-  type Build271Spec,
+  type Build271Input,
 } from "@cosyte/x12";
 
 const traceFromThe270 = "ELIG20220627001"; // pulled from the inbound 270's TRN-02
 const referenceFromThe270 = "REQ-0001"; // pulled from the inbound 270's BHT-03
 
-const spec: Build271Spec = {
+const spec: Build271Input = {
   envelope: {
     senderId: "MEDPAY",
     receiverId: "PROVIDER",
@@ -187,5 +187,5 @@ list one you can report as "no benefits of that kind". The `AAA` segments also s
 - [Build and serialize X12](./emit-and-serialize.md): what every builder refuses.
 - Reference: [`build271`](./api/src.md#build271),
   [`get271Eligibility`](./api/src.md#get271eligibility),
-  [`Build271Spec`](./api/src.md#build271spec),
-  [`Build271HeaderSpec`](./api/src.md#build271headerspec).
+  [`Build271Input`](./api/src.md#build271input),
+  [`Build271HeaderInput`](./api/src.md#build271headerinput).

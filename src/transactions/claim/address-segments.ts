@@ -24,7 +24,7 @@
 /**
  * Structural view of an address, satisfied by both the read side's
  * `X12ClaimAddress` (whose optional fields are `string | undefined`) and the
- * build side's `Build837AddressSpec` (whose are `?: string`). Deliberately
+ * build side's `Build837AddressInput` (whose are `?: string`). Deliberately
  * structural rather than a shared nominal type: the two surfaces are public
  * and independently versioned, and unifying them would be a breaking change
  * to both for no consumer benefit.

@@ -1,5 +1,5 @@
 /**
- * Re-derive a {@link Build276Spec} from a decoded {@link X12StatusInquiry}, so
+ * Re-derive a {@link Build276Input} from a decoded {@link X12StatusInquiry}, so
  * a document read off the wire can be emitted again.
  *
  * Shared by `test/transactions-status-276-build.test.ts` (which uses it for the
@@ -20,13 +20,13 @@
  */
 
 import type {
-  Build276ClaimSpec,
-  Build276DateSpec,
-  Build276NameSpec,
-  Build276ReferenceSpec,
-  Build276ServiceLineSpec,
-  Build276Spec,
-  Build276TraceSpec,
+  Build276ClaimInput,
+  Build276DateInput,
+  Build276NameInput,
+  Build276ReferenceInput,
+  Build276ServiceLineInput,
+  Build276Input,
+  Build276TraceInput,
   X12StatusInquiry,
   X12StatusInquiryClaim,
   X12StatusInquiryDate,
@@ -36,7 +36,7 @@ import type {
   X12StatusInquiryTrace,
 } from "../../src/index.js";
 
-export function nameSpec(name: X12StatusInquiryName | undefined): Build276NameSpec {
+export function nameSpec(name: X12StatusInquiryName | undefined): Build276NameInput {
   if (name === undefined) throw new Error("status-inquiry-spec: a level came back with no name");
   return {
     entityIdentifierCode: name.entityIdentifierCode,
@@ -54,7 +54,7 @@ export function nameSpec(name: X12StatusInquiryName | undefined): Build276NameSp
   };
 }
 
-export function traceSpec(trace: X12StatusInquiryTrace | undefined): Build276TraceSpec {
+export function traceSpec(trace: X12StatusInquiryTrace | undefined): Build276TraceInput {
   if (trace === undefined) throw new Error("status-inquiry-spec: a claim came back with no trace");
   return {
     traceTypeCode: trace.traceTypeCode,
@@ -68,7 +68,7 @@ export function traceSpec(trace: X12StatusInquiryTrace | undefined): Build276Tra
   };
 }
 
-export function referenceSpec(ref: X12StatusInquiryReference): Build276ReferenceSpec {
+export function referenceSpec(ref: X12StatusInquiryReference): Build276ReferenceInput {
   return {
     qualifier: ref.qualifier,
     value: ref.value,
@@ -76,11 +76,11 @@ export function referenceSpec(ref: X12StatusInquiryReference): Build276Reference
   };
 }
 
-export function dateSpec(date: X12StatusInquiryDate): Build276DateSpec {
+export function dateSpec(date: X12StatusInquiryDate): Build276DateInput {
   return { qualifier: date.qualifier, formatQualifier: date.formatQualifier, value: date.value };
 }
 
-export function serviceLineSpec(line: X12StatusInquiryServiceLine): Build276ServiceLineSpec {
+export function serviceLineSpec(line: X12StatusInquiryServiceLine): Build276ServiceLineInput {
   return {
     ...(line.procedure === undefined
       ? {}
@@ -102,7 +102,7 @@ export function serviceLineSpec(line: X12StatusInquiryServiceLine): Build276Serv
   };
 }
 
-export function claimSpec(claim: X12StatusInquiryClaim): Build276ClaimSpec {
+export function claimSpec(claim: X12StatusInquiryClaim): Build276ClaimInput {
   return {
     trace: traceSpec(claim.trace),
     references: claim.references.map(referenceSpec),
@@ -115,8 +115,8 @@ export function claimSpec(claim: X12StatusInquiryClaim): Build276ClaimSpec {
 /** Re-derive the build spec from a decoded model, so the emit can be re-run. */
 export function specFromModel(
   model: X12StatusInquiry,
-  envelope: Build276Spec["envelope"],
-): Build276Spec {
+  envelope: Build276Input["envelope"],
+): Build276Input {
   return {
     envelope,
     ...(model.header === undefined

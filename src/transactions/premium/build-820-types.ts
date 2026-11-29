@@ -25,8 +25,8 @@ import type { X12Decimal } from "../../decimal.js";
  *
  * @example
  * ```ts
- * import type { Build820EnvelopeSpec } from "@cosyte/x12";
- * const env: Build820EnvelopeSpec = {
+ * import type { Build820EnvelopeInput } from "@cosyte/x12";
+ * const env: Build820EnvelopeInput = {
  *   senderId: "EMPLOYERCO", receiverId: "MEDPAY",
  *   interchangeDate: "260601", interchangeTime: "1200",
  *   interchangeControlNumber: "000000001",
@@ -34,7 +34,7 @@ import type { X12Decimal } from "../../decimal.js";
  * };
  * ```
  */
-export interface Build820EnvelopeSpec {
+export interface Build820EnvelopeInput {
   /** ISA-06 - interchange sender id (padded to 15 on emit). */
   readonly senderId: string;
   /** ISA-08 - interchange receiver id (padded to 15 on emit). */
@@ -81,16 +81,16 @@ export interface Build820EnvelopeSpec {
  *
  * @example
  * ```ts
- * import type { Build820PaymentSpec } from "@cosyte/x12";
+ * import type { Build820PaymentInput } from "@cosyte/x12";
  * import { X12Decimal } from "@cosyte/x12";
- * const bpr: Build820PaymentSpec = {
+ * const bpr: Build820PaymentInput = {
  *   transactionHandlingCode: "I",
  *   totalPremiumAmount: X12Decimal.fromString("12500.00")!,
  *   creditDebitFlag: "C", method: "ACH", paymentDate: "20260601",
  * };
  * ```
  */
-export interface Build820PaymentSpec {
+export interface Build820PaymentInput {
   /** BPR-01 - transaction handling code (`I` remittance + payment, `H` notification, …). */
   readonly transactionHandlingCode: string;
   /** BPR-02 - total premium amount the bank moved. */
@@ -112,13 +112,13 @@ export interface Build820PaymentSpec {
  *
  * @example
  * ```ts
- * import type { Build820TraceSpec } from "@cosyte/x12";
- * const trn: Build820TraceSpec = {
+ * import type { Build820TraceInput } from "@cosyte/x12";
+ * const trn: Build820TraceInput = {
  *   traceTypeCode: "1", referenceId: "PREM-202606", originatingCompanyId: "1512345678",
  * };
  * ```
  */
-export interface Build820TraceSpec {
+export interface Build820TraceInput {
   /** TRN-01 - trace type code (`1` current transaction trace numbers). */
   readonly traceTypeCode: string;
   /** TRN-02 - reference identification (the trace / check number). */
@@ -135,13 +135,13 @@ export interface Build820TraceSpec {
  *
  * @example
  * ```ts
- * import type { Build820AddressSpec } from "@cosyte/x12";
- * const a: Build820AddressSpec = {
+ * import type { Build820AddressInput } from "@cosyte/x12";
+ * const a: Build820AddressInput = {
  *   lines: ["500 CORPORATE BLVD"], city: "COLUMBUS", state: "OH", postalCode: "43004",
  * };
  * ```
  */
-export interface Build820AddressSpec {
+export interface Build820AddressInput {
   /** N3 address lines (1-2). */
   readonly lines: readonly string[];
   /** N4-01 - city. */
@@ -161,11 +161,11 @@ export interface Build820AddressSpec {
  *
  * @example
  * ```ts
- * import type { Build820ReferenceSpec } from "@cosyte/x12";
- * const ref: Build820ReferenceSpec = { qualifier: "38", value: "POL-0001" };
+ * import type { Build820ReferenceInput } from "@cosyte/x12";
+ * const ref: Build820ReferenceInput = { qualifier: "38", value: "POL-0001" };
  * ```
  */
-export interface Build820ReferenceSpec {
+export interface Build820ReferenceInput {
   /** REF-01 - reference identification qualifier. */
   readonly qualifier: string;
   /** REF-02 - reference identification value. */
@@ -181,11 +181,11 @@ export interface Build820ReferenceSpec {
  *
  * @example
  * ```ts
- * import type { Build820DateSpec } from "@cosyte/x12";
- * const d: Build820DateSpec = { qualifier: "582", value: "20260601" };
+ * import type { Build820DateInput } from "@cosyte/x12";
+ * const d: Build820DateInput = { qualifier: "582", value: "20260601" };
  * ```
  */
-export interface Build820DateSpec {
+export interface Build820DateInput {
   /** DTM-01 - date/time qualifier. */
   readonly qualifier: string;
   /** DTM-02 - verbatim CCYYMMDD date. */
@@ -198,13 +198,13 @@ export interface Build820DateSpec {
  *
  * @example
  * ```ts
- * import type { Build820PartySpec } from "@cosyte/x12";
- * const remitter: Build820PartySpec = {
+ * import type { Build820PartyInput } from "@cosyte/x12";
+ * const remitter: Build820PartyInput = {
  *   entityIdentifierCode: "PR", name: "EMPLOYER CO", idQualifier: "FI", idCode: "FEIN123",
  * };
  * ```
  */
-export interface Build820PartySpec {
+export interface Build820PartyInput {
   /** N1-01 - entity identifier code (`PE` receiver / `PR` / `RM` remitter). */
   readonly entityIdentifierCode: string;
   /** N1-02 - party name. */
@@ -214,9 +214,9 @@ export interface Build820PartySpec {
   /** N1-04 - identification code. */
   readonly idCode?: string;
   /** N3 + N4 address block. */
-  readonly address?: Build820AddressSpec;
+  readonly address?: Build820AddressInput;
   /** REF supplemental identifiers. */
-  readonly references?: readonly Build820ReferenceSpec[];
+  readonly references?: readonly Build820ReferenceInput[];
 }
 
 /**
@@ -226,13 +226,13 @@ export interface Build820PartySpec {
  *
  * @example
  * ```ts
- * import type { Build820EntitySpec } from "@cosyte/x12";
- * const e: Build820EntitySpec = {
+ * import type { Build820EntityInput } from "@cosyte/x12";
+ * const e: Build820EntityInput = {
  *   assignedNumber: "1", entityIdentifierCode: "2J", idQualifier: "94", idCode: "GRP-0001",
  * };
  * ```
  */
-export interface Build820EntitySpec {
+export interface Build820EntityInput {
   /** ENT-01 - assigned number. */
   readonly assignedNumber?: string;
   /** ENT-02 - entity identifier code. */
@@ -251,14 +251,14 @@ export interface Build820EntitySpec {
  *
  * @example
  * ```ts
- * import type { Build820PersonSpec } from "@cosyte/x12";
- * const p: Build820PersonSpec = {
+ * import type { Build820PersonInput } from "@cosyte/x12";
+ * const p: Build820PersonInput = {
  *   entityIdentifierCode: "IL", lastName: "DOE", firstName: "JANE",
  *   idQualifier: "34", idCode: "MBR0001",
  * };
  * ```
  */
-export interface Build820PersonSpec {
+export interface Build820PersonInput {
   /** NM1-01 - entity identifier code (`IL` insured, …). */
   readonly entityIdentifierCode: string;
   /** NM1-03 - last name. */
@@ -284,14 +284,14 @@ export interface Build820PersonSpec {
  *
  * @example
  * ```ts
- * import type { Build820OpenItemSpec } from "@cosyte/x12";
+ * import type { Build820OpenItemInput } from "@cosyte/x12";
  * import { X12Decimal } from "@cosyte/x12";
- * const o: Build820OpenItemSpec = {
+ * const o: Build820OpenItemInput = {
  *   qualifier: "AZ", referenceId: "POL-0001", amountPaid: X12Decimal.fromString("250.00")!,
  * };
  * ```
  */
-export interface Build820OpenItemSpec {
+export interface Build820OpenItemInput {
   /** RMR-01 - reference id qualifier (`11`, `IK`, `AZ`, …). */
   readonly qualifier: string;
   /** RMR-02 - reference id (policy / invoice number). */
@@ -310,14 +310,14 @@ export interface Build820OpenItemSpec {
  *
  * @example
  * ```ts
- * import type { Build820AdjustmentSpec } from "@cosyte/x12";
+ * import type { Build820AdjustmentInput } from "@cosyte/x12";
  * import { X12Decimal } from "@cosyte/x12";
- * const a: Build820AdjustmentSpec = {
+ * const a: Build820AdjustmentInput = {
  *   amount: X12Decimal.fromString("-25.00")!, reasonCode: "53",
  * };
  * ```
  */
-export interface Build820AdjustmentSpec {
+export interface Build820AdjustmentInput {
   /** ADX-01 - signed monetary adjustment. */
   readonly amount: X12Decimal;
   /** ADX-02 - adjustment reason code (`52` credit memo, `53` debit memo, …). */
@@ -341,27 +341,27 @@ export interface Build820AdjustmentSpec {
  *
  * @example
  * ```ts
- * import type { Build820RemittanceSpec } from "@cosyte/x12";
+ * import type { Build820RemittanceInput } from "@cosyte/x12";
  * import { X12Decimal } from "@cosyte/x12";
- * const r: Build820RemittanceSpec = {
+ * const r: Build820RemittanceInput = {
  *   individual: { entityIdentifierCode: "IL", lastName: "DOE", idQualifier: "34", idCode: "MBR0001" },
  *   openItems: [{ qualifier: "AZ", referenceId: "POL-0001", amountPaid: X12Decimal.fromString("250.00")! }],
  * };
  * ```
  */
-export interface Build820RemittanceSpec {
+export interface Build820RemittanceInput {
   /** ENT entity (Loop 2000A organization summary). */
-  readonly entity?: Build820EntitySpec;
+  readonly entity?: Build820EntityInput;
   /** NM1 individual (member). */
-  readonly individual?: Build820PersonSpec;
+  readonly individual?: Build820PersonInput;
   /** REF supplemental identifiers for the loop. */
-  readonly references?: readonly Build820ReferenceSpec[];
+  readonly references?: readonly Build820ReferenceInput[];
   /** DTM dates for the loop. */
-  readonly dates?: readonly Build820DateSpec[];
+  readonly dates?: readonly Build820DateInput[];
   /** RMR open items (≥ 1 required). */
-  readonly openItems: readonly Build820OpenItemSpec[];
+  readonly openItems: readonly Build820OpenItemInput[];
   /** ADX adjustments for the loop. */
-  readonly adjustments?: readonly Build820AdjustmentSpec[];
+  readonly adjustments?: readonly Build820AdjustmentInput[];
 }
 
 /**
@@ -373,8 +373,8 @@ export interface Build820RemittanceSpec {
  *
  * @example
  * ```ts
- * import { build820, X12Decimal, type Build820Spec } from "@cosyte/x12";
- * const spec: Build820Spec = {
+ * import { build820, X12Decimal, type Build820Input } from "@cosyte/x12";
+ * const spec: Build820Input = {
  *   envelope: {
  *     senderId: "EMPLOYERCO", receiverId: "MEDPAY",
  *     interchangeDate: "260601", interchangeTime: "1200",
@@ -399,17 +399,17 @@ export interface Build820RemittanceSpec {
  * const ix = build820(spec);
  * ```
  */
-export interface Build820Spec {
+export interface Build820Input {
   /** Interchange / group / transaction identity. */
-  readonly envelope: Build820EnvelopeSpec;
+  readonly envelope: Build820EnvelopeInput;
   /** BPR payment header. */
-  readonly payment: Build820PaymentSpec;
+  readonly payment: Build820PaymentInput;
   /** TRN traces (≥ 1 required). */
-  readonly traces: readonly Build820TraceSpec[];
+  readonly traces: readonly Build820TraceInput[];
   /** Loop 1000A premium receiver (N1*PE). */
-  readonly receiver?: Build820PartySpec;
+  readonly receiver?: Build820PartyInput;
   /** Loop 1000B premium payer / remitter (N1*PR / N1*RM). */
-  readonly remitter?: Build820PartySpec;
+  readonly remitter?: Build820PartyInput;
   /** Loop 2000 remittance detail (≥ 1 required). */
-  readonly remittances: readonly Build820RemittanceSpec[];
+  readonly remittances: readonly Build820RemittanceInput[];
 }

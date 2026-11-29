@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 import {
   detectDelimiters,
   DELIMITER_POSITIONS,
-  FATAL_CODES,
+  X12_FATAL_CODES,
   ISA_MIN_LENGTH,
   X12ParseError,
 } from "../src/index.js";
@@ -54,7 +54,7 @@ describe("detectDelimiters - Tier-3 fatals", () => {
     } catch (err) {
       expect(err).toBeInstanceOf(X12ParseError);
       if (err instanceof X12ParseError) {
-        expect(err.code).toBe(FATAL_CODES.X12_NO_ISA_HEADER);
+        expect(err.code).toBe(X12_FATAL_CODES.X12_NO_ISA_HEADER);
       }
     }
   });
@@ -68,7 +68,7 @@ describe("detectDelimiters - Tier-3 fatals", () => {
     } catch (err) {
       expect(err).toBeInstanceOf(X12ParseError);
       if (err instanceof X12ParseError) {
-        expect(err.code).toBe(FATAL_CODES.X12_ISA_TOO_SHORT);
+        expect(err.code).toBe(X12_FATAL_CODES.X12_ISA_TOO_SHORT);
       }
     }
   });
@@ -83,7 +83,7 @@ describe("detectDelimiters - Tier-3 fatals", () => {
     } catch (err) {
       expect(err).toBeInstanceOf(X12ParseError);
       if (err instanceof X12ParseError) {
-        expect(err.code).toBe(FATAL_CODES.X12_INVALID_DELIMITERS);
+        expect(err.code).toBe(X12_FATAL_CODES.X12_INVALID_DELIMITERS);
       }
     }
   });
@@ -96,7 +96,7 @@ describe("detectDelimiters - Tier-3 fatals", () => {
     } catch (err) {
       expect(err).toBeInstanceOf(X12ParseError);
       if (err instanceof X12ParseError) {
-        expect(err.code).toBe(FATAL_CODES.X12_INVALID_DELIMITERS);
+        expect(err.code).toBe(X12_FATAL_CODES.X12_INVALID_DELIMITERS);
       }
     }
   });
@@ -114,7 +114,7 @@ describe("detectDelimiters - Tier-3 fatals", () => {
     } catch (err) {
       expect(err).toBeInstanceOf(X12ParseError);
       if (err instanceof X12ParseError) {
-        expect(err.code).toBe(FATAL_CODES.X12_INVALID_DELIMITERS);
+        expect(err.code).toBe(X12_FATAL_CODES.X12_INVALID_DELIMITERS);
       }
     }
   });
@@ -148,9 +148,9 @@ describe("detectDelimiters - Tier-3 fatals", () => {
     }
     expect([...codes].sort()).toEqual(
       [
-        FATAL_CODES.X12_INVALID_DELIMITERS,
-        FATAL_CODES.X12_ISA_TOO_SHORT,
-        FATAL_CODES.X12_NO_ISA_HEADER,
+        X12_FATAL_CODES.X12_INVALID_DELIMITERS,
+        X12_FATAL_CODES.X12_ISA_TOO_SHORT,
+        X12_FATAL_CODES.X12_NO_ISA_HEADER,
       ].sort(),
     );
   });

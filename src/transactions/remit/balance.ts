@@ -3,7 +3,7 @@
  * a remit parser - a dropped decimal or a wrong-sign adjustment posts
  * cash to the wrong dollar. These checks NEVER silently rebalance: a
  * failed invariant emits an {@link
- * "../../parser/warnings.js".WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH}
+ * "../../parser/warnings.js".X12_WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH}
  * naming which TR3 equation broke, and the model still resolves with the
  * verbatim inbound amounts. The amounts themselves are NOT rendered into
  * the message: an EDI amount is a consumer-controlled element like any
@@ -39,7 +39,7 @@
  * `X12Decimal | undefined` on the model, and `undefined` means this library
  * decoded no value from that element. Where any term of an invariant is
  * `undefined` the check emits
- * {@link "../../parser/warnings.js".WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE}
+ * {@link "../../parser/warnings.js".X12_WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE}
  * and never `X12_835_REMIT_BALANCE_MISMATCH`: the mismatch code asserts a
  * computed inequality between amounts the sender supplied, and there is no
  * such computation to report. Substituting `0` for the absent term is what

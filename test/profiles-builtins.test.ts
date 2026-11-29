@@ -23,7 +23,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { defineProfile, get835, parseX12, profiles } from "../src/index.js";
+import { defineX12Profile, get835, parseX12, x12Profiles } from "../src/index.js";
 import { AVAILITY_SPEC } from "../src/profiles/availity.js";
 import { BCBS_COMMON_SPEC } from "../src/profiles/bcbsCommon.js";
 import type { X12Profile, X12ProfileConformance } from "../src/index.js";
@@ -34,7 +34,7 @@ function readFixture(relPath: string): string {
   return readFileSync(join(FIXTURE_ROOT, relPath), "utf8").trimEnd();
 }
 
-const ALL_BUILTINS: readonly X12Profile[] = Object.values(profiles);
+const ALL_BUILTINS: readonly X12Profile[] = Object.values(x12Profiles);
 
 /**
  * Per-quirk demonstrators, keyed by `${profile.name}/${quirk.id}`. Each
@@ -179,7 +179,7 @@ describe("profile-on / profile-off divergence - attribution only, no data loss",
   it("parses identical groups + warnings with and without a profile", () => {
     const raw = readFixture("remit/835-availity-quirk.edi");
     const off = parseX12(raw);
-    const on = parseX12(raw, { profile: profiles.availity });
+    const on = parseX12(raw, { profile: x12Profiles.availity });
 
     // The only difference is attribution.
     expect(on.profile?.name).toBe("availity");
@@ -192,15 +192,15 @@ describe("profile-on / profile-off divergence - attribution only, no data loss",
   });
 });
 
-describe("built-in profiles are what defineProfile makes of their specs", () => {
-  // The built-ins skip `defineProfile`'s checks so an import does not run them; this holds each
+describe("built-in profiles are what defineX12Profile makes of their specs", () => {
+  // The built-ins skip `defineX12Profile`'s checks so an import does not run them; this holds each
   // to the checked factory, so a spec that would fail a check, or an assembly that drifted from
   // it, fails here.
   it.each([
-    ["availity", profiles.availity, AVAILITY_SPEC],
-    ["bcbsCommon", profiles.bcbsCommon, BCBS_COMMON_SPEC],
+    ["availity", x12Profiles.availity, AVAILITY_SPEC],
+    ["bcbsCommon", x12Profiles.bcbsCommon, BCBS_COMMON_SPEC],
   ] as const)("%s", (_name, builtIn, spec) => {
-    const checked = defineProfile(spec);
+    const checked = defineX12Profile(spec);
     expect(builtIn).toStrictEqual({ ...checked, describe: builtIn.describe });
     expect(Object.keys(builtIn)).toEqual(Object.keys(checked));
     expect(Object.isFrozen(builtIn)).toBe(true);

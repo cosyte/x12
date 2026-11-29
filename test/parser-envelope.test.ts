@@ -14,9 +14,9 @@ import { describe, expect, it } from "vitest";
 
 import {
   ALL_WARNING_MESSAGES,
-  FATAL_CODES,
+  X12_FATAL_CODES,
   parseX12,
-  WARNING_CODES,
+  X12_WARNING_CODES,
   X12ParseError,
   type X12ParseWarning,
 } from "../src/index.js";
@@ -106,7 +106,7 @@ describe("parseX12 - Tier-3 fatals", () => {
     } catch (err) {
       expect(err).toBeInstanceOf(X12ParseError);
       if (err instanceof X12ParseError) {
-        expect(err.code).toBe(FATAL_CODES.X12_EMPTY_INPUT);
+        expect(err.code).toBe(X12_FATAL_CODES.X12_EMPTY_INPUT);
         expect(err.snippet).toBe("");
       }
     }
@@ -118,7 +118,7 @@ describe("parseX12 - Tier-2 warnings", () => {
     const raw = buildInterchange({ version: "00401" });
     const ix = parseX12(raw);
     const codes = ix.warnings.map((w) => w.code);
-    expect(codes).toContain(WARNING_CODES.X12_PRE_005010);
+    expect(codes).toContain(X12_WARNING_CODES.X12_PRE_005010);
   });
 
   it("emits X12_CONTROL_NUMBER_MISMATCH when ISA-13 differs from IEA-02", () => {
@@ -128,7 +128,7 @@ describe("parseX12 - Tier-2 warnings", () => {
     const tampered = raw.replace("IEA*1*000000001~", "IEA*1*000000002~");
     const ix = parseX12(tampered);
     const codes = ix.warnings.map((w) => w.code);
-    expect(codes).toContain(WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH);
+    expect(codes).toContain(X12_WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH);
   });
 
   it("emits X12_GROUP_COUNT_MISMATCH when IEA-01 lies about its group count", () => {
@@ -136,7 +136,7 @@ describe("parseX12 - Tier-2 warnings", () => {
     const tampered = raw.replace("IEA*1*000000001~", "IEA*2*000000001~");
     const ix = parseX12(tampered);
     const codes = ix.warnings.map((w) => w.code);
-    expect(codes).toContain(WARNING_CODES.X12_GROUP_COUNT_MISMATCH);
+    expect(codes).toContain(X12_WARNING_CODES.X12_GROUP_COUNT_MISMATCH);
   });
 
   it("emits X12_TRANSACTION_COUNT_MISMATCH when GE-01 lies about its transaction count", () => {
@@ -144,7 +144,7 @@ describe("parseX12 - Tier-2 warnings", () => {
     const tampered = raw.replace("GE*1*1~", "GE*2*1~");
     const ix = parseX12(tampered);
     const codes = ix.warnings.map((w) => w.code);
-    expect(codes).toContain(WARNING_CODES.X12_TRANSACTION_COUNT_MISMATCH);
+    expect(codes).toContain(X12_WARNING_CODES.X12_TRANSACTION_COUNT_MISMATCH);
   });
 
   it("emits X12_CONTROL_NUMBER_MISMATCH when GS-06 differs from GE-02", () => {
@@ -152,7 +152,7 @@ describe("parseX12 - Tier-2 warnings", () => {
     const tampered = raw.replace("GE*1*1~", "GE*1*2~");
     const ix = parseX12(tampered);
     const codes = ix.warnings.map((w) => w.code);
-    expect(codes).toContain(WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH);
+    expect(codes).toContain(X12_WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH);
   });
 
   it("emits X12_CONTROL_NUMBER_MISMATCH when ST-02 differs from SE-02", () => {
@@ -160,7 +160,7 @@ describe("parseX12 - Tier-2 warnings", () => {
     const tampered = raw.replace("SE*2*0001~", "SE*2*0002~");
     const ix = parseX12(tampered);
     const codes = ix.warnings.map((w) => w.code);
-    expect(codes).toContain(WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH);
+    expect(codes).toContain(X12_WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH);
   });
 
   it("emits X12_MISSING_IEA when input ends before IEA", () => {
@@ -168,7 +168,7 @@ describe("parseX12 - Tier-2 warnings", () => {
     const truncated = raw.replace(/IEA\*1\*000000001~\r?\n?$/u, "");
     const ix = parseX12(truncated);
     const codes = ix.warnings.map((w) => w.code);
-    expect(codes).toContain(WARNING_CODES.X12_MISSING_IEA);
+    expect(codes).toContain(X12_WARNING_CODES.X12_MISSING_IEA);
     expect(ix.iea).toBeUndefined();
   });
 
@@ -177,7 +177,7 @@ describe("parseX12 - Tier-2 warnings", () => {
     const tampered = raw.replace("GE*1*1~", "");
     const ix = parseX12(tampered);
     const codes = ix.warnings.map((w) => w.code);
-    expect(codes).toContain(WARNING_CODES.X12_MISSING_GE);
+    expect(codes).toContain(X12_WARNING_CODES.X12_MISSING_GE);
     expect(ix.groups[0]?.ge).toBeUndefined();
   });
 
@@ -186,7 +186,7 @@ describe("parseX12 - Tier-2 warnings", () => {
     const tampered = raw.replace("SE*2*0001~", "");
     const ix = parseX12(tampered);
     const codes = ix.warnings.map((w) => w.code);
-    expect(codes).toContain(WARNING_CODES.X12_MISSING_SE);
+    expect(codes).toContain(X12_WARNING_CODES.X12_MISSING_SE);
     expect(ix.groups[0]?.transactions[0]?.se).toBeUndefined();
   });
 
@@ -201,7 +201,7 @@ describe("parseX12 - Tier-2 warnings", () => {
     );
     const ix = parseX12(tampered);
     const codes = ix.warnings.map((w) => w.code);
-    expect(codes).toContain(WARNING_CODES.X12_MISSING_GE);
+    expect(codes).toContain(X12_WARNING_CODES.X12_MISSING_GE);
   });
 
   it("emits X12_MISSING_SE when a second ST opens before the first SE", () => {
@@ -211,7 +211,7 @@ describe("parseX12 - Tier-2 warnings", () => {
     const tampered = raw.replace("ST*837*0001~", "ST*837*0001~ST*837*0002~");
     const ix = parseX12(tampered);
     const codes = ix.warnings.map((w) => w.code);
-    expect(codes).toContain(WARNING_CODES.X12_MISSING_SE);
+    expect(codes).toContain(X12_WARNING_CODES.X12_MISSING_SE);
   });
 
   it("emits X12_TRAILING_GARBAGE with `trailingBytes` preserved when content follows IEA", () => {
@@ -219,7 +219,7 @@ describe("parseX12 - Tier-2 warnings", () => {
     const tampered = raw + "JUNK*EXTRA*BYTES~";
     const ix = parseX12(tampered);
     const codes = ix.warnings.map((w) => w.code);
-    expect(codes).toContain(WARNING_CODES.X12_TRAILING_GARBAGE);
+    expect(codes).toContain(X12_WARNING_CODES.X12_TRAILING_GARBAGE);
     expect(ix.trailingBytes).toBeDefined();
     expect(ix.trailingBytes).toContain("JUNK");
   });
@@ -233,8 +233,8 @@ describe("parseX12 - malformed-segment tolerance (Postel's-Law parse)", () => {
     // Both control-number mismatch (empty vs 000000001) and group-count
     // mismatch (empty vs 1) should fire - without throwing.
     const codes = ix.warnings.map((w) => w.code);
-    expect(codes).toContain(WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH);
-    expect(codes).toContain(WARNING_CODES.X12_GROUP_COUNT_MISMATCH);
+    expect(codes).toContain(X12_WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH);
+    expect(codes).toContain(X12_WARNING_CODES.X12_GROUP_COUNT_MISMATCH);
     expect(ix.iea?.elements[0]).toBe("IEA");
   });
 
@@ -243,8 +243,8 @@ describe("parseX12 - malformed-segment tolerance (Postel's-Law parse)", () => {
     const tampered = raw.replace("GE*1*1~", "GE~");
     const ix = parseX12(tampered);
     const codes = ix.warnings.map((w) => w.code);
-    expect(codes).toContain(WARNING_CODES.X12_TRANSACTION_COUNT_MISMATCH);
-    expect(codes).toContain(WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH);
+    expect(codes).toContain(X12_WARNING_CODES.X12_TRANSACTION_COUNT_MISMATCH);
+    expect(codes).toContain(X12_WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH);
   });
 
   it("survives a truncated SE missing SE-02", () => {
@@ -252,7 +252,7 @@ describe("parseX12 - malformed-segment tolerance (Postel's-Law parse)", () => {
     const tampered = raw.replace("SE*2*0001~", "SE*2~");
     const ix = parseX12(tampered);
     const codes = ix.warnings.map((w) => w.code);
-    expect(codes).toContain(WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH);
+    expect(codes).toContain(X12_WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH);
     expect(ix.groups[0]?.transactions[0]?.se?.elements[1]).toBe("2");
   });
 
@@ -262,7 +262,7 @@ describe("parseX12 - malformed-segment tolerance (Postel's-Law parse)", () => {
     const ix = parseX12(tampered);
     // ST-02 empty, SE-02 = "0001" → mismatch.
     const codes = ix.warnings.map((w) => w.code);
-    expect(codes).toContain(WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH);
+    expect(codes).toContain(X12_WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH);
   });
 
   it("preserves a body segment between ST and SE verbatim", () => {
@@ -291,8 +291,8 @@ describe("parseX12 - malformed-segment tolerance (Postel's-Law parse)", () => {
     const codes = ix.warnings.map((w) => w.code);
     // First group: open ST never closed → MISSING_SE; group itself never
     // closed by GE → MISSING_GE.
-    expect(codes).toContain(WARNING_CODES.X12_MISSING_SE);
-    expect(codes).toContain(WARNING_CODES.X12_MISSING_GE);
+    expect(codes).toContain(X12_WARNING_CODES.X12_MISSING_SE);
+    expect(codes).toContain(X12_WARNING_CODES.X12_MISSING_GE);
   });
 
   it("survives an IEA reached while a transaction is still open - closes tx with MISSING_SE", () => {
@@ -301,8 +301,8 @@ describe("parseX12 - malformed-segment tolerance (Postel's-Law parse)", () => {
     const tampered = raw.replace("SE*2*0001~", "").replace("GE*1*1~", "");
     const ix = parseX12(tampered);
     const codes = ix.warnings.map((w) => w.code);
-    expect(codes).toContain(WARNING_CODES.X12_MISSING_SE);
-    expect(codes).toContain(WARNING_CODES.X12_MISSING_GE);
+    expect(codes).toContain(X12_WARNING_CODES.X12_MISSING_SE);
+    expect(codes).toContain(X12_WARNING_CODES.X12_MISSING_GE);
   });
 
   it("survives EOF mid-transaction (no SE, no GE, no IEA) - closes everything best-effort", () => {
@@ -313,9 +313,9 @@ describe("parseX12 - malformed-segment tolerance (Postel's-Law parse)", () => {
       .replace("IEA*1*000000001~", "");
     const ix = parseX12(tampered);
     const codes = ix.warnings.map((w) => w.code);
-    expect(codes).toContain(WARNING_CODES.X12_MISSING_SE);
-    expect(codes).toContain(WARNING_CODES.X12_MISSING_GE);
-    expect(codes).toContain(WARNING_CODES.X12_MISSING_IEA);
+    expect(codes).toContain(X12_WARNING_CODES.X12_MISSING_SE);
+    expect(codes).toContain(X12_WARNING_CODES.X12_MISSING_GE);
+    expect(codes).toContain(X12_WARNING_CODES.X12_MISSING_IEA);
     expect(ix.iea).toBeUndefined();
     expect(ix.groups[0]?.ge).toBeUndefined();
     expect(ix.groups[0]?.transactions[0]?.se).toBeUndefined();
@@ -329,7 +329,9 @@ describe("parseX12 - malformed-segment tolerance (Postel's-Law parse)", () => {
     const tampered = raw.replace("GE*1*1~", "GE*1*1~ZZZ*STRAY*BYTES~");
     const ix = parseX12(tampered);
     expect(ix.iea?.elements[0]).toBe("IEA");
-    const unexpected = ix.warnings.filter((w) => w.code === WARNING_CODES.X12_UNEXPECTED_SEGMENT);
+    const unexpected = ix.warnings.filter(
+      (w) => w.code === X12_WARNING_CODES.X12_UNEXPECTED_SEGMENT,
+    );
     expect(unexpected).toHaveLength(1);
     // The message names the structural rule that broke and the position
     // locates the segment; the segment's own id is not echoed. The bytes are
@@ -348,7 +350,9 @@ describe("parseX12 - malformed-segment tolerance (Postel's-Law parse)", () => {
     for (const id of ["SYNTHETICBLOB0001", "ZZZ"]) {
       const tampered = buildInterchange().replace("GE*1*1~", `GE*1*1~${id}*STRAY*BYTES~`);
       const ix = parseX12(tampered);
-      const unexpected = ix.warnings.filter((w) => w.code === WARNING_CODES.X12_UNEXPECTED_SEGMENT);
+      const unexpected = ix.warnings.filter(
+        (w) => w.code === X12_WARNING_CODES.X12_UNEXPECTED_SEGMENT,
+      );
       expect(unexpected).toHaveLength(1);
       expect(unexpected[0]?.message).not.toContain(id);
       expect(ALL_WARNING_MESSAGES.has(unexpected[0]?.message ?? "")).toBe(true);
@@ -366,7 +370,7 @@ describe("parseX12 - strict mode", () => {
       expect(err).toBeInstanceOf(X12ParseError);
       if (err instanceof X12ParseError) {
         // Under strict mode the runtime code is a WarningCode string.
-        expect(err.code as string).toBe(WARNING_CODES.X12_PRE_005010);
+        expect(err.code as string).toBe(X12_WARNING_CODES.X12_PRE_005010);
       }
     }
   });

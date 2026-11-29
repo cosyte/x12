@@ -65,7 +65,7 @@ import {
   readTransactionSets,
   serializeX12,
   type X12Interchange,
-  type Build270Spec,
+  type Build270Input,
   type X12Remittance,
 } from "../../src/index.js";
 import {
@@ -361,7 +361,7 @@ gate<readonly string[], number>({
     return n;
   },
 });
-gate<readonly Build270Spec[], string>({
+gate<readonly Build270Input[], string>({
   name: "@cosyte/x12 build270, then serializeX12, over a batch",
   run: (batch) => batch.map((spec) => serializeX12(build270(spec))).join(""),
   weigh: (text) => text.length,

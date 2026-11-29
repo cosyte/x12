@@ -51,8 +51,8 @@ import {
   serializeX12,
 } from "../src/index.js";
 import type {
-  Build276ClaimSpec,
-  Build276Spec,
+  Build276ClaimInput,
+  Build276Input,
   X12Interchange,
   X12ParseWarning,
   X12StatusInquiry,
@@ -143,7 +143,7 @@ const OK_SUBSCRIBER = {
 } as const;
 
 /** A minimal well-formed spec, with `over` folded into the subscriber level. */
-function specWith(subscriber: unknown): Build276Spec {
+function specWith(subscriber: unknown): Build276Input {
   return asJsCaller({
     envelope: ENVELOPE,
     informationSources: [
@@ -157,9 +157,9 @@ function specWith(subscriber: unknown): Build276Spec {
   });
 }
 
-const MINIMAL_SPEC: Build276Spec = specWith(OK_SUBSCRIBER);
+const MINIMAL_SPEC: Build276Input = specWith(OK_SUBSCRIBER);
 
-const CANONICAL_SPEC: Build276Spec = {
+const CANONICAL_SPEC: Build276Input = {
   envelope: ENVELOPE,
   header: { referenceId: "STATUS-0001" },
   informationSources: [
@@ -397,7 +397,7 @@ describe("build276: the builder owns the HL spine", () => {
   });
 
   it("numbers a second subscriber sequentially and points it at the same provider", () => {
-    const spec = asJsCaller<Build276Spec>({
+    const spec = asJsCaller<Build276Input>({
       envelope: ENVELOPE,
       informationSources: [
         {
@@ -546,7 +546,7 @@ describe("build276: a level or claim it cannot emit spec-clean is refused", () =
   it("refuses a level with no name loop, at every one of the five levels", () => {
     const noName = (
       level: "source" | "receiver" | "provider" | "subscriber" | "dependent",
-    ): Build276Spec =>
+    ): Build276Input =>
       asJsCaller({
         envelope: ENVELOPE,
         informationSources: [
@@ -853,7 +853,7 @@ describe("build276: a refusal message carries structural locators and counts onl
     };
   }
 
-  function phiClaim(): Build276ClaimSpec {
+  function phiClaim(): Build276ClaimInput {
     return {
       trace: { traceTypeCode: "1", referenceId: TRACE },
       references: [
@@ -963,7 +963,7 @@ describe("build276: a model the lenient reader returned is not always emittable"
 // ---------------------------------------------------------------------------
 
 describe("build276 - optional elements and the GS-04 century window", () => {
-  const segmentsOf = (spec: Build276Spec): string[] =>
+  const segmentsOf = (spec: Build276Input): string[] =>
     (build276(spec).groups[0]?.transactions[0]?.segments ?? []).map((s) => s.raw);
 
   it("writes an NM1 with no last name, and a DMG with only the date of birth or only the gender", () => {

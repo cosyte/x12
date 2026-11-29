@@ -38,7 +38,7 @@ import {
   STATUS_276_LOOP_2000E,
   STATUS_276_LOOP_2200,
   STATUS_276_LOOP_2210,
-  WARNING_CODES,
+  X12_WARNING_CODES,
   get276StatusInquiry,
   get277Status,
   parse276StatusInquiries,
@@ -206,8 +206,8 @@ describe("get276StatusInquiry - a level whose parent does not resolve", () => {
   it("leaves a level with a dangling pointer, and its subtree, off the tree", () => {
     const inquiry = readInquiry("276-dangling-parent.edi");
     expect(codes(inquiry)).toEqual([
-      WARNING_CODES.X12_HL_PARENT_MISMATCH,
-      WARNING_CODES.X12_276_LEVEL_DETACHED,
+      X12_WARNING_CODES.X12_HL_PARENT_MISMATCH,
+      X12_WARNING_CODES.X12_276_LEVEL_DETACHED,
     ]);
     const provider = inquiry.informationSources[0]?.receivers[0]?.providers[0];
     expect(provider?.subscribers).toEqual([]);
@@ -216,8 +216,8 @@ describe("get276StatusInquiry - a level whose parent does not resolve", () => {
   it("leaves a level whose parent is of the WRONG KIND off the tree", () => {
     const inquiry = readInquiry("276-wrong-kind-parent.edi");
     expect(codes(inquiry)).toEqual([
-      WARNING_CODES.X12_HL_PARENT_LEVEL_INVALID,
-      WARNING_CODES.X12_276_LEVEL_DETACHED,
+      X12_WARNING_CODES.X12_HL_PARENT_LEVEL_INVALID,
+      X12_WARNING_CODES.X12_276_LEVEL_DETACHED,
     ]);
     // The pointer DID resolve, to the receiver. Nothing is re-parented onto it.
     const receiver = inquiry.informationSources[0]?.receivers[0];
@@ -227,10 +227,10 @@ describe("get276StatusInquiry - a level whose parent does not resolve", () => {
 
   it("reports a chain that returns to itself and detaches every level on it", () => {
     const inquiry = readInquiry("276-hl-cycle.edi");
-    expect(codes(inquiry)).toContain(WARNING_CODES.X12_276_HIERARCHY_CYCLE);
-    expect(codes(inquiry).filter((c) => c === WARNING_CODES.X12_276_LEVEL_DETACHED)).toHaveLength(
-      2,
-    );
+    expect(codes(inquiry)).toContain(X12_WARNING_CODES.X12_276_HIERARCHY_CYCLE);
+    expect(
+      codes(inquiry).filter((c) => c === X12_WARNING_CODES.X12_276_LEVEL_DETACHED),
+    ).toHaveLength(2);
     expect(inquiry.informationSources[0]?.receivers[0]?.providers).toEqual([]);
   });
 
@@ -261,14 +261,14 @@ describe("get276StatusInquiry - a level whose parent does not resolve", () => {
       for (const w of inquiry.warnings) {
         expect(typeof w.position.segmentIndex).toBe("number");
         expect(ALL_WARNING_MESSAGES.has(w.message)).toBe(true);
-        expect(Object.values(WARNING_CODES)).toContain(w.code);
+        expect(Object.values(X12_WARNING_CODES)).toContain(w.code);
       }
     }
   });
 
   it("reports a duplicated HL-01 and attaches a child to the FIRST level carrying it", () => {
     const inquiry = readInquiry("276-duplicate-hl-id.edi");
-    expect(codes(inquiry)).toContain(WARNING_CODES.X12_276_DUPLICATE_HIERARCHY_ID);
+    expect(codes(inquiry)).toContain(X12_WARNING_CODES.X12_276_DUPLICATE_HIERARCHY_ID);
     const subscribers = inquiry.informationSources[0]?.receivers[0]?.providers[0]?.subscribers;
     // BOTH levels keep their declared HL-01 and BOTH stay on the tree with
     // their own claims: nothing is re-numbered and nothing is merged.
@@ -291,9 +291,9 @@ describe("get276StatusInquiry - a row short of what it is built from", () => {
   it("builds no reference, date or amount row and reports each loss", () => {
     const inquiry = readInquiry("276-short-rows.edi");
     expect(codes(inquiry)).toEqual([
-      WARNING_CODES.X12_276_REFERENCE_ROW_DROPPED,
-      WARNING_CODES.X12_276_DATE_ROW_DROPPED,
-      WARNING_CODES.X12_AMOUNT_ROW_DROPPED,
+      X12_WARNING_CODES.X12_276_REFERENCE_ROW_DROPPED,
+      X12_WARNING_CODES.X12_276_DATE_ROW_DROPPED,
+      X12_WARNING_CODES.X12_AMOUNT_ROW_DROPPED,
     ]);
     const claim = subscriberOf(inquiry)?.claims[0];
     // The one WELL-FORMED reference survives; nothing stands in for the rest.
@@ -304,7 +304,7 @@ describe("get276StatusInquiry - a row short of what it is built from", () => {
 
   it("raises no X12_UNPARSEABLE_DECIMAL for an ABSENT amount, which is a different fact", () => {
     expect(codes(readInquiry("276-short-rows.edi"))).not.toContain(
-      WARNING_CODES.X12_UNPARSEABLE_DECIMAL,
+      X12_WARNING_CODES.X12_UNPARSEABLE_DECIMAL,
     );
   });
 });
@@ -424,8 +424,8 @@ describe("parse276StatusInquiries and get276StatusInquiry - residual branches", 
 
   it("detaches a level that names no parent but needs one, and a level of an unknown code", () => {
     const noParent = readText(canonical().replace("HL*4*3*22*1~", "HL*4**22*1~"));
-    expect(codes(noParent)).toContain(WARNING_CODES.X12_276_LEVEL_DETACHED);
+    expect(codes(noParent)).toContain(X12_WARNING_CODES.X12_276_LEVEL_DETACHED);
     const unknownCode = readText(canonical().replace("HL*5*4*23*0~", "HL*5*4*99*0~"));
-    expect(codes(unknownCode)).toContain(WARNING_CODES.X12_276_LEVEL_DETACHED);
+    expect(codes(unknownCode)).toContain(X12_WARNING_CODES.X12_276_LEVEL_DETACHED);
   });
 });

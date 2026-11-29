@@ -9,7 +9,7 @@
  *
  * The domain-specific builders (`build835`, `build837P`, …) sit ON TOP of
  * this primitive: each maps its typed domain model down to
- * {@link TransactionSetSpec} segment arrays and delegates the envelope to
+ * {@link TransactionSetInput} segment arrays and delegates the envelope to
  * `buildInterchange`. This file is the shared floor they all stand on.
  */
 
@@ -19,23 +19,23 @@
  * element 1). Element values are LOGICAL - the builder applies the
  * `?`-release-character escape on emit so any active delimiter inside a value
  * survives. The segment id (`spec[0]`) is emitted verbatim. ST and SE are NOT
- * included here - the builder synthesizes them from {@link TransactionSetSpec}.
+ * included here - the builder synthesizes them from {@link TransactionSetInput}.
  *
  * @example
  * ```ts
- * const nm1: SegmentSpec = ["NM1", "IL", "1", "DOE", "JANE"];
+ * const nm1: SegmentInput = ["NM1", "IL", "1", "DOE", "JANE"];
  * ```
  */
-export type SegmentSpec = readonly string[];
+export type SegmentInput = readonly string[];
 
 /**
  * A single ST..SE transaction set. The builder emits `ST{idCode}{control}`,
- * then each body {@link SegmentSpec}, then `SE{count}{control}` with the
+ * then each body {@link SegmentInput}, then `SE{count}{control}` with the
  * segment count (ST..SE inclusive) computed for you.
  *
  * @example
  * ```ts
- * const tx: TransactionSetSpec = {
+ * const tx: TransactionSetInput = {
  *   transactionSetIdCode: "837",
  *   transactionSetControlNumber: "0001",
  *   implementationConventionReference: "005010X222A2",
@@ -43,7 +43,7 @@ export type SegmentSpec = readonly string[];
  * };
  * ```
  */
-export interface TransactionSetSpec {
+export interface TransactionSetInput {
   /** ST-01 - transaction set ID code (e.g. `"837"`, `"835"`, `"271"`). */
   readonly transactionSetIdCode: string;
   /** ST-02 / SE-02 - transaction set control number (echoed on SE-02). */
@@ -51,7 +51,7 @@ export interface TransactionSetSpec {
   /** ST-03 - implementation convention reference (optional, e.g. `"005010X222A2"`). */
   readonly implementationConventionReference?: string;
   /** Body segments between ST and SE (excludes ST and SE themselves). */
-  readonly segments: readonly SegmentSpec[];
+  readonly segments: readonly SegmentInput[];
 }
 
 /**
@@ -61,7 +61,7 @@ export interface TransactionSetSpec {
  *
  * @example
  * ```ts
- * const group: FunctionalGroupSpec = {
+ * const group: FunctionalGroupInput = {
  *   functionalIdCode: "HC",
  *   groupControlNumber: "1",
  *   versionRelease: "005010X222A2",
@@ -69,7 +69,7 @@ export interface TransactionSetSpec {
  * };
  * ```
  */
-export interface FunctionalGroupSpec {
+export interface FunctionalGroupInput {
   /** GS-01 - functional identifier code (`HC` claims, `HP` remittance, …). */
   readonly functionalIdCode: string;
   /** GS-06 / GE-02 - group control number (echoed on GE-02). */
@@ -77,7 +77,7 @@ export interface FunctionalGroupSpec {
   /** GS-08 - version / release / industry identifier code (e.g. `"005010X222A2"`). */
   readonly versionRelease: string;
   /** The ordered ST..SE transaction sets inside this group. */
-  readonly transactions: readonly TransactionSetSpec[];
+  readonly transactions: readonly TransactionSetInput[];
   /** GS-02 - application sender code. Defaults to the interchange sender id. */
   readonly applicationSenderCode?: string;
   /** GS-03 - application receiver code. Defaults to the interchange receiver id. */
@@ -98,7 +98,7 @@ export interface FunctionalGroupSpec {
  *
  * @example
  * ```ts
- * const spec: InterchangeSpec = {
+ * const spec: InterchangeInput = {
  *   senderId: "SENDER",
  *   receiverId: "RECEIVER",
  *   interchangeDate: "250101",
@@ -108,7 +108,7 @@ export interface FunctionalGroupSpec {
  * };
  * ```
  */
-export interface InterchangeSpec {
+export interface InterchangeInput {
   /** ISA-06 - interchange sender id (padded to 15 on emit). */
   readonly senderId: string;
   /** ISA-08 - interchange receiver id (padded to 15 on emit). */
@@ -120,7 +120,7 @@ export interface InterchangeSpec {
   /** ISA-13 / IEA-02 - interchange control number (zero-padded to 9 on emit). */
   readonly interchangeControlNumber: string;
   /** The ordered GS..GE functional groups inside this interchange. */
-  readonly groups: readonly FunctionalGroupSpec[];
+  readonly groups: readonly FunctionalGroupInput[];
   /** ISA-05 - interchange sender qualifier. Default `"ZZ"`. */
   readonly senderQualifier?: string;
   /** ISA-07 - interchange receiver qualifier. Default `"ZZ"`. */

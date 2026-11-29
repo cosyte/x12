@@ -17,7 +17,7 @@ import fc from "fast-check";
 import { describe, it } from "vitest";
 
 import {
-  FATAL_CODES,
+  X12_FATAL_CODES,
   X12ParseError,
   get271Eligibility,
   get277CADisposition,
@@ -27,7 +27,7 @@ import {
 
 import { amplified, fuzzTimeout, withinBudget } from "./_fuzz-config.js";
 
-const ALLOWED_FATAL_CODES = new Set<string>(Object.values(FATAL_CODES));
+const ALLOWED_FATAL_CODES = new Set<string>(Object.values(X12_FATAL_CODES));
 
 const CASES = [
   { dir: "eligibility", st: "271" },

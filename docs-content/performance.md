@@ -99,16 +99,16 @@ built on first read rather than at import.
 `@cosyte/x12/parse` is the parser alone: `parseX12`, `readTransactionSets`, segment and element
 decoding (`decodeSegment`, `getSegmentValue`, `elementValue`, `readElementDecimal` and the rest),
 `escapeRelease` and `unescapeRelease`, `detectDelimiters`, `X12Decimal`, `X12ParseError`,
-`FATAL_CODES`, `WARNING_CODES`, `ALL_WARNING_MESSAGES`, and their types. It loads no code list,
+`X12_FATAL_CODES`, `X12_WARNING_CODES`, `ALL_WARNING_MESSAGES`, and their types. It loads no code list,
 loop specification, typed reader, builder, serializer or built-in profile.
 
 Use it when a process only parses: it frames interchanges, routes transaction sets by their `ST`,
 counts or splits them, or reads the segments it needs itself. Use `@cosyte/x12` when it calls a
 typed reader (`get835`, `get837Claims` and the rest), a builder, `serializeX12`, a code-list lookup
-or `profiles`. Both in one process cost no more than `@cosyte/x12` alone.
+or `x12Profiles`. Both in one process cost no more than `@cosyte/x12` alone.
 
 ```ts runnable
-import { parseX12, WARNING_CODES } from "@cosyte/x12/parse";
+import { parseX12, X12_WARNING_CODES } from "@cosyte/x12/parse";
 
 const raw =
   "ISA*00*          *00*          *ZZ*SENDER         *ZZ*RECEIVER       " +
@@ -119,7 +119,7 @@ const raw =
 const ix = parseX12(raw);
 
 ix.groups[0]?.transactions[0]?.st.elements[1]; // => "835"
-ix.warnings.some((w) => w.code === WARNING_CODES.X12_PRE_005010); // => false
+ix.warnings.some((w) => w.code === X12_WARNING_CODES.X12_PRE_005010); // => false
 ```
 
 Every name `@cosyte/x12/parse` exports is the same one `@cosyte/x12` exports when both are loaded

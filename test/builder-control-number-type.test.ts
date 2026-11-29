@@ -65,11 +65,11 @@ import {
   X12_BUILD_ERROR_CODES,
   ACK_BUILD_ERROR_CODES,
   AckBuildError,
-  type Build999Spec,
-  type InterchangeSpec,
+  type Build999Input,
+  type InterchangeInput,
 } from "../src/index.js";
 
-const IX_SPEC: InterchangeSpec = {
+const IX_SPEC: InterchangeInput = {
   senderId: "SENDER",
   receiverId: "RECEIVER",
   interchangeDate: "260601",
@@ -92,7 +92,7 @@ const IX_SPEC: InterchangeSpec = {
   ],
 };
 
-const ACK_SPEC: Build999Spec = {
+const ACK_SPEC: Build999Input = {
   envelope: {
     senderId: "SENDER",
     receiverId: "RECEIVER",
@@ -117,14 +117,14 @@ const ACK_SPEC: Build999Spec = {
 };
 
 /** Replace the single group's control number. @internal */
-function withGroupControlNumber(value: unknown): InterchangeSpec {
+function withGroupControlNumber(value: unknown): InterchangeInput {
   const group = IX_SPEC.groups[0];
   if (group === undefined) throw new Error("fixture has no group");
   return { ...IX_SPEC, groups: [{ ...group, groupControlNumber: value as string }] };
 }
 
 /** Replace the single transaction's control number. @internal */
-function withTransactionControlNumber(value: unknown): InterchangeSpec {
+function withTransactionControlNumber(value: unknown): InterchangeInput {
   const group = IX_SPEC.groups[0];
   const tx = group?.transactions[0];
   if (group === undefined || tx === undefined) throw new Error("fixture has no transaction");
@@ -135,14 +135,14 @@ function withTransactionControlNumber(value: unknown): InterchangeSpec {
 }
 
 /** Replace the single group's version release, which is NOT a control number. @internal */
-function withVersionRelease(value: unknown): InterchangeSpec {
+function withVersionRelease(value: unknown): InterchangeInput {
   const group = IX_SPEC.groups[0];
   if (group === undefined) throw new Error("fixture has no group");
   return { ...IX_SPEC, groups: [{ ...group, versionRelease: value as string }] };
 }
 
 /** Replace the single transaction response's control number. @internal */
-function withAk202(value: unknown): Build999Spec {
+function withAk202(value: unknown): Build999Input {
   const response = ACK_SPEC.functionalGroup.transactionResponses[0];
   if (response === undefined) throw new Error("fixture has no transaction response");
   return {

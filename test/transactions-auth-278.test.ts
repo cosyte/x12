@@ -28,7 +28,7 @@ import {
   AUTH_278_LOOP_2000A,
   AUTH_278_LOOP_2000E,
   AUTH_278_LOOP_2000F,
-  WARNING_CODES,
+  X12_WARNING_CODES,
   get278Request,
   get278Response,
   parseX12,
@@ -178,7 +178,7 @@ describe("get278Response - comprehensive (dependent, event + service, edge segme
     expect(event?.providers.map((p) => p.entityIdentifierCode)).toEqual(["71"]);
 
     // The unknown HI qualifier is the one warning. The message names no value.
-    expect(resp?.warnings.map((w) => w.code)).toEqual([WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER]);
+    expect(resp?.warnings.map((w) => w.code)).toEqual([X12_WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER]);
   });
 
   it("opens a distinct service-level (SS) review with its own UM, HCR, and REF", () => {

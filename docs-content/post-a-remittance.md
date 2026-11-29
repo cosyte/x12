@@ -105,7 +105,7 @@ Through `0.0.12` that case collapsed to zero and raised the mismatch, so a gate 
 mismatch alone stops firing on it when you upgrade.
 
 ```ts runnable
-import { parseX12, get835, WARNING_CODES } from "@cosyte/x12";
+import { parseX12, get835, X12_WARNING_CODES } from "@cosyte/x12";
 
 // The claim says 500.00 charged and 400.00 paid, and its one adjustment is 50.00.
 const raw =
@@ -127,8 +127,8 @@ if (remit === undefined) throw new Error("not an 835");
 
 const doNotPost = remit.warnings.some(
   (w) =>
-    w.code === WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH ||
-    w.code === WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE,
+    w.code === X12_WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH ||
+    w.code === X12_WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE,
 );
 doNotPost; // => true
 

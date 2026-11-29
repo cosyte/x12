@@ -27,7 +27,7 @@ import {
   get275Attachments,
   parseX12,
   serializeX12,
-  type Build275Spec,
+  type Build275Input,
   type X12AttachmentSubmission,
   type X12Interchange,
 } from "../../src/index.js";
@@ -66,7 +66,7 @@ function attachments(reading: X12AttachmentSubmission): unknown {
 }
 
 /** What a reading of a 275 built from `spec` must carry, but its attachments. */
-function expected(spec: Build275Spec): unknown {
+function expected(spec: Build275Input): unknown {
   return plain({
     implementationConventionReference: "006020X314",
     ...(spec.beginning === undefined ? {} : { beginning: spec.beginning }),

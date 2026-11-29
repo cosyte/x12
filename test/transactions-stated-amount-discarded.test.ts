@@ -36,7 +36,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   ALL_WARNING_MESSAGES,
-  WARNING_CODES,
+  X12_WARNING_CODES,
   X12Decimal,
   get820Payments,
   get834Enrollments,
@@ -57,7 +57,7 @@ function codes(warnings: readonly X12ParseWarning[]): string[] {
 }
 
 function discarded(warnings: readonly X12ParseWarning[]): X12ParseWarning[] {
-  return warnings.filter((w) => w.code === WARNING_CODES.X12_STATED_AMOUNT_DISCARDED);
+  return warnings.filter((w) => w.code === X12_WARNING_CODES.X12_STATED_AMOUNT_DISCARDED);
 }
 
 /** See the sibling file: a synthetic ISA / GS / ST envelope around a body. */
@@ -120,7 +120,7 @@ describe("🩺 820 RMR: a row refused on IDENTITY no longer takes a stated amoun
     // that carried no open item at all.
     const prem = parse820(["RMR****150.00*150.00~"]);
     expect(prem.remittances[0]?.openItems).toEqual([]);
-    expect(codes(prem.warnings)).toEqual([WARNING_CODES.X12_STATED_AMOUNT_DISCARDED]);
+    expect(codes(prem.warnings)).toEqual([X12_WARNING_CODES.X12_STATED_AMOUNT_DISCARDED]);
     // BPR TRN ENT NM1 RMR -> body index 5.
     expect(prem.warnings[0]?.position.segmentIndex).toBe(5);
     // The loss spans RMR-04 and RMR-05, so no single element names it.
@@ -133,15 +133,15 @@ describe("🩺 820 RMR: a row refused on IDENTITY no longer takes a stated amoun
     // code and only RMR-04, and all of it leaves together.
     const prem = parse820(["RMR***PI*150.00~"]);
     expect(prem.remittances[0]?.openItems).toEqual([]);
-    expect(codes(prem.warnings)).toEqual([WARNING_CODES.X12_STATED_AMOUNT_DISCARDED]);
+    expect(codes(prem.warnings)).toEqual([X12_WARNING_CODES.X12_STATED_AMOUNT_DISCARDED]);
   });
 
   it("an RMR-05 alone is enough, and each dropped row is reported once at its own segment", () => {
     const prem = parse820(["RMR*****150.00~", "RMR****75.00~"]);
     expect(prem.remittances[0]?.openItems).toEqual([]);
     expect(codes(prem.warnings)).toEqual([
-      WARNING_CODES.X12_STATED_AMOUNT_DISCARDED,
-      WARNING_CODES.X12_STATED_AMOUNT_DISCARDED,
+      X12_WARNING_CODES.X12_STATED_AMOUNT_DISCARDED,
+      X12_WARNING_CODES.X12_STATED_AMOUNT_DISCARDED,
     ]);
     expect(prem.warnings.map((w) => w.position.segmentIndex)).toEqual([5, 6]);
   });
@@ -157,8 +157,8 @@ describe("🩺 820 RMR: a row refused on IDENTITY no longer takes a stated amoun
     // rather than described.
     const unreadable = parse820(["RMR****1,234.56~"]);
     expect(unreadable.remittances[0]?.openItems).toEqual([]);
-    expect(codes(unreadable.warnings)).toEqual([WARNING_CODES.X12_STATED_AMOUNT_DISCARDED]);
-    expect(codes(unreadable.warnings)).not.toContain(WARNING_CODES.X12_UNPARSEABLE_DECIMAL);
+    expect(codes(unreadable.warnings)).toEqual([X12_WARNING_CODES.X12_STATED_AMOUNT_DISCARDED]);
+    expect(codes(unreadable.warnings)).not.toContain(X12_WARNING_CODES.X12_UNPARSEABLE_DECIMAL);
 
     // And those bytes really are undecodable by this library's own decoder, so
     // "recover the value verbatim and post it" would be advice to post a value
@@ -265,7 +265,7 @@ function parse837(trailing: readonly string[]): X12_837Submission {
  * plus the absence of some unrelated code.
  */
 function claimCodes(sub: X12_837Submission): string[] {
-  return codes(sub.warnings).filter((c) => c !== WARNING_CODES.X12_MISSING_REQUIRED_LOOP);
+  return codes(sub.warnings).filter((c) => c !== X12_WARNING_CODES.X12_MISSING_REQUIRED_LOOP);
 }
 
 describe("🩺 837 Loop 2430: a decoded AMT under an open SVD is reported, and the INVERSION is gone", () => {
@@ -278,7 +278,7 @@ describe("🩺 837 Loop 2430: a decoded AMT under an open SVD is reported, and t
     const sub = parse837([...LINE_837, SVD_837, "AMT*EAF*75.00~"]);
     expect(sub.claims[0]?.serviceLines[0]?.amounts).toEqual([]);
     expect(sub.claims[0]?.amounts).toEqual([]);
-    expect(claimCodes(sub)).toEqual([WARNING_CODES.X12_STATED_AMOUNT_DISCARDED]);
+    expect(claimCodes(sub)).toEqual([X12_WARNING_CODES.X12_STATED_AMOUNT_DISCARDED]);
     // BHT + 8 head segments = 9, LX 10, SV1 11, SVD 12, AMT 13.
     expect(discarded(sub.warnings)[0]?.position.segmentIndex).toBe(13);
     expect(discarded(sub.warnings)[0]?.position.elementIndex).toBeUndefined();
@@ -292,8 +292,8 @@ describe("🩺 837 Loop 2430: a decoded AMT under an open SVD is reported, and t
     // discriminant - the larger loss no longer hides behind the smaller one.
     const stated = parse837([...LINE_837, SVD_837, "AMT*EAF*75.00~"]);
     const absent = parse837([...LINE_837, SVD_837, "AMT*EAF~"]);
-    expect(claimCodes(stated)).toEqual([WARNING_CODES.X12_STATED_AMOUNT_DISCARDED]);
-    expect(claimCodes(absent)).toEqual([WARNING_CODES.X12_AMOUNT_ROW_DROPPED]);
+    expect(claimCodes(stated)).toEqual([X12_WARNING_CODES.X12_STATED_AMOUNT_DISCARDED]);
+    expect(claimCodes(absent)).toEqual([X12_WARNING_CODES.X12_AMOUNT_ROW_DROPPED]);
   });
 
   it("ADDITIONS-ONLY: an ABSENT AMT-02 under an open SVD still raises the OLD code alone", () => {
@@ -301,7 +301,7 @@ describe("🩺 837 Loop 2430: a decoded AMT under an open SVD is reported, and t
     // raises exactly that here, so a consumer predicate written against it is
     // not narrowed. Green on both trees, on purpose.
     const sub = parse837([...LINE_837, SVD_837, "AMT*EAF~"]);
-    expect(claimCodes(sub)).toEqual([WARNING_CODES.X12_AMOUNT_ROW_DROPPED]);
+    expect(claimCodes(sub)).toEqual([X12_WARNING_CODES.X12_AMOUNT_ROW_DROPPED]);
     expect(discarded(sub.warnings)).toEqual([]);
   });
 
@@ -310,8 +310,8 @@ describe("🩺 837 Loop 2430: a decoded AMT under an open SVD is reported, and t
     // carried two codes. Green on both trees.
     const sub = parse837([...LINE_837, SVD_837, "AMT*EAF*7,5.00~"]);
     expect(claimCodes(sub)).toEqual([
-      WARNING_CODES.X12_UNPARSEABLE_DECIMAL,
-      WARNING_CODES.X12_AMOUNT_ROW_DROPPED,
+      X12_WARNING_CODES.X12_UNPARSEABLE_DECIMAL,
+      X12_WARNING_CODES.X12_AMOUNT_ROW_DROPPED,
     ]);
     expect(discarded(sub.warnings)).toEqual([]);
   });
@@ -416,9 +416,9 @@ describe("🩺 the exclusion: no loop open to carry the row is a DIFFERENT loss,
     // way round here.
     const stated = parse835([BPR_835, TRN_835, "AMT*B6*500.00~"]);
     const absent = parse835([BPR_835, TRN_835, "AMT*B6~"]);
-    expect(codes(stated.warnings)).not.toContain(WARNING_CODES.X12_AMOUNT_ROW_DROPPED);
-    expect(codes(stated.warnings)).not.toContain(WARNING_CODES.X12_STATED_AMOUNT_DISCARDED);
-    expect(codes(absent.warnings)).toContain(WARNING_CODES.X12_AMOUNT_ROW_DROPPED);
+    expect(codes(stated.warnings)).not.toContain(X12_WARNING_CODES.X12_AMOUNT_ROW_DROPPED);
+    expect(codes(stated.warnings)).not.toContain(X12_WARNING_CODES.X12_STATED_AMOUNT_DISCARDED);
+    expect(codes(absent.warnings)).toContain(X12_WARNING_CODES.X12_AMOUNT_ROW_DROPPED);
   });
 
   it("BOUND: an 834 AMT with no HD coverage open is silent on both trees", async () => {
@@ -442,11 +442,11 @@ describe("🩺 the published predicate: the two codes are disjoint, and neither 
     const rmr = parse820(["RMR****150.00*150.00~"]);
     const amt = parse837([...LINE_837, SVD_837, "AMT*EAF*75.00~"]);
     for (const warnings of [rmr.warnings, amt.warnings]) {
-      const oldGate = warnings.some((w) => w.code === WARNING_CODES.X12_AMOUNT_ROW_DROPPED);
+      const oldGate = warnings.some((w) => w.code === X12_WARNING_CODES.X12_AMOUNT_ROW_DROPPED);
       const bothGate = warnings.some(
         (w) =>
-          w.code === WARNING_CODES.X12_AMOUNT_ROW_DROPPED ||
-          w.code === WARNING_CODES.X12_STATED_AMOUNT_DISCARDED,
+          w.code === X12_WARNING_CODES.X12_AMOUNT_ROW_DROPPED ||
+          w.code === X12_WARNING_CODES.X12_STATED_AMOUNT_DISCARDED,
       );
       expect(oldGate).toBe(false);
       expect(bothGate).toBe(true);
@@ -469,8 +469,8 @@ describe("🩺 the published predicate: the two codes are disjoint, and neither 
     const byIndex = new Map<number, string[]>();
     for (const w of sub.warnings) {
       if (
-        w.code !== WARNING_CODES.X12_STATED_AMOUNT_DISCARDED &&
-        w.code !== WARNING_CODES.X12_AMOUNT_ROW_DROPPED
+        w.code !== X12_WARNING_CODES.X12_STATED_AMOUNT_DISCARDED &&
+        w.code !== X12_WARNING_CODES.X12_AMOUNT_ROW_DROPPED
       ) {
         continue;
       }
@@ -483,8 +483,8 @@ describe("🩺 the published predicate: the two codes are disjoint, and neither 
     expect(byIndex.size).toBe(2);
     for (const [, found] of byIndex) expect(found).toHaveLength(1);
     expect([...byIndex.values()].flat().sort()).toEqual([
-      WARNING_CODES.X12_AMOUNT_ROW_DROPPED,
-      WARNING_CODES.X12_STATED_AMOUNT_DISCARDED,
+      X12_WARNING_CODES.X12_AMOUNT_ROW_DROPPED,
+      X12_WARNING_CODES.X12_STATED_AMOUNT_DISCARDED,
     ]);
   });
 
@@ -497,7 +497,7 @@ describe("🩺 the published predicate: the two codes are disjoint, and neither 
       "CLP*PT-ACCT-001*1*500.00*450.00*50.00*MC*PAYER-CLAIM-001*11*1~",
       "AMT*B6~",
     ]);
-    expect(codes(remit.warnings)).toContain(WARNING_CODES.X12_AMOUNT_ROW_DROPPED);
+    expect(codes(remit.warnings)).toContain(X12_WARNING_CODES.X12_AMOUNT_ROW_DROPPED);
     expect(discarded(remit.warnings)).toEqual([]);
   });
 });

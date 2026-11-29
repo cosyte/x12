@@ -147,9 +147,15 @@ segments, and returns an `X12Interchange`. It never sends anything, opens a sock
 filesystem. Write it out with `serializeX12`.
 
 ```ts runnable
-import { build820, get820Payments, serializeX12, X12Decimal, type Build820Spec } from "@cosyte/x12";
+import {
+  build820,
+  get820Payments,
+  serializeX12,
+  X12Decimal,
+  type Build820Input,
+} from "@cosyte/x12";
 
-const spec: Build820Spec = {
+const spec: Build820Input = {
   envelope: {
     senderId: "EMPLOYERCO",
     receiverId: "MEDPAY",
@@ -290,6 +296,6 @@ code; // => "X12_820_BUILD_INVALID_SPEC"
   other sets.
 - [Build and serialize X12](./emit-and-serialize.md): what every builder refuses.
 - Reference: [`get820Payments`](./api/src.md#get820payments),
-  [`build820`](./api/src.md#build820), [`Build820Spec`](./api/src.md#build820spec),
+  [`build820`](./api/src.md#build820), [`Build820Input`](./api/src.md#build820input),
   [`X12PremiumPayments`](./api/src.md#x12premiumpayments),
   [`Premium820BuildError`](./api/src.md#premium820builderror).

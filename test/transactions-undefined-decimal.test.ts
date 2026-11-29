@@ -42,7 +42,7 @@ import {
   Claim837BuildError,
   REMIT_835_BUILD_ERROR_CODES,
   Remit835BuildError,
-  WARNING_CODES,
+  X12_WARNING_CODES,
   X12Decimal,
   build835,
   build837P,
@@ -56,9 +56,9 @@ import {
   serializeX12,
 } from "../src/index.js";
 import type {
-  Build835Spec,
-  Build837ServiceLineProfessionalSpec,
-  Build837Spec,
+  Build835Input,
+  Build837ServiceLineProfessionalInput,
+  Build837Input,
   Delimiters,
   X12ParseWarning,
   X12PremiumPayments,
@@ -163,7 +163,7 @@ describe("🩺 837 SV1-02: an absent charge, a stated zero and a real charge are
     // read as "the element was absent".
     const sub = parse837("005010X222A2", ["SV1*HC:99213*8,500*UN*4***1~"]);
     expect(sub.claims[0]?.serviceLines[0]?.charge).toBeUndefined();
-    expect(codes(sub.warnings)).toEqual([WARNING_CODES.X12_UNPARSEABLE_DECIMAL]);
+    expect(codes(sub.warnings)).toEqual([X12_WARNING_CODES.X12_UNPARSEABLE_DECIMAL]);
     expect(sub.warnings[0]?.position.elementIndex).toBe(2);
   });
 });
@@ -257,8 +257,8 @@ describe("🩺 835: a term that did not decode makes an invariant UNEVALUABLE, n
   it("CONTROL: the balanced document reports neither code", () => {
     const remit = parse835([BPR, TRN, "LX*1~", CLP, SVC, CAS]);
     expect(remit.claims[0]?.totalChargeAmount?.toString()).toBe("500.00");
-    expect(codes(remit.warnings)).not.toContain(WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH);
-    expect(codes(remit.warnings)).not.toContain(WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE);
+    expect(codes(remit.warnings)).not.toContain(X12_WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH);
+    expect(codes(remit.warnings)).not.toContain(X12_WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE);
   });
 
   it("CONTROL: a document that IS out of balance still reports the MISMATCH", () => {
@@ -273,8 +273,8 @@ describe("🩺 835: a term that did not decode makes an invariant UNEVALUABLE, n
       SVC,
       CAS,
     ]);
-    expect(codes(remit.warnings)).toContain(WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH);
-    expect(codes(remit.warnings)).not.toContain(WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE);
+    expect(codes(remit.warnings)).toContain(X12_WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH);
+    expect(codes(remit.warnings)).not.toContain(X12_WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE);
   });
 
   it("an ABSENT CLP-03 reads undefined and the claim equation is not evaluated", () => {
@@ -290,8 +290,8 @@ describe("🩺 835: a term that did not decode makes an invariant UNEVALUABLE, n
       CAS,
     ]);
     expect(remit.claims[0]?.totalChargeAmount).toBeUndefined();
-    expect(codes(remit.warnings)).toContain(WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE);
-    expect(codes(remit.warnings)).not.toContain(WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH);
+    expect(codes(remit.warnings)).toContain(X12_WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE);
+    expect(codes(remit.warnings)).not.toContain(X12_WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH);
   });
 
   it("a STATED zero CLP-04 is still summed - an empty term and a zero term differ", () => {
@@ -305,14 +305,16 @@ describe("🩺 835: a term that did not decode makes an invariant UNEVALUABLE, n
       CAS,
     ]);
     expect(remit.claims[0]?.totalPaymentAmount?.toString()).toBe("0.00");
-    expect(codes(remit.warnings)).not.toContain(WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE);
-    expect(codes(remit.warnings)).not.toContain(WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH);
+    expect(codes(remit.warnings)).not.toContain(X12_WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE);
+    expect(codes(remit.warnings)).not.toContain(X12_WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH);
   });
 
   it("an ABSENT SVC-03 leaves the LINE equation unevaluated, at the line's own position", () => {
     const remit = parse835([BPR, TRN, "LX*1~", CLP, "SVC*HC:99213*500.00***1~", CAS]);
     expect(remit.claims[0]?.serviceLines[0]?.paymentAmount).toBeUndefined();
-    const w = remit.warnings.filter((x) => x.code === WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE);
+    const w = remit.warnings.filter(
+      (x) => x.code === X12_WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE,
+    );
     expect(w).toHaveLength(1);
     expect(w[0]?.message).toContain("SVC-03");
   });
@@ -324,14 +326,16 @@ describe("🩺 835: a term that did not decode makes an invariant UNEVALUABLE, n
     const adj = remit.claims[0]?.adjustments[0] ?? remit.claims[0]?.serviceLines[0]?.adjustments[0];
     expect(adj?.reasonCode).toBe("1");
     expect(adj?.amount).toBeUndefined();
-    expect(codes(remit.warnings)).toContain(WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE);
+    expect(codes(remit.warnings)).toContain(X12_WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE);
   });
 
   it("a PLB pair with a reason code and NO amount leaves the amount undefined", () => {
     const remit = parse835([BPR, TRN, "LX*1~", CLP, SVC, CAS, "PLB*1234567890*20261231*WO:1~"]);
     expect(remit.providerAdjustments[0]?.reasonCode).toBe("WO");
     expect(remit.providerAdjustments[0]?.amount).toBeUndefined();
-    const w = remit.warnings.filter((x) => x.code === WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE);
+    const w = remit.warnings.filter(
+      (x) => x.code === X12_WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE,
+    );
     expect(w).toHaveLength(1);
     expect(w[0]?.message).toContain("BPR-02");
   });
@@ -350,12 +354,12 @@ describe("🩺 835: a term that did not decode makes an invariant UNEVALUABLE, n
       CAS,
     ]);
     const mismatchOnly = remit.warnings.some(
-      (w) => w.code === WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
+      (w) => w.code === X12_WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
     );
     const bothCodes = remit.warnings.some(
       (w) =>
-        w.code === WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH ||
-        w.code === WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE,
+        w.code === X12_WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH ||
+        w.code === X12_WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE,
     );
     // Through `0.0.12` the one-code gate caught this document. It no longer
     // does, and that is the migration cost the CHANGELOG and both recipes now
@@ -369,7 +373,7 @@ describe("🩺 835: a term that did not decode makes an invariant UNEVALUABLE, n
     // reachable, and the empty payment header used to seed a confident zero.
     const remit = parse835([TRN, "LX*1~", CLP, SVC, CAS]);
     expect(remit.payment.totalActualPayment).toBeUndefined();
-    expect(codes(remit.warnings)).toContain(WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE);
+    expect(codes(remit.warnings)).toContain(X12_WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE);
   });
 
   it("an empty adjustment LIST is not an absent term: it sums to zero", () => {
@@ -383,8 +387,8 @@ describe("🩺 835: a term that did not decode makes an invariant UNEVALUABLE, n
       "CLP*PT-ACCT-001*1*500.00*500.00*0.00*MC*PAYER-CLAIM-001*11*1~",
     ]);
     expect(remit.claims[0]?.adjustments).toEqual([]);
-    expect(codes(remit.warnings)).not.toContain(WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE);
-    expect(codes(remit.warnings)).not.toContain(WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH);
+    expect(codes(remit.warnings)).not.toContain(X12_WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE);
+    expect(codes(remit.warnings)).not.toContain(X12_WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH);
   });
 });
 
@@ -455,7 +459,7 @@ const ENVELOPE = {
 };
 
 /** A minimal but real 837P spec, parameterised by its single service line. */
-function p837Spec(line: Build837ServiceLineProfessionalSpec): Build837Spec {
+function p837Spec(line: Build837ServiceLineProfessionalInput): Build837Input {
   return {
     envelope: ENVELOPE,
     submitter: {
@@ -529,7 +533,7 @@ function p837Spec(line: Build837ServiceLineProfessionalSpec): Build837Spec {
 }
 
 describe("🩺 build837: a service line with no units is REFUSED, never emitted as a fabricated 0", () => {
-  const LINE: Build837ServiceLineProfessionalSpec = {
+  const LINE: Build837ServiceLineProfessionalInput = {
     variant: "P",
     procedureQualifier: "HC",
     procedureCode: "99213",
@@ -547,10 +551,10 @@ describe("🩺 build837: a service line with no units is REFUSED, never emitted 
    * not recompiled. It is the only cast in this file.
    */
   function withoutUnits(
-    line: Build837ServiceLineProfessionalSpec,
-  ): Build837ServiceLineProfessionalSpec {
+    line: Build837ServiceLineProfessionalInput,
+  ): Build837ServiceLineProfessionalInput {
     const { units: _units, ...rest } = line;
-    return rest as unknown as Build837ServiceLineProfessionalSpec;
+    return rest as unknown as Build837ServiceLineProfessionalInput;
   }
 
   it("CONTROL: with units supplied, SV1-04 carries exactly what the caller supplied", () => {
@@ -609,12 +613,12 @@ describe("🩺 build835: an undefined balance term is refused as an invalid spec
   });
 
   it("CONTROL: the fixture builds clean, so the case below measures the term and not a broken spec", () => {
-    const ix = build835(spec() as Build835Spec);
+    const ix = build835(spec() as Build835Input);
     expect(ix.warnings).toHaveLength(0);
   });
 
   it("a JS caller passing undefined for CLP-03 gets a typed refusal, not an untyped TypeError", () => {
-    // Unreachable from TypeScript - every balance term on `Build835Spec` is a
+    // Unreachable from TypeScript - every balance term on `Build835Input` is a
     // required `X12Decimal`. Through `0.0.12` a JS caller reached
     // `undefined.add` inside the balance guard and got an untyped `TypeError`.
     const broken = spec() as { claims: Record<string, unknown>[] };
@@ -623,7 +627,7 @@ describe("🩺 build835: an undefined balance term is refused as an invalid spec
     firstClaim["totalChargeAmount"] = undefined;
     let caught: unknown;
     try {
-      build835(broken as unknown as Build835Spec);
+      build835(broken as unknown as Build835Input);
     } catch (err) {
       caught = err;
     }

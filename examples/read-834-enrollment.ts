@@ -23,13 +23,13 @@ import {
   parseX12,
   serializeX12,
   X12Decimal,
-  type Build834Spec,
+  type Build834Input,
 } from "@cosyte/x12";
 
 const premium = X12Decimal.fromString("125.00");
 if (premium === undefined) throw new Error("not a decimal");
 
-const spec: Build834Spec = {
+const spec: Build834Input = {
   envelope: {
     senderId: "EMPLOYERCO",
     receiverId: "MEDPAY",

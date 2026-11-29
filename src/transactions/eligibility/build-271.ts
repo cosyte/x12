@@ -32,17 +32,17 @@
 
 import { ELIGIBILITY_271_BUILD_ERROR_CODES, Eligibility271BuildError } from "./build-errors.js";
 import type {
-  Build271AddressSpec,
-  Build271BenefitSpec,
-  Build271DependentSpec,
-  Build271EntitySpec,
-  Build271InformationReceiverSpec,
-  Build271InformationSourceSpec,
-  Build271MemberSpec,
-  Build271ProcedureSpec,
-  Build271ReferenceSpec,
-  Build271Spec,
-  Build271SubscriberSpec,
+  Build271AddressInput,
+  Build271BenefitInput,
+  Build271DependentInput,
+  Build271EntityInput,
+  Build271InformationReceiverInput,
+  Build271InformationSourceInput,
+  Build271MemberInput,
+  Build271ProcedureInput,
+  Build271ReferenceInput,
+  Build271Input,
+  Build271SubscriberInput,
 } from "./build-271-types.js";
 import { SegmentLog, builtInterchange } from "../../builder/assemble.js";
 import type { X12Interchange } from "../../parser/types.js";
@@ -121,7 +121,7 @@ const MAX_PROCEDURE_MODIFIERS = 4;
  *   `X12_271_BUILD_INVALID_SPEC`.
  *
  * The BHT comes from `spec.header`; see {@link
- * "./build-271-types.js".Build271HeaderSpec} for its defaults.
+ * "./build-271-types.js".Build271HeaderInput} for its defaults.
  *
  * @example
  * ```ts
@@ -147,7 +147,7 @@ const MAX_PROCEDURE_MODIFIERS = 4;
  * });
  * ```
  */
-export function build271(spec: Build271Spec): X12Interchange {
+export function build271(spec: Build271Input): X12Interchange {
   const { envelope } = spec;
 
   // ---- Structural preconditions (refuse an impossible spine) ------------
@@ -335,7 +335,7 @@ export function build271(spec: Build271Spec): X12Interchange {
  * spine (no sources / childless source / childless receiver). PHI-clean:
  * messages carry indices + counts, never names / member ids. @internal
  */
-function enforceStructuralSpec(spec: Build271Spec): void {
+function enforceStructuralSpec(spec: Build271Input): void {
   const sources = requireCallerArray(
     spec.informationSources,
     "build271: spec.informationSources",
@@ -404,7 +404,7 @@ interface HlCounter {
 
 /** Emit a Loop 2000A information source HL + its receiver subtree. @internal */
 function emitSource(
-  source: Build271InformationSourceSpec,
+  source: Build271InformationSourceInput,
   body: string[],
   ctx: EmitContext,
   counter: HlCounter,
@@ -420,7 +420,7 @@ function emitSource(
 
 /** Emit a Loop 2000B information receiver HL + its subscriber subtree. @internal */
 function emitReceiver(
-  receiver: Build271InformationReceiverSpec,
+  receiver: Build271InformationReceiverInput,
   parentHlId: string,
   body: string[],
   ctx: EmitContext,
@@ -441,7 +441,7 @@ function emitReceiver(
 
 /** Emit a Loop 2000C subscriber HL + traces / name / refs / dates / benefits / dependents. @internal */
 function emitSubscriber(
-  subscriber: Build271SubscriberSpec,
+  subscriber: Build271SubscriberInput,
   parentHlId: string,
   body: string[],
   ctx: EmitContext,
@@ -490,7 +490,7 @@ function emitSubscriber(
 
 /** Emit a Loop 2000D dependent HL + traces / name / refs / dates / benefits. @internal */
 function emitDependent(
-  dependent: Build271DependentSpec,
+  dependent: Build271DependentInput,
   parentHlId: string,
   body: string[],
   ctx: EmitContext,
@@ -524,7 +524,7 @@ function emitDependent(
 }
 
 /** Emit an NM1 entity (payer / provider / benefit-related). @internal */
-function emitEntity(entity: Build271EntitySpec, body: string[], ctx: EmitContext): void {
+function emitEntity(entity: Build271EntityInput, body: string[], ctx: EmitContext): void {
   body.push(
     ctx.seg([
       "NM1",
@@ -542,7 +542,7 @@ function emitEntity(entity: Build271EntitySpec, body: string[], ctx: EmitContext
 }
 
 /** Emit an NM1 member name (+ N3/N4 address, DMG demographics). @internal */
-function emitMember(member: Build271MemberSpec, body: string[], ctx: EmitContext): void {
+function emitMember(member: Build271MemberInput, body: string[], ctx: EmitContext): void {
   body.push(
     ctx.seg([
       "NM1",
@@ -566,7 +566,7 @@ function emitMember(member: Build271MemberSpec, body: string[], ctx: EmitContext
 }
 
 /** Emit N3 + N4 for an address block. @internal */
-function emitAddress(address: Build271AddressSpec, body: string[], ctx: EmitContext): void {
+function emitAddress(address: Build271AddressInput, body: string[], ctx: EmitContext): void {
   if (address.lines.length > 0) {
     body.push(ctx.seg(["N3", ...address.lines.map(ctx.esc)]));
   }
@@ -595,7 +595,7 @@ function emitAddress(address: Build271AddressSpec, body: string[], ctx: EmitCont
  * the raw separator, then passed into `seg` ALREADY-FORMED (never
  * re-escaped). @internal
  */
-function emitBenefit(benefit: Build271BenefitSpec, body: string[], ctx: EmitContext): void {
+function emitBenefit(benefit: Build271BenefitInput, body: string[], ctx: EmitContext): void {
   const serviceTypeElement = requireCallerEntries(
     benefit.serviceTypeCodes,
     "build271: benefit.serviceTypeCodes",
@@ -648,7 +648,7 @@ function emitBenefit(benefit: Build271BenefitSpec, body: string[], ctx: EmitCont
  * ones would shift a later modifier into an earlier position on read, so
  * both are refused. @internal
  */
-function procedureElement(procedure: Build271ProcedureSpec, ctx: EmitContext): string {
+function procedureElement(procedure: Build271ProcedureInput, ctx: EmitContext): string {
   const qualifier = ctx.esc(procedure.qualifier);
   const code = ctx.esc(procedure.code);
   if (qualifier === "" || code === "") {
@@ -699,7 +699,7 @@ function emitTrace(
 }
 
 /** @internal */
-function emitRef(ref: Build271ReferenceSpec, ctx: EmitContext): string {
+function emitRef(ref: Build271ReferenceInput, ctx: EmitContext): string {
   return ctx.seg([
     "REF",
     ctx.esc(ref.qualifier),

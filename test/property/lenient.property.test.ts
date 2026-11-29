@@ -9,7 +9,7 @@
  * must be recovered into `ix.warnings`, never thrown.
  *
  * Additional invariants on the warnings themselves:
- *   - every `warning.code` is a member of the public `WARNING_CODES` set
+ *   - every `warning.code` is a member of the public `X12_WARNING_CODES` set
  *     (no ad-hoc / unregistered codes leak out);
  *   - every warning carries positional context (`position.segmentIndex` is
  *     a finite number).
@@ -23,17 +23,17 @@ import { describe, it } from "vitest";
 import { lenientNeverThrowsProperty, type LenientWarning } from "@cosyte/test-utils";
 
 import {
-  FATAL_CODES,
+  X12_FATAL_CODES,
   parseX12,
-  WARNING_CODES,
+  X12_WARNING_CODES,
   X12ParseError,
   type X12ParseWarning,
 } from "../../src/index.js";
 
 import { hostileInput } from "./_arbitraries.js";
 
-const FATAL_CODE_SET: ReadonlySet<string> = new Set(Object.values(FATAL_CODES));
-const WARNING_CODE_SET: ReadonlySet<string> = new Set(Object.values(WARNING_CODES));
+const FATAL_CODE_SET: ReadonlySet<string> = new Set(Object.values(X12_FATAL_CODES));
+const WARNING_CODE_SET: ReadonlySet<string> = new Set(Object.values(X12_WARNING_CODES));
 
 describe("Postel's Law (parse): lenient mode never throws outside the 4 Tier-3 fatals", () => {
   it("hostile input → only sanctioned X12ParseError fatals may throw", () => {

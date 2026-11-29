@@ -30,11 +30,11 @@ type Mutable<T> = { -readonly [K in keyof T]?: T[K] };
  *
  * Only the two exact literals that make a claim are honored; everything
  * else - an absent field, `undefined`, or a value from a hand-crafted profile
- * that never went through `defineProfile`'s validation - resolves to
+ * that never went through `defineX12Profile`'s validation - resolves to
  * `"undetermined"`. The asymmetry is the point: the direction that would be
  * dangerous to get wrong is the one that says a trading partner may lawfully
  * require the deviation, so nothing but the literal `"permitted"` ever
- * produces it. `defineProfile` additionally REFUSES an out-of-enum value, so a
+ * produces it. `defineX12Profile` additionally REFUSES an out-of-enum value, so a
  * caller who fat-fingers one is told rather than silently downgraded; this
  * function is the second line, for profile objects that bypassed it.
  *

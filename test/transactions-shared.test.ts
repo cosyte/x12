@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { WARNING_CODES, toDate, toISO, toObject, type X12DateValue } from "../src/index.js";
+import { X12_WARNING_CODES, toDate, toISO, toObject, type X12DateValue } from "../src/index.js";
 import { validateHl, type X12Hl } from "../src/transactions/shared/hl.js";
 import type { X12ParseWarning } from "../src/parser/warnings.js";
 
@@ -34,7 +34,7 @@ describe("validateHl", () => {
   it("warns X12_HL_PARENT_MISMATCH once for a level that needs a parent and states none", () => {
     const warnings: X12ParseWarning[] = [];
     validateHl(hl("3", undefined, "22"), index, EXPECTED_PARENT, POSITION, warnings);
-    expect(warnings.map((w) => w.code)).toEqual([WARNING_CODES.X12_HL_PARENT_MISMATCH]);
+    expect(warnings.map((w) => w.code)).toEqual([X12_WARNING_CODES.X12_HL_PARENT_MISMATCH]);
     expect(warnings[0]?.position).toBe(POSITION);
   });
 
