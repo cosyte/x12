@@ -36,8 +36,8 @@ let _defaultProfile: X12Profile | undefined = undefined;
  *
  * @example
  * ```ts
- * import { setDefaultProfile, getDefaultProfile, profiles, parseX12 } from "@cosyte/x12";
- * setDefaultProfile(profiles.availity);
+ * import { setDefaultProfile, getDefaultProfile, x12Profiles, parseX12 } from "@cosyte/x12";
+ * setDefaultProfile(x12Profiles.availity);
  * const ix = parseX12(raw);
  * ix.profile?.name; // "availity"
  * setDefaultProfile(null); // clear (or in test teardown)

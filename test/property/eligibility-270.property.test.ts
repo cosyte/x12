@@ -56,8 +56,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   ALL_WARNING_MESSAGES,
-  FATAL_CODES,
-  WARNING_CODES,
+  X12_FATAL_CODES,
+  X12_WARNING_CODES,
   X12ParseError,
   build270,
   get270Inquiry,
@@ -66,13 +66,13 @@ import {
   serializeX12,
 } from "../../src/index.js";
 import type {
-  Build270DateSpec,
-  Build270InquirySpec,
-  Build270NameSpec,
-  Build270ReferenceSpec,
-  Build270Spec,
-  Build270SubscriberSpec,
-  Build270TraceSpec,
+  Build270DateInput,
+  Build270InquiryInput,
+  Build270NameInput,
+  Build270ReferenceInput,
+  Build270Input,
+  Build270SubscriberInput,
+  Build270TraceInput,
   X12Inquiry,
   X12InquiryDate,
   X12InquiryName,
@@ -87,11 +87,11 @@ const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), "..", "fixtures")
 
 /** The codes this work added. Nothing outside the 270 path may raise one. */
 const NEW_270_CODES: readonly string[] = [
-  WARNING_CODES.X12_270_NON_CONVENTIONAL_DELIMITER,
-  WARNING_CODES.X12_270_INTER_SEGMENT_LINE_BREAK,
-  WARNING_CODES.X12_270_DUPLICATE_HIERARCHY_ID,
-  WARNING_CODES.X12_270_HIERARCHY_CYCLE,
-  WARNING_CODES.X12_270_LEVEL_DETACHED,
+  X12_WARNING_CODES.X12_270_NON_CONVENTIONAL_DELIMITER,
+  X12_WARNING_CODES.X12_270_INTER_SEGMENT_LINE_BREAK,
+  X12_WARNING_CODES.X12_270_DUPLICATE_HIERARCHY_ID,
+  X12_WARNING_CODES.X12_270_HIERARCHY_CYCLE,
+  X12_WARNING_CODES.X12_270_LEVEL_DETACHED,
 ];
 
 // ---------------------------------------------------------------------------
@@ -104,7 +104,7 @@ const NEW_270_CODES: readonly string[] = [
  * explicit `undefined` is a different thing from an absent key, and only the
  * absent key means "the sender said nothing".
  */
-function nameSpec(name: X12InquiryName | undefined): Build270NameSpec {
+function nameSpec(name: X12InquiryName | undefined): Build270NameInput {
   if (name === undefined) throw new Error("property: a level came back with no name");
   return {
     entityIdentifierCode: name.entityIdentifierCode,
@@ -137,7 +137,7 @@ function nameSpec(name: X12InquiryName | undefined): Build270NameSpec {
   };
 }
 
-function traceSpec(trace: X12InquiryTrace): Build270TraceSpec {
+function traceSpec(trace: X12InquiryTrace): Build270TraceInput {
   return {
     traceTypeCode: trace.traceTypeCode,
     referenceId: trace.referenceId,
@@ -150,7 +150,7 @@ function traceSpec(trace: X12InquiryTrace): Build270TraceSpec {
   };
 }
 
-function referenceSpec(ref: X12InquiryReference): Build270ReferenceSpec {
+function referenceSpec(ref: X12InquiryReference): Build270ReferenceInput {
   return {
     qualifier: ref.qualifier,
     value: ref.value,
@@ -158,11 +158,11 @@ function referenceSpec(ref: X12InquiryReference): Build270ReferenceSpec {
   };
 }
 
-function dateSpec(date: X12InquiryDate): Build270DateSpec {
+function dateSpec(date: X12InquiryDate): Build270DateInput {
   return { qualifier: date.qualifier, formatQualifier: date.formatQualifier, value: date.value };
 }
 
-function inquirySpec(request: X12InquiryRequest): Build270InquirySpec {
+function inquirySpec(request: X12InquiryRequest): Build270InquiryInput {
   return {
     serviceTypeCodes: request.serviceTypeCodes.map((s) => ({ code: s.code })),
     ...(request.procedure === undefined
@@ -190,7 +190,7 @@ function inquirySpec(request: X12InquiryRequest): Build270InquirySpec {
 }
 
 /** Re-derive the build spec from a decoded model, so the emit can be re-run. */
-function specFromModel(model: X12Inquiry, envelope: Build270Spec["envelope"]): Build270Spec {
+function specFromModel(model: X12Inquiry, envelope: Build270Input["envelope"]): Build270Input {
   return {
     envelope,
     ...(model.header === undefined
@@ -212,7 +212,7 @@ function specFromModel(model: X12Inquiry, envelope: Build270Spec["envelope"]): B
       receivers: source.receivers.map((receiver) => ({
         name: nameSpec(receiver.name),
         references: receiver.references.map(referenceSpec),
-        subscribers: receiver.subscribers.map((subscriber): Build270SubscriberSpec => ({
+        subscribers: receiver.subscribers.map((subscriber): Build270SubscriberInput => ({
           traces: subscriber.traces.map(traceSpec),
           name: nameSpec(subscriber.name),
           references: subscriber.references.map(referenceSpec),
@@ -269,7 +269,7 @@ const subscriberArb = fc.record({
   inquiries: fc.array(inquiryArb, { minLength: 1, maxLength: 3 }),
 });
 
-const specArb: fc.Arbitrary<Build270Spec> = fc
+const specArb: fc.Arbitrary<Build270Input> = fc
   .record({
     payer: word,
     provider: word,
@@ -395,7 +395,7 @@ describe("270 emit: the fixed point", () => {
     const quirky = readFileSync(join(FIXTURES, "eligibility", "270-quirk-linebreaks.edi"), "utf8");
     const model = parse270Inquiries(quirky)[0];
     if (model === undefined) throw new Error("property: the quirky fixture decoded no 270");
-    const envelope: Build270Spec["envelope"] = {
+    const envelope: Build270Input["envelope"] = {
       senderId: "ANYTOWNCLINIC",
       receiverId: "MEDPAY",
       interchangeDate: "260601",
@@ -467,7 +467,7 @@ describe("270 read: a declared delimiter set changes no value", () => {
           delimiters.segment === "~";
         const model = decode(raw);
         const raised = model.warnings.filter(
-          (w) => w.code === WARNING_CODES.X12_270_NON_CONVENTIONAL_DELIMITER,
+          (w) => w.code === X12_WARNING_CODES.X12_270_NON_CONVENTIONAL_DELIMITER,
         );
         expect(raised).toHaveLength(conventional ? 0 : 1);
         for (const w of model.warnings) expect(ALL_WARNING_MESSAGES.has(w.message)).toBe(true);
@@ -522,14 +522,14 @@ describe("270 read: truncation falls under exactly one rule", () => {
         // the pin, and this work neither suppresses nor relocates it.
         fatal += 1;
         expect(thrown).toBeInstanceOf(X12ParseError);
-        expect(Object.values(FATAL_CODES)).toContain((thrown as X12ParseError).code);
+        expect(Object.values(X12_FATAL_CODES)).toContain((thrown as X12ParseError).code);
         continue;
       }
       framed += 1;
       for (const model of models) {
         for (const w of model.warnings) {
           expect(ALL_WARNING_MESSAGES.has(w.message)).toBe(true);
-          expect(Object.values(WARNING_CODES)).toContain(w.code);
+          expect(Object.values(X12_WARNING_CODES)).toContain(w.code);
         }
       }
     }
@@ -568,7 +568,7 @@ describe("270 read: hostile bytes", () => {
               parse270Inquiries(input);
             } catch (err) {
               expect(err).toBeInstanceOf(X12ParseError);
-              expect(Object.values(FATAL_CODES)).toContain((err as X12ParseError).code);
+              expect(Object.values(X12_FATAL_CODES)).toContain((err as X12ParseError).code);
             }
           }
         }),
@@ -579,7 +579,7 @@ describe("270 read: hostile bytes", () => {
   );
 
   it("adds no fatal code and removes none", () => {
-    expect(Object.keys(FATAL_CODES).sort((a, b) => a.localeCompare(b))).toEqual([
+    expect(Object.keys(X12_FATAL_CODES).sort((a, b) => a.localeCompare(b))).toEqual([
       "X12_EMPTY_INPUT",
       "X12_INVALID_DELIMITERS",
       "X12_ISA_TOO_SHORT",
@@ -608,7 +608,7 @@ describe("270 read: hostile bytes", () => {
               }
             } catch (err) {
               expect(err).toBeInstanceOf(X12ParseError);
-              expect(Object.values(FATAL_CODES)).toContain((err as X12ParseError).code);
+              expect(Object.values(X12_FATAL_CODES)).toContain((err as X12ParseError).code);
             }
           },
         ),

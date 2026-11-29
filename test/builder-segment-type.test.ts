@@ -247,7 +247,7 @@ describe("requireCallerSegment", () => {
   });
 
   it("checks the segment id too, because buildInterchange takes it from the caller", () => {
-    // A `SegmentSpec` is `[segmentId, ...elements]` supplied wholesale there.
+    // A `SegmentInput` is `[segmentId, ...elements]` supplied wholesale there.
     // With no usable id the locator degrades to a position rather than
     // rendering `"undefined-01"`.
     expect(() =>
@@ -327,7 +327,7 @@ describe("requireCallerSegment", () => {
     }
 
     // The segment ID is the one caller-supplied string that can still appear,
-    // because `buildInterchange` takes a `SegmentSpec` wholesale. It is admitted
+    // because `buildInterchange` takes a `SegmentInput` wholesale. It is admitted
     // only when it matches the X12 segment-id grammar, which caps it at three
     // `[A-Z0-9]` and cannot carry an identifier. A `renderCallerValue` bound
     // was the draft and it redacted nothing: 90 characters of free text in
@@ -444,7 +444,7 @@ describe("the joiners refuse where no element-level gate applies", () => {
     ).toThrow(ServicesReview278BuildError);
   });
 
-  it("refuses a numeric element inside a buildInterchange SegmentSpec", () => {
+  it("refuses a numeric element inside a buildInterchange SegmentInput", () => {
     expect(() =>
       buildInterchange(
         asJsCaller({

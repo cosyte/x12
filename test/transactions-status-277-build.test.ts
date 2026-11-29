@@ -36,7 +36,7 @@ import {
   get277CADisposition,
   get277Status,
   X12Decimal,
-  type Build277Spec,
+  type Build277Input,
   type X12ClaimStatusResponse,
   type X12Interchange,
 } from "../src/index.js";
@@ -73,7 +73,7 @@ const ENVELOPE = {
   transactionSetControlNumber: "0001",
 } as const;
 
-const CANONICAL_SPEC: Build277Spec = {
+const CANONICAL_SPEC: Build277Input = {
   envelope: ENVELOPE,
   informationSources: [
     {
@@ -241,7 +241,7 @@ describe("build277CA - claim acknowledgment", () => {
   });
 
   it("opens a claim on a provider-level standalone STC (no TRN)", () => {
-    const spec: Build277Spec = {
+    const spec: Build277Input = {
       envelope: ENVELOPE,
       informationSources: [
         {
@@ -281,7 +281,7 @@ describe("build277CA - claim acknowledgment", () => {
 });
 
 describe("build277 - dependent hierarchy", () => {
-  const DEPENDENT_SPEC: Build277Spec = {
+  const DEPENDENT_SPEC: Build277Input = {
     envelope: ENVELOPE,
     informationSources: [
       {
@@ -359,7 +359,7 @@ describe("build277 - structural refusals", () => {
   });
 
   it("refuses a provider with no subscriber (INVALID_HIERARCHY)", () => {
-    const spec: Build277Spec = {
+    const spec: Build277Input = {
       envelope: ENVELOPE,
       informationSources: [
         {
@@ -386,7 +386,7 @@ describe("build277 - structural refusals", () => {
   });
 
   it("refuses a subscriber with neither claim nor dependent (INVALID_HIERARCHY)", () => {
-    const spec: Build277Spec = {
+    const spec: Build277Input = {
       envelope: ENVELOPE,
       informationSources: [
         {
@@ -422,7 +422,7 @@ describe("build277 - structural refusals", () => {
   });
 
   it("refuses a dependent with no claim (INVALID_HIERARCHY)", () => {
-    const spec: Build277Spec = {
+    const spec: Build277Input = {
       envelope: ENVELOPE,
       informationSources: [
         {
@@ -459,7 +459,7 @@ describe("build277 - structural refusals", () => {
   });
 
   it("refuses an information source with no receivers (INVALID_HIERARCHY)", () => {
-    const spec: Build277Spec = {
+    const spec: Build277Input = {
       envelope: ENVELOPE,
       informationSources: [
         {
@@ -480,7 +480,7 @@ describe("build277 - structural refusals", () => {
   });
 
   it("refuses a receiver with no providers (INVALID_HIERARCHY)", () => {
-    const spec: Build277Spec = {
+    const spec: Build277Input = {
       envelope: ENVELOPE,
       informationSources: [
         {
@@ -510,7 +510,7 @@ describe("build277 - structural refusals", () => {
   });
 
   it("refuses a claim with no trace, status, or service line (INVALID_SPEC)", () => {
-    const spec: Build277Spec = {
+    const spec: Build277Input = {
       envelope: ENVELOPE,
       informationSources: [
         {
@@ -550,7 +550,7 @@ describe("build277 - structural refusals", () => {
   });
 
   it("refuses an STC with no category code (INVALID_SPEC)", () => {
-    const spec: Build277Spec = {
+    const spec: Build277Input = {
       envelope: ENVELOPE,
       informationSources: [
         {
@@ -593,7 +593,7 @@ describe("build277 - structural refusals", () => {
   });
 
   it("refuses a traceless second claim under one subscriber (INVALID_SPEC)", () => {
-    const spec: Build277Spec = {
+    const spec: Build277Input = {
       envelope: ENVELOPE,
       informationSources: [
         {
@@ -636,7 +636,7 @@ describe("build277 - structural refusals", () => {
   });
 
   it("refuses an over-long interchange control number (INVALID_SPEC)", () => {
-    const spec: Build277Spec = {
+    const spec: Build277Input = {
       ...CANONICAL_SPEC,
       envelope: { ...ENVELOPE, interchangeControlNumber: "0000000001" },
     };
@@ -673,7 +673,7 @@ describe("build277 - structural refusals", () => {
 
 describe("build277 - PHI safety", () => {
   it("structural-error message carries indices only, never a name / member id", () => {
-    const spec: Build277Spec = {
+    const spec: Build277Input = {
       envelope: ENVELOPE,
       informationSources: [
         {
@@ -728,7 +728,7 @@ describe("build277 - PHI safety", () => {
 
 describe("build277 - optional-field defaults", () => {
   it("round-trips a spec that omits the optional member / claim / line / status fields", () => {
-    const spec: Build277Spec = {
+    const spec: Build277Input = {
       envelope: ENVELOPE,
       informationSources: [
         {
@@ -967,7 +967,7 @@ describe("build277 - residual branches", () => {
     throw new Error("CANONICAL_SPEC shape");
   }
   type Subscriber = typeof SUBSCRIBER;
-  const withSubscriber = (subscriber: Subscriber): Build277Spec => ({
+  const withSubscriber = (subscriber: Subscriber): Build277Input => ({
     ...CANONICAL_SPEC,
     informationSources: [
       {
@@ -976,12 +976,12 @@ describe("build277 - residual branches", () => {
       },
     ],
   });
-  const withClaim = (claim: unknown): Build277Spec =>
+  const withClaim = (claim: unknown): Build277Input =>
     withSubscriber({ ...SUBSCRIBER, claims: forged([claim]) });
 
   // A hole in a sparse array, or a `null` from a JSON spec, passed the
   // structural check and then threw an untyped TypeError while emitting.
-  const cases: readonly (readonly [string, Build277Spec, string])[] = [
+  const cases: readonly (readonly [string, Build277Input, string])[] = [
     [
       "an information source",
       { ...CANONICAL_SPEC, informationSources: forged([, SOURCE]) },

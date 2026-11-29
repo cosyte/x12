@@ -24,7 +24,7 @@
  * consumer who reads it may build an integration around the deviation. So
  * nothing but an explicitly recorded `"permitted"` ever produces it, and every
  * other input - an omitted field, an out-of-enum value from a profile that
- * bypassed `defineProfile` - resolves to `undetermined`. That asymmetry is
+ * bypassed `defineX12Profile` - resolves to `undetermined`. That asymmetry is
  * asserted below in both directions rather than assumed.
  *
  * **None of this is a machine check, and the tests must not read as one.**
@@ -38,7 +38,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { defineProfile, profiles } from "../src/index.js";
+import { defineX12Profile, x12Profiles } from "../src/index.js";
 import type {
   X12ClassifiedQuirk,
   X12Profile,
@@ -64,7 +64,7 @@ function allRendered(d: X12ProfileDescription): readonly X12ClassifiedQuirk[] {
 }
 
 const CALLER_PROFILES: readonly X12Profile[] = [
-  defineProfile({
+  defineX12Profile({
     name: "mixed-conformance",
     quirks: [
       quirk({ id: "recorded-permitted", effect: "relaxes", conformance: "permitted" }),
@@ -75,7 +75,7 @@ const CALLER_PROFILES: readonly X12Profile[] = [
   }),
 ];
 
-const DESCRIBED: readonly X12Profile[] = [...Object.values(profiles), ...CALLER_PROFILES];
+const DESCRIBED: readonly X12Profile[] = [...Object.values(x12Profiles), ...CALLER_PROFILES];
 
 // ---------------------------------------------------------------------------
 // A2 - describe() states the conformance of every quirk it renders.
@@ -142,7 +142,7 @@ describe("describe() states, per quirk, whether a partner may lawfully require i
   });
 
   it("freezes the conformance groups with the rest of the record", () => {
-    const d = defineProfile({ name: "frozen", quirks: [quirk()] }).describe();
+    const d = defineX12Profile({ name: "frozen", quirks: [quirk()] }).describe();
     expect(Object.isFrozen(d.conformance)).toBe(true);
     expect(Object.isFrozen(d.conformance.permitted)).toBe(true);
     expect(Object.isFrozen(d.conformance.notPermitted)).toBe(true);
@@ -157,7 +157,7 @@ describe("describe() states, per quirk, whether a partner may lawfully require i
 
 describe("an unrecorded judgement renders as undetermined, never as permitted", () => {
   it("renders a quirk that says nothing as undetermined", () => {
-    const p = defineProfile({ name: "silent", quirks: [quirk({ id: "says-nothing" })] });
+    const p = defineX12Profile({ name: "silent", quirks: [quirk({ id: "says-nothing" })] });
     const d = p.describe();
     expect(d.adds[0]?.conformance).toBe("undetermined");
     expect(d.conformance.undetermined.map((q) => q.id)).toEqual(["says-nothing"]);
@@ -169,7 +169,7 @@ describe("an unrecorded judgement renders as undetermined, never as permitted", 
     // The default must not depend on WHICH deviation the quirk describes. A
     // `relaxes` quirk looks harmless and a `requires` quirk looks weighty, and
     // neither is evidence about 162.915.
-    const p = defineProfile({
+    const p = defineX12Profile({
       name: "silent-everywhere",
       quirks: [
         quirk({ id: "silent-relax", effect: "relaxes" }),
@@ -185,7 +185,7 @@ describe("an unrecorded judgement renders as undetermined, never as permitted", 
   });
 
   it("resolves an out-of-enum value to undetermined rather than honouring it", () => {
-    // A hand-crafted profile object that never went through `defineProfile`,
+    // A hand-crafted profile object that never went through `defineX12Profile`,
     // or a JS caller reaching a slot the types say is unreachable. The render
     // path is the second line of defence and it fails SAFE: the value is not
     // one of the two that make a claim, so it makes none.
@@ -194,7 +194,7 @@ describe("an unrecorded judgement renders as undetermined, never as permitted", 
       lineage: ["forged"],
       quirks: [{ ...quirk({ id: "forged-quirk" }), conformance: "Permitted" }],
     } as unknown as X12Profile;
-    const real = defineProfile({ name: "wrapper", extends: forged });
+    const real = defineX12Profile({ name: "wrapper", extends: forged });
     const d = real.describe();
     expect(d.adds[0]?.conformance).toBe("undetermined");
     expect(d.conformance.permitted).toEqual([]);
@@ -203,14 +203,14 @@ describe("an unrecorded judgement renders as undetermined, never as permitted", 
   it("never turns an unrecorded quirk into a permitted one through composition", () => {
     // A child inheriting a parent's quirk must not acquire a claim the parent
     // never made, and must not lose one the parent DID make.
-    const parent = defineProfile({
+    const parent = defineX12Profile({
       name: "parent",
       quirks: [
         quirk({ id: "inherited-silent" }),
         quirk({ id: "inherited-permitted", effect: "relaxes", conformance: "permitted" }),
       ],
     });
-    const child = defineProfile({ name: "child", extends: parent });
+    const child = defineX12Profile({ name: "child", extends: parent });
     const d = child.describe();
     expect(d.conformance.undetermined.map((q) => q.id)).toEqual(["inherited-silent"]);
     expect(d.conformance.permitted.map((q) => q.id)).toEqual(["inherited-permitted"]);
@@ -229,7 +229,7 @@ describe("an unrecorded judgement renders as undetermined, never as permitted", 
  * specification. The classification is the RECORDED judgement of whoever read
  * the guide, not something this library derived - see the file header.
  */
-const NOT_USED_REQUIREMENT: X12Profile = defineProfile({
+const NOT_USED_REQUIREMENT: X12Profile = defineX12Profile({
   name: "partner-requires-not-used",
   description: "Partner mandates an element the adopted guide marks not used",
   quirks: [
@@ -292,7 +292,7 @@ describe("a partner requiring a not-used element is a deviation, not a supported
   it("keeps the not-used judgement through composition into a consumer's own profile", () => {
     // A consumer extending a partner profile inherits the judgement rather
     // than washing it out.
-    const consumer = defineProfile({ name: "consumer", extends: NOT_USED_REQUIREMENT });
+    const consumer = defineX12Profile({ name: "consumer", extends: NOT_USED_REQUIREMENT });
     const cd = consumer.describe();
     expect(cd.conformance.notPermitted.map((q) => q.id)).toEqual(["requires-not-used-element"]);
     expect(cd.conformance.permitted).toEqual([]);
@@ -305,21 +305,21 @@ describe("a partner requiring a not-used element is a deviation, not a supported
 
 describe("a profile carrying no quirks makes no conformance claim", () => {
   it("returns empty relaxes / adds / requires buckets", () => {
-    const d = defineProfile({ name: "empty" }).describe();
+    const d = defineX12Profile({ name: "empty" }).describe();
     expect(d.relaxes).toEqual([]);
     expect(d.adds).toEqual([]);
     expect(d.requires).toEqual([]);
   });
 
   it("returns no conformance claim in any of the three states", () => {
-    const d = defineProfile({ name: "empty" }).describe();
+    const d = defineX12Profile({ name: "empty" }).describe();
     expect(d.conformance.permitted).toEqual([]);
     expect(d.conformance.notPermitted).toEqual([]);
     expect(d.conformance.undetermined).toEqual([]);
   });
 
   it("says the same for a profile whose only content is an empty quirks array", () => {
-    const d = defineProfile({ name: "empty-array", quirks: [] }).describe();
+    const d = defineX12Profile({ name: "empty-array", quirks: [] }).describe();
     expect([...d.relaxes, ...d.adds, ...d.requires]).toEqual([]);
     expect([
       ...d.conformance.permitted,
@@ -329,8 +329,8 @@ describe("a profile carrying no quirks makes no conformance claim", () => {
   });
 
   it("says the same for a profile that inherits an empty parent", () => {
-    const parent = defineProfile({ name: "empty-parent" });
-    const d = defineProfile({ name: "empty-child", extends: parent }).describe();
+    const parent = defineX12Profile({ name: "empty-parent" });
+    const d = defineX12Profile({ name: "empty-child", extends: parent }).describe();
     expect(d.conformance.undetermined).toEqual([]);
     expect(d.expectedWarnings).toEqual([]);
   });

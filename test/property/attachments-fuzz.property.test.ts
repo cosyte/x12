@@ -20,7 +20,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   ALL_WARNING_MESSAGES,
-  FATAL_CODES,
+  X12_FATAL_CODES,
   X12ParseError,
   get275Attachments,
   get277RequestForAdditionalInformation,
@@ -30,7 +30,7 @@ import { attachmentFixtureTexts } from "../_helpers/attachment-fixtures.js";
 
 import { amplified, fuzzTimeout, withinBudget } from "./_fuzz-config.js";
 
-const FATAL_CODE_SET: ReadonlySet<string> = new Set(Object.values(FATAL_CODES));
+const FATAL_CODE_SET: ReadonlySet<string> = new Set(Object.values(X12_FATAL_CODES));
 const FIXTURE_DIR = join(__dirname, "..", "fixtures", "attachments");
 
 /** Parse and read every transaction set both ways, holding every warning to the registry. */

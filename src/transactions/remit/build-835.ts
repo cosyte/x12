@@ -24,16 +24,16 @@
 import { REMIT_835_BUILD_ERROR_CODES, Remit835BuildError } from "./build-errors.js";
 import { checkClaimBalance, checkRemitTotalBalance, checkServiceLineBalance } from "./balance.js";
 import type {
-  Build835AdjustmentSpec,
-  Build835ClaimSpec,
-  Build835ContactSpec,
-  Build835PartySpec,
-  Build835PersonSpec,
-  Build835ProviderAdjustmentSpec,
-  Build835ProviderSpec,
-  Build835ReferenceSpec,
-  Build835ServiceLineSpec,
-  Build835Spec,
+  Build835AdjustmentInput,
+  Build835ClaimInput,
+  Build835ContactInput,
+  Build835PartyInput,
+  Build835PersonInput,
+  Build835ProviderAdjustmentInput,
+  Build835ProviderInput,
+  Build835ReferenceInput,
+  Build835ServiceLineInput,
+  Build835Input,
 } from "./build-835-types.js";
 import type {
   X12RemitAdjustment,
@@ -43,7 +43,7 @@ import type {
 } from "./types.js";
 import { SegmentLog, builtInterchange } from "../../builder/assemble.js";
 import type { X12Interchange, X12Position } from "../../parser/types.js";
-import { WARNING_CODES, type X12ParseWarning } from "../../parser/warnings.js";
+import { X12_WARNING_CODES, type X12ParseWarning } from "../../parser/warnings.js";
 import type { X12Decimal } from "../../decimal.js";
 import { requireCallerArray, requireCallerEntries } from "../../builder/caller-array.js";
 import { requireCallerDecimal } from "../../builder/caller-decimal.js";
@@ -144,7 +144,7 @@ const UNANCHORED_BUILD_POSITION: X12Position = Object.freeze({
  * });
  * ```
  */
-export function build835(spec: Build835Spec): X12Interchange {
+export function build835(spec: Build835Input): X12Interchange {
   const { envelope } = spec;
 
   // ---- Structural preconditions -----------------------------------------
@@ -403,7 +403,7 @@ export function build835(spec: Build835Spec): X12Interchange {
  * `build999`'s precondition guards: the cheap, unambiguous failures that
  * would otherwise emit a malformed 835. @internal
  */
-function enforceStructuralSpec(spec: Build835Spec): void {
+function enforceStructuralSpec(spec: Build835Input): void {
   const traces = requireCallerEntries(spec.traces, "build835: spec.traces", refuseSpec);
   if (traces.length === 0) {
     throw new Remit835BuildError(
@@ -467,7 +467,7 @@ function enforceStructuralSpec(spec: Build835Spec): void {
  * **The validators gained a third outcome and this guard answers it.** Since
  * every balance term on the READ model is `X12Decimal | undefined`, the
  * validators emit `X12_835_BALANCE_NOT_EVALUABLE` where a term did not
- * decode. No `Build835Spec` can produce that from TypeScript - every term of
+ * decode. No `Build835Input` can produce that from TypeScript - every term of
  * the three invariants is a required `X12Decimal` on the spec types - but a
  * JS caller can pass `undefined`, and through `0.0.12` that reached the
  * validators and threw an untyped `TypeError` off `undefined.add`. It is
@@ -476,7 +476,7 @@ function enforceStructuralSpec(spec: Build835Spec): void {
  * required amount is simply missing. The refusal names no value, only the
  * registry text. @internal
  */
-function enforceBalance(spec: Build835Spec): void {
+function enforceBalance(spec: Build835Input): void {
   const position: X12Position = UNANCHORED_BUILD_POSITION;
   const claims = spec.claims.map(materializeClaim);
   for (const claim of claims) {
@@ -538,7 +538,7 @@ function enforceBalance(spec: Build835Spec): void {
  * caller did not supply. @internal
  */
 function notEvaluable(warn: X12ParseWarning): boolean {
-  return warn.code === WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE;
+  return warn.code === X12_WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE;
 }
 
 // ---------------------------------------------------------------------------
@@ -547,7 +547,7 @@ function notEvaluable(warn: X12ParseWarning): boolean {
 // ---------------------------------------------------------------------------
 
 /** @internal */
-function materializeAdjustment(spec: Build835AdjustmentSpec): X12RemitAdjustment {
+function materializeAdjustment(spec: Build835AdjustmentInput): X12RemitAdjustment {
   return {
     groupCode: spec.groupCode,
     reasonCode: spec.reasonCode,
@@ -558,7 +558,7 @@ function materializeAdjustment(spec: Build835AdjustmentSpec): X12RemitAdjustment
 }
 
 /** @internal */
-function materializeServiceLine(spec: Build835ServiceLineSpec): X12RemitServiceLine {
+function materializeServiceLine(spec: Build835ServiceLineInput): X12RemitServiceLine {
   return {
     productServiceIdQualifier: spec.productServiceIdQualifier,
     productServiceId: spec.productServiceId,
@@ -584,7 +584,7 @@ function materializeServiceLine(spec: Build835ServiceLineSpec): X12RemitServiceL
 }
 
 /** @internal */
-function materializeClaim(spec: Build835ClaimSpec): X12RemitClaim {
+function materializeClaim(spec: Build835ClaimInput): X12RemitClaim {
   return {
     patientControlNumber: spec.patientControlNumber,
     claimStatusCode: spec.claimStatusCode,
@@ -621,7 +621,7 @@ function materializeClaim(spec: Build835ClaimSpec): X12RemitClaim {
 
 /** @internal */
 function materializeProviderAdjustment(
-  spec: Build835ProviderAdjustmentSpec,
+  spec: Build835ProviderAdjustmentInput,
 ): X12RemitProviderAdjustment {
   return {
     providerId: spec.providerId,
@@ -639,7 +639,7 @@ function materializeProviderAdjustment(
 
 /** Emit a Loop 1000A/1000B party (N1 + N3 + N4 + REF* + PER*). @internal */
 function emitParty(
-  party: Build835PartySpec,
+  party: Build835PartyInput,
   body: string[],
   seg: (parts: readonly string[]) => string,
   esc: (value: string) => string,
@@ -693,7 +693,7 @@ function emitParty(
 
 /** @internal */
 function emitRef(
-  ref: Build835ReferenceSpec,
+  ref: Build835ReferenceInput,
   seg: (parts: readonly string[]) => string,
   esc: (value: string) => string,
 ): string {
@@ -702,7 +702,7 @@ function emitRef(
 
 /** @internal */
 function emitContact(
-  contact: Build835ContactSpec,
+  contact: Build835ContactInput,
   seg: (parts: readonly string[]) => string,
   esc: (value: string) => string,
 ): string {
@@ -719,7 +719,7 @@ function emitContact(
 
 /** Emit a Loop 2100 claim (CLP + CAS* + NM1* + DTM* + REF* + AMT* + LQ* + Loop 2110). @internal */
 function emitClaim(
-  claim: Build835ClaimSpec,
+  claim: Build835ClaimInput,
   body: string[],
   seg: (parts: readonly string[]) => string,
   esc: (value: string) => string,
@@ -780,7 +780,7 @@ function emitClaim(
 
 /** Emit a Loop 2110 service line (SVC + DTM* + CAS* + REF* + AMT* + LQ*). @internal */
 function emitServiceLine(
-  line: Build835ServiceLineSpec,
+  line: Build835ServiceLineInput,
   body: string[],
   seg: (parts: readonly string[]) => string,
   esc: (value: string) => string,
@@ -828,7 +828,7 @@ function emitServiceLine(
  * independently. @internal
  */
 function emitServiceLineDtm(
-  line: Build835ServiceLineSpec,
+  line: Build835ServiceLineInput,
   body: string[],
   seg: (parts: readonly string[]) => string,
   esc: (value: string) => string,
@@ -848,7 +848,7 @@ function emitServiceLineDtm(
  * read side's flatten. @internal
  */
 function emitCasGroup(
-  raw: readonly Build835AdjustmentSpec[] | undefined,
+  raw: readonly Build835AdjustmentInput[] | undefined,
   at: string,
   body: string[],
   seg: (parts: readonly string[]) => string,
@@ -883,7 +883,7 @@ function emitCasGroup(
 
 /** Emit an NM1 person (entity type qualifier `"1"`). @internal */
 function emitPerson(
-  person: Build835PersonSpec,
+  person: Build835PersonInput,
   seg: (parts: readonly string[]) => string,
   esc: (value: string) => string,
 ): string {
@@ -903,7 +903,7 @@ function emitPerson(
 
 /** Emit an NM1 provider/organization (entity type qualifier `"2"`). @internal */
 function emitProvider(
-  provider: Build835ProviderSpec,
+  provider: Build835ProviderInput,
   seg: (parts: readonly string[]) => string,
   esc: (value: string) => string,
 ): string {
@@ -927,7 +927,7 @@ function emitProvider(
  * mirroring the read side's flatten. @internal
  */
 function emitProviderAdjustments(
-  raw: readonly Build835ProviderAdjustmentSpec[] | undefined,
+  raw: readonly Build835ProviderAdjustmentInput[] | undefined,
   at: string,
   body: string[],
   seg: (parts: readonly string[]) => string,

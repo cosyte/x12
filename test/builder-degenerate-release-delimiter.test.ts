@@ -115,7 +115,7 @@ import {
 import { buildIsa } from "./_helpers/envelope.js";
 
 /** A spec that is valid but for the delimiter set under test. */
-function interchangeSpec(
+function interchangeInput(
   delimiters: Readonly<Record<string, string>>,
   segment: readonly string[] = ["CLM", "PATIENTACCT", "150.00"],
 ): Parameters<typeof buildInterchange>[0] {
@@ -154,7 +154,7 @@ describe("#106: every role is refused", () => {
   it.each(ROLES)(
     '🩺 `buildInterchange` refuses `%s: "?"` and names the role',
     (option, roleName) => {
-      const run = (): unknown => buildInterchange(interchangeSpec({ [option]: "?" }));
+      const run = (): unknown => buildInterchange(interchangeInput({ [option]: "?" }));
       // Assert the MESSAGE, never just the class: this builder has one error
       // code and `toThrow(X12BuildError)` passes on an unrelated refusal.
       expect(run).toThrow(
@@ -166,13 +166,13 @@ describe("#106: every role is refused", () => {
 
   it("names every degenerate role when a set carries more than one", () => {
     expect(() =>
-      buildInterchange(interchangeSpec({ elementSeparator: "?", componentSeparator: "?" })),
+      buildInterchange(interchangeInput({ elementSeparator: "?", componentSeparator: "?" })),
     ).toThrow("cannot also be the element separator and the component separator.");
   });
 
   it("the refusal carries the builder's existing code and mints none", () => {
     try {
-      buildInterchange(interchangeSpec({ elementSeparator: "?" }));
+      buildInterchange(interchangeInput({ elementSeparator: "?" }));
       throw new Error("buildInterchange did not refuse a degenerate set");
     } catch (error) {
       expect(error).toBeInstanceOf(X12BuildError);
@@ -285,10 +285,10 @@ describe("#106: the precedence a builder's own guards keep", () => {
     // builder puts `requireControlNumber` above its escaper - said rather than
     // claimed away, because a drift pin over a hand-list proves nothing.
     // A draft pinned one row and called it "the one report that moved".
-    const isa = { ...interchangeSpec({ elementSeparator: "?" }), interchangeControlNumber: "" };
+    const isa = { ...interchangeInput({ elementSeparator: "?" }), interchangeControlNumber: "" };
     expect(() => buildInterchange(isa)).toThrow(/is the X12 release character/);
 
-    const group = interchangeSpec({ elementSeparator: "?" });
+    const group = interchangeInput({ elementSeparator: "?" });
     const firstGroup = group.groups[0];
     if (firstGroup === undefined) throw new Error("the probe spec carries no group");
     expect(() =>
@@ -298,9 +298,9 @@ describe("#106: the precedence a builder's own guards keep", () => {
     // The controls: with a conventional set each control-number refusal is still
     // exactly what gets reported, so nothing moved off them generally.
     expect(() =>
-      buildInterchange({ ...interchangeSpec({}), interchangeControlNumber: "" }),
+      buildInterchange({ ...interchangeInput({}), interchangeControlNumber: "" }),
     ).toThrow(/interchangeControlNumber is empty/);
-    const cleanGroup = interchangeSpec({});
+    const cleanGroup = interchangeInput({});
     const cleanFirst = cleanGroup.groups[0];
     if (cleanFirst === undefined) throw new Error("the control spec carries no group");
     expect(() =>
@@ -381,7 +381,7 @@ describe("#106: the mechanism the refusal prevents", () => {
 
 describe("#106: the honest controls", () => {
   it("the conventional set still builds and reports what the caller passed", () => {
-    const built = buildInterchange(interchangeSpec({}, ["CLM", "PATIENT?ACCT", "150.00"]));
+    const built = buildInterchange(interchangeInput({}, ["CLM", "PATIENT?ACCT", "150.00"]));
     const clm = built.groups[0]?.transactions[0]?.segments[1];
     expect(clm?.elements).toEqual(["CLM", "PATIENT??ACCT", "150.00"]);
     expect(getSegmentValue(clm ?? { id: "", elements: [], raw: "" }, "01", built.delimiters)).toBe(
@@ -392,7 +392,7 @@ describe("#106: the honest controls", () => {
 
   it("a `?` INSIDE a value is untouched - only a DELIMITER role is refused", () => {
     const built = buildInterchange(
-      interchangeSpec({ componentSeparator: "|" }, ["REF", "EA", "A?B"]),
+      interchangeInput({ componentSeparator: "|" }, ["REF", "EA", "A?B"]),
     );
     expect(built.warnings).toEqual([]);
   });
@@ -406,7 +406,7 @@ describe("#106: the honest controls", () => {
     // disclosure this test used to carry was a second guard, never a bigger
     // version of this one. The behavioural coverage lives in
     // `test/builder-delimiter-shape.test.ts`.
-    expect(() => buildInterchange(interchangeSpec({ segmentTerminator: "??" }))).toThrow(
+    expect(() => buildInterchange(interchangeInput({ segmentTerminator: "??" }))).toThrow(
       "buildInterchange: the segment terminator must be exactly one character",
     );
   });

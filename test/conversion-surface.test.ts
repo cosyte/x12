@@ -171,7 +171,7 @@ describe("shared case table", () => {
   /*
    * R7 IS SKIPPED. REASON: THIS PACKAGE DECODES NO DATE FORM THAT STATES A TIME,
    * LET ALONE A FRACTION OF A SECOND. `D8` ends at the day. There is no value
-   * whose `millisecond` could be read, verbatim or otherwise, so the first-three-
+   * whose `fraction` could be read, verbatim or otherwise, so the first-three-
    * digit rule has nothing to apply to here. Measured live by "every decoded value
    * is exactly one whole calendar day".
    */
@@ -209,15 +209,18 @@ describe("shared case table", () => {
     // Intentionally empty: see the REASON block above.
   });
 
-  it("R11 year 0050 at day precision, with a determinate zone, reports year 50", () => {
-    const day: X12DateValue = { formatQualifier: "D8", value: "00500101" };
-    expect(toObject(day)).toStrictEqual({ year: 50, month: 1, day: 1 });
-    expect(toISO(day)).toBe("0050-01-01");
-    const instant = toDate(day, { assumeOffsetMinutes: 0 });
-    expect(instant?.getUTCFullYear()).toBe(50);
-    expect(instant?.toISOString()).toBe("0050-01-01T00:00:00.000Z");
-    // The remapping the construction refuses, MEASURED rather than described:
-    // both of the obvious routes put year 50 in the 1900s.
+  it("R11 a year below 1000 answers undefined from all three: DateParts holds 1000 to 9999", () => {
+    expectAllThreeUndefined({ formatQualifier: "D8", value: "00500101" }, "year 0050");
+    expectAllThreeUndefined({ formatQualifier: "D8", value: "00010101" }, "year 0001");
+    expectAllThreeUndefined({ formatQualifier: "D8", value: "09991231" }, "year 0999");
+    // The lowest year the shared shape holds still decodes.
+    expect(toObject({ formatQualifier: "D8", value: "10000101" })).toStrictEqual({
+      year: 1000,
+      month: 1,
+      day: 1,
+    });
+    // The remapping a year below 100 would meet in a Date, MEASURED rather than
+    // described: both of the obvious routes put year 50 in the 1900s.
     expect(new Date(Date.UTC(50, 0, 1)).getUTCFullYear()).toBe(1950);
     expect(new Date(50, 0, 1).getFullYear()).toBe(1950);
   });
@@ -248,19 +251,19 @@ describe("the properties behind the skipped rows", () => {
   it("every decoded value is exactly one whole calendar day: no year-only, no time, no fraction", () => {
     // Walks the whole `D8` shape space by construction: if any accepted value
     // stated less or more than a day, its key set would differ here.
-    const samples = ["19700705", "20000229", "20240229", "99991231", "00010101", "20260601"];
+    const samples = ["19700705", "20000229", "20240229", "99991231", "10000101", "20260601"];
     for (const value of samples) {
       const parts = toObject({ formatQualifier: "D8", value });
       expect(parts, value).toBeDefined();
       expect(Object.keys(parts ?? {}), value).toEqual(["year", "month", "day"]);
-      for (const absent of ["hour", "minute", "second", "millisecond"] as const) {
+      for (const absent of ["hour", "minute", "second", "fraction"] as const) {
         expect(parts?.[absent], `${value} stated ${absent}`).toBeUndefined();
       }
     }
   });
 
   it("no decoded value carries a UTC offset, which is why R5 and R6 cannot be expressed", () => {
-    for (const value of ["19700705", "20260601", "00500101"]) {
+    for (const value of ["19700705", "20260601", "10000101"]) {
       const parts = toObject({ formatQualifier: "D8", value });
       expect(Object.keys(parts ?? {})).not.toContain("offsetMinutes");
       expect(parts?.offsetMinutes).toBeUndefined();
@@ -411,15 +414,14 @@ describe("toISO renders the stated precision and nothing more", () => {
   });
 
   it("renders the sender's digits verbatim, leading zeroes included", () => {
-    expect(toISO({ formatQualifier: "D8", value: "00500101" })).toBe("0050-01-01");
-    expect(toISO({ formatQualifier: "D8", value: "00010101" })).toBe("0001-01-01");
-    expect(toISO({ formatQualifier: "D8", value: "09990909" })).toBe("0999-09-09");
+    expect(toISO({ formatQualifier: "D8", value: "10000101" })).toBe("1000-01-01");
+    expect(toISO({ formatQualifier: "D8", value: "20260109" })).toBe("2026-01-09");
   });
 
   it("reports exactly the components toObject reports", () => {
     // One internal decode feeds all three, so the two can never disagree about
     // which components a value stated.
-    for (const value of ["20260601", "00500101", "99991231"]) {
+    for (const value of ["20260601", "10000101", "99991231"]) {
       const parts = toObject({ formatQualifier: "D8", value });
       const iso = toISO({ formatQualifier: "D8", value });
       expect(iso).toBe(
@@ -634,9 +636,9 @@ describe("the package constraints this surface was added under", () => {
 // ---------------------------------------------------------------------------
 
 describe("README.md documents the surface", () => {
-  it("documents the three functions together", () => {
+  it("documents toObject, the shared DateParts, and the deprecated conversions together", () => {
     expect(README).toContain("### Dates and times");
-    for (const name of ["toObject", "toISO", "toDate"]) {
+    for (const name of ["toObject", "DateParts", "toISO", "toDate", "@cosyte/dates"]) {
       expect(README).toContain(`\`${name}\``);
     }
   });
@@ -647,47 +649,38 @@ describe("README.md documents the surface", () => {
     }
   });
 
-  it("states the range rule and the offset-less toDate rule explicitly", () => {
+  it("states the range rule, the year floor, and that no zone is guessed", () => {
     const flat = README.replaceAll(/[*`]/g, "").replaceAll(/\s+/g, " ");
     expect(flat).toContain("an interval is not a point in time");
-    expect(flat).toContain("the host machine's timezone is never read and UTC is never assumed");
+    expect(flat).toContain("a year below 1000");
+    expect(flat).toContain("an instant needs the offset you know");
+    expect(flat).toContain("toISO and toDate from this package are deprecated");
   });
 
   it("shows the import-aliasing pattern the shared names force on a consumer", () => {
-    expect(README).toContain("toISO as x12ToISO");
-    expect(README).toMatch(/import \{[^}]*toISO as \w+ISO[^}]*\} from "@cosyte\/(?!x12)/u);
+    expect(README).toContain("toObject as x12ToObject");
+    expect(README).toMatch(/import \{[^}]*toObject as \w+ToObject[^}]*\} from "@cosyte\/(?!x12)/u);
   });
 
   it("shows values the functions actually produce", () => {
     // The section's block is illustrative rather than executed, because this
     // package allows exactly one runnable block and it belongs to `## Usage`. So
-    // every `// =>` value in the section is checked here instead of taken on
-    // trust.
+    // every value this package produces in the section is checked here instead
+    // of taken on trust.
     const section = README.slice(README.indexOf("### Dates and times"));
     const endsAt = section.indexOf("\n## ");
     const body = endsAt === -1 ? section : section.slice(0, endsAt);
     expect(body.length).toBeGreaterThan(0);
-    expect(body).toContain('toISO(day); // "2026-06-01"');
-    expect(toISO({ formatQualifier: "D8", value: "20260601" })).toBe("2026-06-01");
-    expect(body).toContain("toDate(day); // undefined");
-    expect(toDate({ formatQualifier: "D8", value: "20260601" })).toBeUndefined();
-    expect(body).toContain(
-      'toDate(day, { assumeOffsetMinutes: 0 })?.toISOString(); // "2026-06-01T00:00:00.000Z"',
-    );
-    expect(
-      toDate(
-        { formatQualifier: "D8", value: "20260601" },
-        { assumeOffsetMinutes: 0 },
-      )?.toISOString(),
-    ).toBe("2026-06-01T00:00:00.000Z");
     expect(body).toContain("toObject(day); // { year: 2026, month: 6, day: 1 }");
     expect(toObject({ formatQualifier: "D8", value: "20260601" })).toStrictEqual({
       year: 2026,
       month: 6,
       day: 1,
     });
-    expect(body).toContain("toISO(span); // undefined");
-    expect(toISO({ formatQualifier: "RD8", value: "20260601-20260605" })).toBeUndefined();
+    expect(body).toContain(
+      'toObject({ formatQualifier: "RD8", value: "20260601-20260605" }); // undefined',
+    );
+    expect(toObject({ formatQualifier: "RD8", value: "20260601-20260605" })).toBeUndefined();
   });
 });
 
@@ -704,7 +697,7 @@ describe("the exported types", () => {
       hour: 9,
       minute: 30,
       second: 45,
-      millisecond: 500,
+      fraction: 0.5,
       offsetMinutes: -300,
     };
     expect(Object.keys(parts)).toHaveLength(8);

@@ -19,7 +19,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  WARNING_CODES,
+  X12_WARNING_CODES,
   X12_TR3_CONFORMANCE,
   get270Inquiry,
   get271Eligibility,
@@ -84,9 +84,9 @@ function only(raw: string): X12TransactionSet {
 
 function tr3Of(transaction: string, variant: string | null): string {
   const row = X12_TR3_CONFORMANCE.find(
-    (r) => r.transaction === transaction && r.variant === variant,
+    (r) => r.transaction === transaction && (r.variant ?? null) === variant,
   );
-  if (row?.tr3 === undefined || row.tr3 === null) throw new Error(`no row ${transaction}`);
+  if (row?.tr3 === undefined) throw new Error(`no row ${transaction}`);
   return row.tr3;
 }
 
@@ -405,7 +405,7 @@ describe("a typed reader returns no reading for a 4010 transaction set", () => {
       const raw = interchange("00401", c.st01, c.functionalId, c.guide4010, c.body);
       // The interchange still parses, and says it is pre-005010.
       const ix = parseX12(raw);
-      expect(ix.warnings.map((w) => w.code)).toContain(WARNING_CODES.X12_PRE_005010);
+      expect(ix.warnings.map((w) => w.code)).toContain(X12_WARNING_CODES.X12_PRE_005010);
       expect(await c.count(only(raw), raw)).toBe(0);
     });
 
@@ -428,9 +428,9 @@ describe("what a 4010 document with no declared guide still gets", () => {
     const raw = interchange("00401", "835", "HP", "", BODY_835);
     const remit = get835(D, only(raw));
     expect(remit).toBeDefined();
-    expect(remit?.warnings.map((w) => w.code)).toContain(WARNING_CODES.X12_GUIDE_NOT_DECLARED);
+    expect(remit?.warnings.map((w) => w.code)).toContain(X12_WARNING_CODES.X12_GUIDE_NOT_DECLARED);
     expect(remit?.warnings.map((w) => w.code)).not.toContain(
-      WARNING_CODES.X12_GUIDE_NOT_IMPLEMENTED,
+      X12_WARNING_CODES.X12_GUIDE_NOT_IMPLEMENTED,
     );
   });
 });
@@ -476,8 +476,8 @@ describe("a 005010 declaration that differs only in padding or case is still rea
       .map((w) => w.code)
       .filter(
         (code) =>
-          code === WARNING_CODES.X12_GUIDE_NOT_IMPLEMENTED ||
-          code === WARNING_CODES.X12_GUIDE_NOT_DECLARED,
+          code === X12_WARNING_CODES.X12_GUIDE_NOT_IMPLEMENTED ||
+          code === X12_WARNING_CODES.X12_GUIDE_NOT_DECLARED,
       );
 
   const READERS = [
@@ -504,23 +504,27 @@ describe("a 005010 declaration that differs only in padding or case is still rea
   for (const r of READERS) {
     it(`${r.name}: a padded ST-03 is read and keeps the exact-compare X12_GUIDE_NOT_IMPLEMENTED`, () => {
       const raw = interchange("00501", r.st01, r.functionalId, r.guide, r.body, ` ${r.guide} `);
-      expect(guideCodes(r.warnings(only(raw)))).toEqual([WARNING_CODES.X12_GUIDE_NOT_IMPLEMENTED]);
+      expect(guideCodes(r.warnings(only(raw)))).toEqual([
+        X12_WARNING_CODES.X12_GUIDE_NOT_IMPLEMENTED,
+      ]);
     });
 
     it(`${r.name}: a lower-cased ST-03 is read and keeps the exact-compare X12_GUIDE_NOT_IMPLEMENTED`, () => {
       const lower = r.guide.toLowerCase();
       const raw = interchange("00501", r.st01, r.functionalId, r.guide, r.body, lower);
-      expect(guideCodes(r.warnings(only(raw)))).toEqual([WARNING_CODES.X12_GUIDE_NOT_IMPLEMENTED]);
+      expect(guideCodes(r.warnings(only(raw)))).toEqual([
+        X12_WARNING_CODES.X12_GUIDE_NOT_IMPLEMENTED,
+      ]);
     });
 
     it(`${r.name}: an ST-03 of whitespace alone under an empty GS-08 declares nothing`, () => {
       const raw = interchange("00501", r.st01, r.functionalId, "", r.body, "   ");
-      expect(guideCodes(r.warnings(only(raw)))).toEqual([WARNING_CODES.X12_GUIDE_NOT_DECLARED]);
+      expect(guideCodes(r.warnings(only(raw)))).toEqual([X12_WARNING_CODES.X12_GUIDE_NOT_DECLARED]);
     });
 
     it(`${r.name}: a GS-08 of whitespace alone and no ST-03 declares nothing`, () => {
       const raw = interchange("00501", r.st01, r.functionalId, "  ", r.body);
-      expect(guideCodes(r.warnings(only(raw)))).toEqual([WARNING_CODES.X12_GUIDE_NOT_DECLARED]);
+      expect(guideCodes(r.warnings(only(raw)))).toEqual([X12_WARNING_CODES.X12_GUIDE_NOT_DECLARED]);
     });
 
     it(`${r.name}: an ST-03 of whitespace alone falls through to an implemented GS-08`, () => {

@@ -1,6 +1,6 @@
 /**
- * Public-API stability snapshot for `WARNING_CODES` (and the Tier-3
- * `FATAL_CODES`). The set of codes the parser can emit is part of the
+ * Public-API stability snapshot for `X12_WARNING_CODES` (and the Tier-3
+ * `X12_FATAL_CODES`). The set of codes the parser can emit is part of the
  * package's PUBLIC contract: consumers narrow on `warning.code` / `err.code`,
  * so renaming or removing a code is a BREAKING change.
  *
@@ -19,9 +19,9 @@ import { describe, expect, it } from "vitest";
 
 import {
   ALL_WARNING_MESSAGES,
-  FATAL_CODES,
+  X12_FATAL_CODES,
   REQUIRED_LOOPS,
-  WARNING_CODES,
+  X12_WARNING_CODES,
   ack997Ak1Absent,
   ack997Ak5Absent,
   ack997Ak5DispositionUnknown,
@@ -42,14 +42,14 @@ import {
 } from "../src/index.js";
 
 function sortedWarningCodes(): string[] {
-  return Object.values(WARNING_CODES).sort((a, b) => a.localeCompare(b));
+  return Object.values(X12_WARNING_CODES).sort((a, b) => a.localeCompare(b));
 }
 
 function sortedFatalCodes(): string[] {
-  return Object.values(FATAL_CODES).sort((a, b) => a.localeCompare(b));
+  return Object.values(X12_FATAL_CODES).sort((a, b) => a.localeCompare(b));
 }
 
-describe("public API: WARNING_CODES surface is stable", () => {
+describe("public API: X12_WARNING_CODES surface is stable", () => {
   it("the sorted set of Tier-2 warning codes matches the locked snapshot", () => {
     // AC-18: the four attachments codes are the only lines this snapshot gained.
     expect(sortedWarningCodes()).toMatchInlineSnapshot(`
@@ -130,8 +130,8 @@ describe("public API: WARNING_CODES surface is stable", () => {
     `);
   });
 
-  it("WARNING_CODES keys equal their values (registry self-consistency)", () => {
-    for (const [k, v] of Object.entries(WARNING_CODES)) expect(k).toBe(v);
+  it("X12_WARNING_CODES keys equal their values (registry self-consistency)", () => {
+    for (const [k, v] of Object.entries(X12_WARNING_CODES)) expect(k).toBe(v);
   });
 
   it("the registry is additions-only: 21 -> 22 (the serializer) -> 23 (#66) -> 24 (#67) -> 25 (#69) -> 26 (#71) -> 27 (#73) -> 28 (#82) -> 29 (#83) -> 30 (#84) -> 31 (#85) -> 32 (#87) -> 33 (#88) -> 34 (#117) -> 40 (the 270 typed model) -> 44 (the 271 AAA request-validation surface) -> 49 (the 276 typed model) -> 51 (the declared-guide check) -> 55 (BDS / BIN binary framing) -> 59 (the attachments readers) -> 61 (the 999 reader's fill-ins) -> 62 (the 999 reader's AK1 fill-in) -> 64 (the 999 reader's unreadable dispositions) -> 65 (the 271 reader's absent BHT) -> 72 (the 997 reader)", () => {
@@ -213,7 +213,7 @@ describe("public API: WARNING_CODES surface is stable", () => {
     // than the 999's, because the model they describe is different: a 999
     // caller narrowing on X12_999_AK9_ABSENT expects a filled-in reject, and a
     // 997 reading has none. Raised on the 997 path alone.
-    expect(Object.keys(WARNING_CODES)).toHaveLength(72);
+    expect(Object.keys(X12_WARNING_CODES)).toHaveLength(72);
   });
 
   it("AC-18: gives no code that existed before the attachments readers a new message", () => {
@@ -273,7 +273,7 @@ describe("public API: WARNING_CODES surface is stable", () => {
   });
 });
 
-describe("public API: FATAL_CODES surface is stable", () => {
+describe("public API: X12_FATAL_CODES surface is stable", () => {
   it("the sorted set of Tier-3 fatal codes matches the locked snapshot", () => {
     expect(sortedFatalCodes()).toMatchInlineSnapshot(`
       [
@@ -286,6 +286,6 @@ describe("public API: FATAL_CODES surface is stable", () => {
   });
 
   it("there are exactly 4 Tier-3 fatal codes (locked by spec)", () => {
-    expect(Object.keys(FATAL_CODES)).toHaveLength(4);
+    expect(Object.keys(X12_FATAL_CODES)).toHaveLength(4);
   });
 });

@@ -41,7 +41,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   ALL_WARNING_MESSAGES,
-  WARNING_CODES,
+  X12_WARNING_CODES,
   ambiguous837Variant,
   get837Claims,
   parseX12,
@@ -206,7 +206,7 @@ function expectDeclarationWins(icr: string, variant: X12Claim837Variant): void {
   // and asserting `undefined` on them would be measuring the wrong shape.
   expect(line?.charge).toBeUndefined();
   expect(line?.units).toBeUndefined();
-  expect(channel(sub)).toEqual([WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED]);
+  expect(channel(sub)).toEqual([X12_WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED]);
 }
 
 describe("#89: the references production 837s carry", () => {
@@ -241,7 +241,7 @@ describe("#89: the references production 837s carry", () => {
     const sub = parse837("005010X222A1", SV2_ONLY);
     expect(sub.variant).toBe("P");
     expect(sub.claims[0]?.serviceLines[0]?.charge).toBeUndefined();
-    expect(channel(sub)).toEqual([WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED]);
+    expect(channel(sub)).toEqual([X12_WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED]);
 
     // CONTROL, and it is what makes the reading above a loss rather than a
     // preference: the same bytes with no ST-03 (the guide declared in GS-08)
@@ -314,7 +314,7 @@ describe("#89: what decodes differently from 0.0.13", () => {
     expect(sub.claims[0]?.serviceLines[0]?.procedureCode).toBe("99213");
     // The orphan SV2 is still reported at itself, unchanged: this change
     // touched the ICR table and nothing else on the walk.
-    expect(channel(sub)).toEqual([WARNING_CODES.X12_837_SERVICE_SEGMENT_WITHOUT_LX]);
+    expect(channel(sub)).toEqual([X12_WARNING_CODES.X12_837_SERVICE_SEGMENT_WITHOUT_LX]);
   });
 
   it("🩺 a declared 837P with no SVx at all is no longer called an unknown variant", () => {
@@ -375,7 +375,7 @@ describe("#89: what still does NOT resolve", () => {
       const sub = read837(icr, SV2_ONLY);
       expect(sub?.variant).toBe("I");
       expect(sub === undefined ? [] : channel(sub)).toEqual([
-        WARNING_CODES.X12_GUIDE_NOT_IMPLEMENTED,
+        X12_WARNING_CODES.X12_GUIDE_NOT_IMPLEMENTED,
       ]);
     });
   }
@@ -383,7 +383,7 @@ describe("#89: what still does NOT resolve", () => {
   it("🩺 an absent ST-03 with NO SVx still raises X12_837_UNKNOWN_VARIANT", () => {
     const sub = parse837("", [...HEADER, CLM, "HI*ABK:J20.9~"]);
     expect(sub.variant).toBe("unknown");
-    expect(channel(sub)).toEqual([WARNING_CODES.X12_837_UNKNOWN_VARIANT]);
+    expect(channel(sub)).toEqual([X12_WARNING_CODES.X12_837_UNKNOWN_VARIANT]);
   });
 
   it("an ABSENT ST-03 still falls back exactly as it did", () => {
@@ -405,9 +405,9 @@ describe("#89: the SVx fall-back is not narrowed", () => {
     const sub = parse837("", [...HEADER, SV2, CLM, "HI*ABK:J20.9~", "LX*1~", SV1]);
     expect(sub.variant).toBe("I");
     expect(channel(sub)).toEqual([
-      WARNING_CODES.X12_837_AMBIGUOUS_VARIANT,
-      WARNING_CODES.X12_837_SERVICE_SEGMENT_WITHOUT_LX,
-      WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED,
+      X12_WARNING_CODES.X12_837_AMBIGUOUS_VARIANT,
+      X12_WARNING_CODES.X12_837_SERVICE_SEGMENT_WITHOUT_LX,
+      X12_WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED,
     ]);
   });
 

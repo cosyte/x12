@@ -106,7 +106,7 @@ import type { Delimiters, Ta1Segment } from "../../parser/types.js";
 
 import { TA1_ACK_CODES, type Ta1AckCode, type Ta1NoteCode } from "./codes.js";
 import { ACK_BUILD_ERROR_CODES, AckBuildError } from "./errors.js";
-import type { BuildTA1Spec } from "./types.js";
+import type { BuildTA1Input } from "./types.js";
 import { makeCallerEscaper } from "../../builder/caller-string.js";
 import { requireControlNumber } from "../../builder/caller-control-number.js";
 import { renderCallerValue } from "../../builder/caller-value.js";
@@ -170,7 +170,7 @@ import { renderCallerValue } from "../../builder/caller-value.js";
  * });
  * ```
  */
-export function buildTA1(spec: BuildTA1Spec, options: BuildTA1Options = {}): Ta1Segment {
+export function buildTA1(spec: BuildTA1Input, options: BuildTA1Options = {}): Ta1Segment {
   enforceAcceptIsClean(spec);
 
   const delimiters: Delimiters = {
@@ -232,7 +232,7 @@ export function buildTA1(spec: BuildTA1Spec, options: BuildTA1Options = {}): Ta1
  * segment will be read against. Every field is optional and defaults to the
  * cosyte parser archetype (`*` element, `^` repetition, `:` component, `~`
  * segment), which is the same four `build999` takes on
- * {@link "./types.js".Build999EnvelopeSpec}.
+ * {@link "./types.js".Build999EnvelopeInput}.
  *
  * **The three non-element fields exist for ESCAPING and nothing else.**
  * `buildTA1` still emits no segment terminator, no repetition and no
@@ -270,7 +270,7 @@ function refuseSpec(message: string): never {
 /**
  * Refuse an emitted TA1 element that is empty.
  *
- * `BuildTA1Spec` declares all five of its properties as required `string`s, and
+ * `BuildTA1Input` declares all five of its properties as required `string`s, and
  * `""` is the shape that defeats that declaration at run time: `escapeRelease`
  * early-returns on `""`, and this module carried a required-field guard for
  * TA1-01 alone. So an empty TA1-02, TA1-03, TA1-04 or TA1-05 was emitted as an
@@ -316,7 +316,7 @@ function requireTa1Element(emitted: string, slot: string, field: string): void {
  *
  * @internal
  */
-function enforceAcceptIsClean(spec: BuildTA1Spec): void {
+function enforceAcceptIsClean(spec: BuildTA1Input): void {
   if (spec.ackCode === TA1_ACK_CODES.A && spec.noteCode !== "000") {
     throw new AckBuildError(
       ACK_BUILD_ERROR_CODES.X12_TA1_ACCEPT_WITH_NOTE,

@@ -1,4 +1,4 @@
-import type { Delimiters, SegmentSpec } from "@cosyte/x12";
+import type { Delimiters, SegmentInput } from "@cosyte/x12";
 import fc from "fast-check";
 import type { Arbitrary } from "fast-check";
 
@@ -186,7 +186,7 @@ export interface SegmentOptions {
  * last may be empty; the last never is, as X12 writes no trailing empty element.
  *
  * @param options The ids, the most elements, and the values.
- * @returns An arbitrary of a {@link SegmentSpec}.
+ * @returns An arbitrary of a {@link SegmentInput}.
  * @example
  * ```ts
  * import fc from "fast-check";
@@ -196,7 +196,7 @@ export interface SegmentOptions {
  * // spec is like ["REF", "", "7Q:b"]
  * ```
  */
-export function segment(options: SegmentOptions = {}): Arbitrary<SegmentSpec> {
+export function segment(options: SegmentOptions = {}): Arbitrary<SegmentInput> {
   const values = options.values ?? value();
   const element = fc.oneof(
     { weight: 3, arbitrary: values },

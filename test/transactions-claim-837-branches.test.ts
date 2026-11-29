@@ -10,7 +10,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { WARNING_CODES, get837Claims, parseX12 } from "../src/index.js";
+import { X12_WARNING_CODES, get837Claims, parseX12 } from "../src/index.js";
 import type { X12_837Submission } from "../src/index.js";
 
 const ISA =
@@ -62,7 +62,7 @@ describe("get837Claims - info-source HL declaring a parent", () => {
       "NM1*85*2*BILLING CLINIC INC*****XX*1234567890~",
     ]);
     const codes = sub.warnings.map((w) => w.code);
-    expect(codes).toContain(WARNING_CODES.X12_HL_PARENT_MISMATCH);
+    expect(codes).toContain(X12_WARNING_CODES.X12_HL_PARENT_MISMATCH);
   });
 });
 
@@ -82,7 +82,7 @@ describe("get837Claims - cross-variant SVx segments are ignored and WARNED, neve
     expect(line && "revenueCode" in line ? line.revenueCode : undefined).toBeUndefined();
     expect(line?.charge).toBeUndefined();
     expect(sub.warnings.map((w) => w.code)).toContain(
-      WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED,
+      X12_WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED,
     );
   });
 
@@ -91,7 +91,7 @@ describe("get837Claims - cross-variant SVx segments are ignored and WARNED, neve
     const line = sub.claims[0]?.serviceLines[0];
     expect(line?.variant).toBe("P");
     expect(sub.warnings.map((w) => w.code)).toContain(
-      WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED,
+      X12_WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED,
     );
   });
 
@@ -100,7 +100,7 @@ describe("get837Claims - cross-variant SVx segments are ignored and WARNED, neve
     const line = sub.claims[0]?.serviceLines[0];
     expect(line?.variant).toBe("I");
     expect(sub.warnings.map((w) => w.code)).toContain(
-      WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED,
+      X12_WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED,
     );
   });
 
@@ -110,7 +110,7 @@ describe("get837Claims - cross-variant SVx segments are ignored and WARNED, neve
     expect(line?.charge?.toString()).toBe("150");
     expect(line?.units?.toString()).toBe("1");
     expect(sub.warnings.map((w) => w.code)).not.toContain(
-      WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED,
+      X12_WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED,
     );
   });
 });

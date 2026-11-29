@@ -38,8 +38,8 @@ import {
   parseX12,
   serializeX12,
   X12Decimal,
-  type Build835ServiceLineSpec,
-  type Build835Spec,
+  type Build835ServiceLineInput,
+  type Build835Input,
 } from "../src/index.js";
 
 const FIXTURE_ROOT = join(__dirname, "fixtures");
@@ -69,7 +69,7 @@ const ENVELOPE = {
  * emitted SVC can be compared byte-for-byte. Claim: CLP-03 1000 == CLP-04 600
  * + 350 claim CAS + 50 line CAS. Line: SVC-02 600 == SVC-03 550 + 50 line CAS.
  */
-function specWithLine(line: Build835ServiceLineSpec): Build835Spec {
+function specWithLine(line: Build835ServiceLineInput): Build835Input {
   return {
     envelope: ENVELOPE,
     payment: {
@@ -96,7 +96,7 @@ function specWithLine(line: Build835ServiceLineSpec): Build835Spec {
   };
 }
 
-const BASE_LINE: Build835ServiceLineSpec = {
+const BASE_LINE: Build835ServiceLineInput = {
   productServiceIdQualifier: "HC",
   productServiceId: "99213",
   chargeAmount: dec("600.00"),
@@ -105,7 +105,7 @@ const BASE_LINE: Build835ServiceLineSpec = {
 };
 
 /** The literal SVC segment `build835` emits for `line`. */
-function emittedSvc(line: Build835ServiceLineSpec): string {
+function emittedSvc(line: Build835ServiceLineInput): string {
   const segment = serializeX12(build835(specWithLine(line)))
     .split("~")
     .find((s) => s.startsWith("SVC"));

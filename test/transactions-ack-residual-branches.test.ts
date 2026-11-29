@@ -14,7 +14,7 @@ import {
   parseTA1,
   parseX12,
   serializeX12,
-  type Build999Spec,
+  type Build999Input,
 } from "../src/index.js";
 
 import { buildIsa } from "./_helpers/envelope.js";
@@ -32,7 +32,7 @@ function ack999(body: readonly string[]): string {
   );
 }
 
-const BASE: Build999Spec = {
+const BASE: Build999Input = {
   envelope: {
     senderId: "RECEIVER",
     receiverId: "SENDER",
@@ -199,7 +199,7 @@ describe("parseTA1: short and truncated TA1 segments", () => {
 });
 
 describe("build999: optional elements on emit", () => {
-  function emitted(spec: Build999Spec): string {
+  function emitted(spec: Build999Input): string {
     return serializeX12(build999(spec));
   }
 

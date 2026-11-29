@@ -27,9 +27,9 @@ import {
   get277RequestForAdditionalInformation,
   parseX12,
   serializeX12,
-  type Build277RfaiLevelSpec,
-  type Build277RfaiRequestSpec,
-  type Build277RfaiSpec,
+  type Build277RfaiLevelInput,
+  type Build277RfaiRequestInput,
+  type Build277RfaiInput,
   type X12AdditionalInformationRequest,
   type X12Interchange,
 } from "../../src/index.js";
@@ -58,7 +58,7 @@ function readOnly(ix: X12Interchange): X12AdditionalInformationRequest {
 }
 
 /** What the reading of one request must carry. */
-function expectedRequest(request: Build277RfaiRequestSpec): unknown {
+function expectedRequest(request: Build277RfaiRequestInput): unknown {
   return {
     traces: [request.trace],
     statuses: request.statuses ?? [],
@@ -77,9 +77,9 @@ function expectedRequest(request: Build277RfaiRequestSpec): unknown {
 }
 
 /** The levels of a spec in document order, each with its HL-01 and HL-02 as the builder numbers them. */
-function expectedLevels(levels: readonly Build277RfaiLevelSpec[]): unknown[] {
+function expectedLevels(levels: readonly Build277RfaiLevelInput[]): unknown[] {
   const out: unknown[] = [];
-  const walk = (level: Build277RfaiLevelSpec, parentId: string | undefined): void => {
+  const walk = (level: Build277RfaiLevelInput, parentId: string | undefined): void => {
     const id = String(out.length + 1);
     out.push({
       id,
@@ -96,7 +96,7 @@ function expectedLevels(levels: readonly Build277RfaiLevelSpec[]): unknown[] {
 }
 
 /** What a reading of a 277 built from `spec` must carry. */
-function expected(spec: Build277RfaiSpec): unknown {
+function expected(spec: Build277RfaiInput): unknown {
   return plain({
     transactionType: "request-for-additional-information",
     implementationConventionReference: "006020X313",

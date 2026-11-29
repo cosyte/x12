@@ -17,7 +17,7 @@
 
 import { X12_ACK_DISPOSITION_CODES } from "./codes.js";
 import { ACK_BUILD_ERROR_CODES, AckBuildError } from "./errors.js";
-import type { Build999EnvelopeSpec, Build999Spec } from "./types.js";
+import type { Build999EnvelopeInput, Build999Input } from "./types.js";
 import { FUNCTIONAL_IDENTIFIER_BY_TRANSACTION_SET } from "../../code-lists/functional-identifier.js";
 import { SegmentLog, builtInterchange } from "../../builder/assemble.js";
 import type { X12Interchange } from "../../parser/types.js";
@@ -111,7 +111,7 @@ const X12_ACK_FUNCTIONAL_ID = "FA";
  * });
  * ```
  */
-export function build999(spec: Build999Spec): X12Interchange {
+export function build999(spec: Build999Input): X12Interchange {
   return buildAcknowledgment(spec, "999", joinSeg);
 }
 
@@ -123,7 +123,7 @@ export function build999(spec: Build999Spec): X12Interchange {
 export type AckVariant = "999" | "997";
 
 /** An element note as {@link buildAcknowledgment} writes it, IK4 or AK4. @internal */
-export interface AckElementErrorSpec {
+export interface AckElementErrorInput {
   readonly position: {
     readonly element: number;
     readonly component?: number | undefined;
@@ -136,27 +136,27 @@ export interface AckElementErrorSpec {
 }
 
 /** A segment note as {@link buildAcknowledgment} writes it, IK3 or AK3. @internal */
-export interface AckSegmentErrorSpec {
+export interface AckSegmentErrorInput {
   readonly segmentIdCode: string;
   readonly segmentPositionInTransactionSet: number;
   readonly loopIdentifier?: string | undefined;
   readonly syntaxErrorCode?: string | undefined;
   readonly contexts?: readonly string[] | undefined;
-  readonly elementErrors?: readonly AckElementErrorSpec[] | undefined;
+  readonly elementErrors?: readonly AckElementErrorInput[] | undefined;
 }
 
 /** A transaction set response, AK2 to IK5 or AK5. @internal */
-export interface AckTransactionResponseSpec {
+export interface AckTransactionResponseInput {
   readonly transactionSetIdCode: string;
   readonly transactionSetControlNumber: string;
   readonly implementationConventionReference?: string | undefined;
   readonly disposition: string;
   readonly syntaxErrorCodes?: readonly string[] | undefined;
-  readonly segmentErrors?: readonly AckSegmentErrorSpec[] | undefined;
+  readonly segmentErrors?: readonly AckSegmentErrorInput[] | undefined;
 }
 
 /** The AK1 and AK9 pair with the responses between them. @internal */
-export interface AckFunctionalGroupSpec {
+export interface AckFunctionalGroupInput {
   readonly functionalIdCode: string;
   readonly groupControlNumber: string;
   readonly versionRelease?: string | undefined;
@@ -165,7 +165,7 @@ export interface AckFunctionalGroupSpec {
   readonly numberOfReceivedTransactionSets: number;
   readonly numberOfAcceptedTransactionSets: number;
   readonly syntaxErrorCodes?: readonly string[] | undefined;
-  readonly transactionResponses: readonly AckTransactionResponseSpec[];
+  readonly transactionResponses: readonly AckTransactionResponseInput[];
 }
 
 /**
@@ -182,9 +182,9 @@ export type AckSegmentJoiner = (
 ) => string;
 
 /** What {@link buildAcknowledgment} takes: either builder's spec. @internal */
-export interface AckSpec {
-  readonly envelope: Build999EnvelopeSpec;
-  readonly functionalGroup: AckFunctionalGroupSpec;
+export interface AckInput {
+  readonly envelope: Build999EnvelopeInput;
+  readonly functionalGroup: AckFunctionalGroupInput;
 }
 
 /**
@@ -197,7 +197,7 @@ export interface AckSpec {
  * @internal
  */
 export function buildAcknowledgment(
-  spec: AckSpec,
+  spec: AckInput,
   variant: AckVariant,
   joinSeg: AckSegmentJoiner,
 ): X12Interchange {
@@ -415,7 +415,7 @@ export function buildAcknowledgment(
  *
  * @internal
  */
-function enforceAcceptIsClean(group: AckFunctionalGroupSpec, variant: AckVariant): void {
+function enforceAcceptIsClean(group: AckFunctionalGroupInput, variant: AckVariant): void {
   const functionalIsAccept = group.disposition === X12_ACK_DISPOSITION_CODES.A;
   const functionalHasErrorCodes = (group.syntaxErrorCodes ?? []).length > 0;
   if (functionalIsAccept && functionalHasErrorCodes) {
@@ -455,7 +455,7 @@ function enforceAcceptIsClean(group: AckFunctionalGroupSpec, variant: AckVariant
  *
  * @internal
  */
-function enforceCountInvariants(group: AckFunctionalGroupSpec, variant: AckVariant): void {
+function enforceCountInvariants(group: AckFunctionalGroupInput, variant: AckVariant): void {
   const declared = group.numberOfTransactionSets;
   const received = group.numberOfReceivedTransactionSets;
   const accepted = group.numberOfAcceptedTransactionSets;
@@ -492,7 +492,7 @@ function enforceCountInvariants(group: AckFunctionalGroupSpec, variant: AckVaria
 }
 
 /** @internal */
-function responseHasAnyError(response: AckTransactionResponseSpec): boolean {
+function responseHasAnyError(response: AckTransactionResponseInput): boolean {
   if ((response.syntaxErrorCodes ?? []).length > 0) return true;
   if ((response.segmentErrors ?? []).length > 0) return true;
   return false;
@@ -507,7 +507,7 @@ type Join = (parts: readonly string[]) => string;
 
 /** @internal */
 function buildAk2(
-  response: AckTransactionResponseSpec,
+  response: AckTransactionResponseInput,
   esc: (value: string) => string,
   join: Join,
   builder: string,
@@ -545,7 +545,7 @@ const NO_CONTEXTS: readonly string[] = Object.freeze([]);
  * @internal
  */
 function buildSegmentNote(
-  segError: AckSegmentErrorSpec,
+  segError: AckSegmentErrorInput,
   esc: (value: string) => string,
   componentSeparator: string,
   join: Join,
@@ -583,7 +583,7 @@ function buildSegmentNote(
 
 /** The element note: IK4 on a 999, AK4 on a 997. @internal */
 function buildElementNote(
-  elemError: AckElementErrorSpec,
+  elemError: AckElementErrorInput,
   esc: (value: string) => string,
   componentSeparator: string,
   join: Join,
@@ -612,7 +612,7 @@ function buildElementNote(
 
 /** The response trailer: IK5 on a 999, AK5 on a 997. @internal */
 function buildResponseTrailer(
-  response: AckTransactionResponseSpec,
+  response: AckTransactionResponseInput,
   esc: (value: string) => string,
   join: Join,
   variant: AckVariant,
@@ -631,7 +631,7 @@ function buildResponseTrailer(
 
 /** @internal */
 function buildAk9(
-  group: AckFunctionalGroupSpec,
+  group: AckFunctionalGroupInput,
   esc: (value: string) => string,
   join: Join,
   variant: AckVariant,

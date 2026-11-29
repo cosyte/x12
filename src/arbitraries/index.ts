@@ -29,7 +29,12 @@
 
 export { delimiters, segment, value } from "./text.js";
 export type { DelimitersOptions, SegmentOptions, ValueOptions } from "./text.js";
-export { interchange, interchangeSpec, transactionSetType } from "./interchange.js";
+export {
+  interchange,
+  interchangeInput,
+  interchangeSpec,
+  transactionSetType,
+} from "./interchange.js";
 export type { InterchangeOptions, TransactionSetType } from "./interchange.js";
 export { hostileInput, interchangeText } from "./messy.js";
 export type { HostileInputOptions } from "./messy.js";

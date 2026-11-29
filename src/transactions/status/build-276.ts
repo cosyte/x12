@@ -53,16 +53,16 @@ import {
   ClaimStatus276BuildError,
 } from "./build-276-errors.js";
 import type {
-  Build276ClaimSpec,
-  Build276DependentSpec,
-  Build276InformationReceiverSpec,
-  Build276InformationSourceSpec,
-  Build276NameSpec,
-  Build276ProviderSpec,
-  Build276ReferenceSpec,
-  Build276ServiceLineSpec,
-  Build276Spec,
-  Build276SubscriberSpec,
+  Build276ClaimInput,
+  Build276DependentInput,
+  Build276InformationReceiverInput,
+  Build276InformationSourceInput,
+  Build276NameInput,
+  Build276ProviderInput,
+  Build276ReferenceInput,
+  Build276ServiceLineInput,
+  Build276Input,
+  Build276SubscriberInput,
 } from "./build-276-types.js";
 
 /**
@@ -268,7 +268,7 @@ const HL_LEVEL = {
  * });
  * ```
  */
-export function build276(spec: Build276Spec): X12Interchange {
+export function build276(spec: Build276Input): X12Interchange {
   const { envelope } = spec;
 
   // ---- Structural preconditions (refuse an impossible spine) ------------
@@ -452,7 +452,7 @@ export function build276(spec: Build276Spec): X12Interchange {
  * the caller instead of refusing. Messages carry structural indices and counts
  * and nothing read out of the request. @internal
  */
-function enforceStructuralSpec(spec: Build276Spec): void {
+function enforceStructuralSpec(spec: Build276Input): void {
   const sources = requireCallerArray(
     spec.informationSources,
     "build276: spec.informationSources",
@@ -502,7 +502,7 @@ function enforceStructuralSpec(spec: Build276Spec): void {
  * subscriber. Both are refused, and neither level is defaulted into
  * existence. @internal
  */
-function enforceReceiver(receiver: Build276InformationReceiverSpec, locator: string): void {
+function enforceReceiver(receiver: Build276InformationReceiverInput, locator: string): void {
   const providers = requireCallerArray(
     receiver.providers,
     `build276: ${locator}.providers`,
@@ -525,7 +525,7 @@ function enforceReceiver(receiver: Build276InformationReceiverSpec, locator: str
 }
 
 /** @internal */
-function enforceProvider(provider: Build276ProviderSpec, locator: string): void {
+function enforceProvider(provider: Build276ProviderInput, locator: string): void {
   requireName(provider.name, locator);
   const subscribers = requireCallerArray(
     provider.subscribers,
@@ -552,7 +552,7 @@ function enforceProvider(provider: Build276ProviderSpec, locator: string): void 
  * Refuse a subscriber this builder could not emit spec-clean, and each of its
  * dependents. Split out so the locator is assembled once. @internal
  */
-function enforceSubscriber(subscriber: Build276SubscriberSpec, locator: string): void {
+function enforceSubscriber(subscriber: Build276SubscriberInput, locator: string): void {
   requireName(subscriber.name, locator);
   const dependents = requireCallerArray(
     subscriber.dependents,
@@ -584,7 +584,7 @@ function enforceSubscriber(subscriber: Build276SubscriberSpec, locator: string):
 }
 
 /** @internal */
-function enforceDependent(dependent: Build276DependentSpec, locator: string): void {
+function enforceDependent(dependent: Build276DependentInput, locator: string): void {
   requireName(dependent.name, locator);
   const claims = requireCallerArray(
     dependent.claims,
@@ -612,7 +612,7 @@ function enforceDependent(dependent: Build276DependentSpec, locator: string): vo
  * level whose name came through as `null` would otherwise clear this guard and
  * crash the NM1 emitter with an untyped `TypeError`. @internal
  */
-function requireName(name: Build276NameSpec | null | undefined, locator: string): void {
+function requireName(name: Build276NameInput | null | undefined, locator: string): void {
   if (name === undefined || name === null || typeof name !== "object") {
     throw new ClaimStatus276BuildError(
       CLAIM_STATUS_276_BUILD_ERROR_CODES.X12_276_BUILD_INVALID_SPEC,
@@ -630,7 +630,7 @@ function requireName(name: Build276NameSpec | null | undefined, locator: string)
  * defaulting one would be this library asking about a claim the caller did not
  * name. @internal
  */
-function enforceClaim(raw: Build276ClaimSpec | undefined, locator: string): void {
+function enforceClaim(raw: Build276ClaimInput | undefined, locator: string): void {
   const claim = requireSlot(raw, locator, refuseHierarchy);
   requireTrace(claim, locator);
   const references = leafList(claim.references, `${locator}.references`);
@@ -663,7 +663,7 @@ function enforceClaim(raw: Build276ClaimSpec | undefined, locator: string): void
  * claim without one would fold its identifiers, amounts and dates into the
  * claim before it, silently. @internal
  */
-function requireTrace(claim: Build276ClaimSpec, locator: string): void {
+function requireTrace(claim: Build276ClaimInput, locator: string): void {
   const trace = absentIfNull(claim.trace);
   if (trace === undefined || typeof trace !== "object") {
     throw new ClaimStatus276BuildError(
@@ -674,7 +674,7 @@ function requireTrace(claim: Build276ClaimSpec, locator: string): void {
 }
 
 /** @internal */
-function enforceServiceLine(raw: Build276ServiceLineSpec | undefined, locator: string): void {
+function enforceServiceLine(raw: Build276ServiceLineInput | undefined, locator: string): void {
   const line = requireSlot(raw, locator, refuseHierarchy);
   const procedure = absentIfNull(line.procedure);
   if (procedure === undefined && line.revenueCode === undefined) {
@@ -701,7 +701,7 @@ interface HlCounter {
 
 /** Emit a Loop 2000A information source HL and its receiver subtree. @internal */
 function emitSource(
-  source: Build276InformationSourceSpec,
+  source: Build276InformationSourceInput,
   body: string[],
   ctx: EmitContext,
   counter: HlCounter,
@@ -723,7 +723,7 @@ function emitSource(
 
 /** Emit a Loop 2000B information receiver HL and its provider subtree. @internal */
 function emitReceiver(
-  receiver: Build276InformationReceiverSpec,
+  receiver: Build276InformationReceiverInput,
   parentHlId: string,
   body: string[],
   ctx: EmitContext,
@@ -746,7 +746,7 @@ function emitReceiver(
 
 /** Emit a Loop 2000C service provider HL and its subscriber subtree. @internal */
 function emitProvider(
-  provider: Build276ProviderSpec,
+  provider: Build276ProviderInput,
   parentHlId: string,
   body: string[],
   ctx: EmitContext,
@@ -769,7 +769,7 @@ function emitProvider(
 
 /** Emit a Loop 2000D subscriber HL with its name and claims. @internal */
 function emitSubscriber(
-  subscriber: Build276SubscriberSpec,
+  subscriber: Build276SubscriberInput,
   parentHlId: string,
   body: string[],
   ctx: EmitContext,
@@ -801,7 +801,7 @@ function emitSubscriber(
 
 /** Emit a Loop 2000E dependent HL with its name and claims. @internal */
 function emitDependent(
-  dependent: Build276DependentSpec,
+  dependent: Build276DependentInput,
   parentHlId: string,
   body: string[],
   ctx: EmitContext,
@@ -823,7 +823,7 @@ function emitDependent(
 }
 
 /** Emit an NM1 name loop plus the DMG demographics that follow it. @internal */
-function emitName(name: Build276NameSpec, body: string[], ctx: EmitContext): void {
+function emitName(name: Build276NameInput, body: string[], ctx: EmitContext): void {
   body.push(
     ctx.seg([
       "NM1",
@@ -847,7 +847,7 @@ function emitName(name: Build276NameSpec, body: string[], ctx: EmitContext): voi
 
 /** Emit a Loop 2200 claim: its TRN, then REF / AMT / DTP, then Loop 2210. @internal */
 function emitClaim(
-  claim: Build276ClaimSpec,
+  claim: Build276ClaimInput,
   body: string[],
   ctx: EmitContext,
   locator: string,
@@ -888,7 +888,7 @@ function emitClaim(
  * rather than what was paid. @internal
  */
 function emitServiceLine(
-  line: Build276ServiceLineSpec,
+  line: Build276ServiceLineInput,
   body: string[],
   ctx: EmitContext,
   locator: string,
@@ -922,7 +922,7 @@ function emitServiceLine(
 }
 
 /** @internal */
-function emitRef(ref: Build276ReferenceSpec, ctx: EmitContext): string {
+function emitRef(ref: Build276ReferenceInput, ctx: EmitContext): string {
   return ctx.seg([
     "REF",
     ctx.esc(ref.qualifier),

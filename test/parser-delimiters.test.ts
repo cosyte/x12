@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 import {
   detectDelimiters,
   DELIMITER_POSITIONS,
-  FATAL_CODES,
+  X12_FATAL_CODES,
   ISA_MIN_LENGTH,
   X12ParseError,
 } from "../src/index.js";
@@ -54,7 +54,7 @@ describe("detectDelimiters - Tier-3 fatals", () => {
     } catch (err) {
       expect(err).toBeInstanceOf(X12ParseError);
       if (err instanceof X12ParseError) {
-        expect(err.code).toBe(FATAL_CODES.X12_NO_ISA_HEADER);
+        expect(err.code).toBe(X12_FATAL_CODES.X12_NO_ISA_HEADER);
       }
     }
   });
@@ -68,7 +68,7 @@ describe("detectDelimiters - Tier-3 fatals", () => {
     } catch (err) {
       expect(err).toBeInstanceOf(X12ParseError);
       if (err instanceof X12ParseError) {
-        expect(err.code).toBe(FATAL_CODES.X12_ISA_TOO_SHORT);
+        expect(err.code).toBe(X12_FATAL_CODES.X12_ISA_TOO_SHORT);
       }
     }
   });
@@ -83,7 +83,7 @@ describe("detectDelimiters - Tier-3 fatals", () => {
     } catch (err) {
       expect(err).toBeInstanceOf(X12ParseError);
       if (err instanceof X12ParseError) {
-        expect(err.code).toBe(FATAL_CODES.X12_INVALID_DELIMITERS);
+        expect(err.code).toBe(X12_FATAL_CODES.X12_INVALID_DELIMITERS);
       }
     }
   });
@@ -96,7 +96,7 @@ describe("detectDelimiters - Tier-3 fatals", () => {
     } catch (err) {
       expect(err).toBeInstanceOf(X12ParseError);
       if (err instanceof X12ParseError) {
-        expect(err.code).toBe(FATAL_CODES.X12_INVALID_DELIMITERS);
+        expect(err.code).toBe(X12_FATAL_CODES.X12_INVALID_DELIMITERS);
       }
     }
   });
@@ -114,34 +114,45 @@ describe("detectDelimiters - Tier-3 fatals", () => {
     } catch (err) {
       expect(err).toBeInstanceOf(X12ParseError);
       if (err instanceof X12ParseError) {
-        expect(err.code).toBe(FATAL_CODES.X12_INVALID_DELIMITERS);
+        expect(err.code).toBe(X12_FATAL_CODES.X12_INVALID_DELIMITERS);
       }
     }
   });
 
-  it("populates positional context + bounded snippet on every fatal", () => {
-    try {
-      detectDelimiters("");
-      throw new Error("expected throw");
-    } catch (err) {
-      expect(err).toBeInstanceOf(X12ParseError);
-      if (err instanceof X12ParseError) {
-        expect(err.position.segmentIndex).toBe(0);
-        expect(err.position.interchangeIndex).toBe(0);
-        // Snippet for empty input is empty; non-empty inputs must be ≤ 64.
-        expect(err.snippet.length).toBeLessThanOrEqual(64);
+  it("populates positional context and carries no bytes of the input on every fatal", () => {
+    // Each input reaches a different fatal and holds the marker, so a copy of the input on the
+    // error would show it.
+    const marker = "SYNTHMARKER";
+    const inputs = [
+      `GSX*${marker}*S*R*250101*1200*1*X*005010X222A2~`,
+      `ISA*00*${marker}`,
+      `ISA*00*${marker}`.padEnd(106, " "),
+    ];
+    const codes = new Set<string>();
+    for (const input of inputs) {
+      let thrown: unknown;
+      try {
+        detectDelimiters(input);
+      } catch (err) {
+        thrown = err;
+      }
+      expect(thrown).toBeInstanceOf(X12ParseError);
+      if (thrown instanceof X12ParseError) {
+        codes.add(thrown.code);
+        expect(thrown.position.segmentIndex).toBe(0);
+        expect(thrown.position.interchangeIndex).toBe(0);
+        // The key is deprecated and kept for one minor release, always empty.
+        expect(thrown.snippet).toBe("");
+        expect(JSON.stringify({ ...thrown, message: thrown.message })).not.toContain(marker);
       }
     }
-
-    try {
-      detectDelimiters("GSX*HC*S*R*250101*1200*1*X*005010X222A2~");
-      throw new Error("expected throw");
-    } catch (err) {
-      expect(err).toBeInstanceOf(X12ParseError);
-      if (err instanceof X12ParseError) {
-        expect(err.snippet.length).toBeLessThanOrEqual(64);
-      }
-    }
+    expect([...codes].sort()).toEqual(
+      [
+        X12_FATAL_CODES.X12_INVALID_DELIMITERS,
+        X12_FATAL_CODES.X12_ISA_TOO_SHORT,
+        X12_FATAL_CODES.X12_NO_ISA_HEADER,
+      ].sort(),
+    );
   });
 });
 

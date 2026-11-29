@@ -28,7 +28,7 @@ import {
   PREMIUM_820_BUILD_ERROR_CODES,
   Premium820BuildError,
   X12Decimal,
-  type Build820Spec,
+  type Build820Input,
   type X12Interchange,
   type X12PremiumPayments,
 } from "../src/index.js";
@@ -60,7 +60,7 @@ const ENVELOPE = {
 // A canonical premium payment: one ACH payment, one trace, receiver +
 // remitter parties, an individual remittance (NM1 + RMR + DTM) and an
 // organization-summary remittance (ENT + NM1 + RMR + ADX).
-const CANONICAL_SPEC: Build820Spec = {
+const CANONICAL_SPEC: Build820Input = {
   envelope: ENVELOPE,
   payment: {
     transactionHandlingCode: "I",
@@ -215,7 +215,7 @@ describe("build820 → get820Payments round-trip", () => {
     // BPR-02 (12500) deliberately does NOT equal Σ RMR (250 + 12250 = 12500
     // here, but the builder makes no such check); use a spec whose total is
     // intentionally unrelated to prove the builder never balances.
-    const unbalanced: Build820Spec = {
+    const unbalanced: Build820Input = {
       ...CANONICAL_SPEC,
       payment: { ...CANONICAL_SPEC.payment, totalPremiumAmount: dec("99999.99") },
     };
@@ -227,7 +227,7 @@ describe("build820 → get820Payments round-trip", () => {
 
 describe("build820 - structural refusals", () => {
   it("refuses a spec with no TRN trace", () => {
-    const spec: Build820Spec = { ...CANONICAL_SPEC, traces: [] };
+    const spec: Build820Input = { ...CANONICAL_SPEC, traces: [] };
     expect(() => build820(spec)).toThrow(Premium820BuildError);
     try {
       build820(spec);
@@ -240,12 +240,12 @@ describe("build820 - structural refusals", () => {
   });
 
   it("refuses a spec with no remittance loop", () => {
-    const spec: Build820Spec = { ...CANONICAL_SPEC, remittances: [] };
+    const spec: Build820Input = { ...CANONICAL_SPEC, remittances: [] };
     expect(() => build820(spec)).toThrow(Premium820BuildError);
   });
 
   it("refuses a remittance with neither entity nor individual", () => {
-    const spec: Build820Spec = {
+    const spec: Build820Input = {
       ...CANONICAL_SPEC,
       remittances: [
         { openItems: [{ qualifier: "AZ", referenceId: "X", amountPaid: dec("1.00") }] },
@@ -255,7 +255,7 @@ describe("build820 - structural refusals", () => {
   });
 
   it("refuses a remittance with no open items", () => {
-    const spec: Build820Spec = {
+    const spec: Build820Input = {
       ...CANONICAL_SPEC,
       remittances: [{ individual: { entityIdentifierCode: "IL", lastName: "DOE" }, openItems: [] }],
     };
@@ -263,7 +263,7 @@ describe("build820 - structural refusals", () => {
   });
 
   it("refuses an open item with no identity (empty qualifier and reference id)", () => {
-    const spec: Build820Spec = {
+    const spec: Build820Input = {
       ...CANONICAL_SPEC,
       remittances: [
         {
@@ -276,7 +276,7 @@ describe("build820 - structural refusals", () => {
   });
 
   it("refuses an over-long interchange control number", () => {
-    const spec: Build820Spec = {
+    const spec: Build820Input = {
       ...CANONICAL_SPEC,
       envelope: { ...ENVELOPE, interchangeControlNumber: "0000000001" },
     };
@@ -306,7 +306,7 @@ describe("build820 - structural refusals", () => {
 
 describe("build820 - PHI safety", () => {
   it("a thrown structural error carries indices / counts only - no member id or name", () => {
-    const spec: Build820Spec = {
+    const spec: Build820Input = {
       ...CANONICAL_SPEC,
       remittances: [
         {
@@ -474,10 +474,10 @@ describe("build820 - residual branches", () => {
   const forged = <T>(value: unknown): T => value as T;
   const FIRST = CANONICAL_SPEC.remittances[0];
   if (FIRST === undefined) throw new Error("CANONICAL_SPEC shape");
-  const segmentsOf = (spec: Build820Spec): string[] =>
+  const segmentsOf = (spec: Build820Input): string[] =>
     (build820(spec).groups[0]?.transactions[0]?.segments ?? []).map((s) => s.raw);
 
-  function refusal(spec: Build820Spec): Premium820BuildError {
+  function refusal(spec: Build820Input): Premium820BuildError {
     try {
       build820(spec);
     } catch (err) {

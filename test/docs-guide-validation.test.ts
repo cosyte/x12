@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import * as codeLists from "../src/code-lists/index.js";
-import { WARNING_CODES } from "../src/parser/warnings.js";
+import { X12_WARNING_CODES } from "../src/parser/warnings.js";
 import { ENROLLMENT_834_BUILD_ERROR_CODES } from "../src/transactions/enrollment/build-errors.js";
 
 /**
@@ -34,13 +34,13 @@ const TROUBLESHOOTING = statement(read("docs-content/troubleshooting.md"));
 
 /** Every warning a reader raises when a code falls outside a bundled list, and the 834 refusal. */
 const CODE_LIST_CHECKS = [
-  WARNING_CODES.X12_UNKNOWN_CARC,
-  WARNING_CODES.X12_UNKNOWN_RARC,
-  WARNING_CODES.X12_UNKNOWN_CLAIM_STATUS,
-  WARNING_CODES.X12_UNKNOWN_CLAIM_STATUS_CATEGORY,
-  WARNING_CODES.X12_271_AAA_UNKNOWN_CODE,
-  WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER,
-  WARNING_CODES.X12_834_UNKNOWN_MAINTENANCE_TYPE,
+  X12_WARNING_CODES.X12_UNKNOWN_CARC,
+  X12_WARNING_CODES.X12_UNKNOWN_RARC,
+  X12_WARNING_CODES.X12_UNKNOWN_CLAIM_STATUS,
+  X12_WARNING_CODES.X12_UNKNOWN_CLAIM_STATUS_CATEGORY,
+  X12_WARNING_CODES.X12_271_AAA_UNKNOWN_CODE,
+  X12_WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER,
+  X12_WARNING_CODES.X12_834_UNKNOWN_MAINTENANCE_TYPE,
   ENROLLMENT_834_BUILD_ERROR_CODES.X12_834_BUILD_UNKNOWN_MAINTENANCE_TYPE,
 ];
 

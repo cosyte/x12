@@ -16,7 +16,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   ALL_WARNING_MESSAGES,
-  FATAL_CODES,
+  X12_FATAL_CODES,
   X12ParseError,
   get278Request,
   get278Response,
@@ -25,7 +25,7 @@ import {
 
 import { amplified, fuzzTimeout, withinBudget } from "./_fuzz-config.js";
 
-const FATAL_CODE_SET: ReadonlySet<string> = new Set(Object.values(FATAL_CODES));
+const FATAL_CODE_SET: ReadonlySet<string> = new Set(Object.values(X12_FATAL_CODES));
 const FIXTURE_DIR = join(__dirname, "..", "fixtures", "auth");
 
 /** Parse and read every transaction set as a request and as a response. */

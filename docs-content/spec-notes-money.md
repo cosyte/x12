@@ -85,7 +85,7 @@ An element that is present and does not match the shape `X12Decimal` decodes als
 routes to `undefined` stay distinguishable:
 
 ```ts runnable
-import { parseX12, get835, WARNING_CODES } from "@cosyte/x12";
+import { parseX12, get835, X12_WARNING_CODES } from "@cosyte/x12";
 
 // BPR-02 carries a thousands separator, which X12 forbids in an R-type element.
 const raw =
@@ -105,7 +105,7 @@ const remit = get835(ix.delimiters, tx)!;
 remit.payment.totalActualPayment; // => undefined
 
 // The warning says WHY: the sender put bytes there and they did not decode.
-remit.warnings.some((w) => w.code === WARNING_CODES.X12_UNPARSEABLE_DECIMAL); // => true
+remit.warnings.some((w) => w.code === X12_WARNING_CODES.X12_UNPARSEABLE_DECIMAL); // => true
 ```
 
 Three things to hold onto:
@@ -157,7 +157,7 @@ exactly like a document that never carried the segment.
 element has no index to name:
 
 ```ts runnable
-import { parseX12, get835, WARNING_CODES } from "@cosyte/x12";
+import { parseX12, get835, X12_WARNING_CODES } from "@cosyte/x12";
 
 // AMT-02 is absent. The B6 qualifier the payer did send is lost with the row.
 const raw =
@@ -187,7 +187,7 @@ remit.warnings.map((w) => w.code); // => ["X12_AMOUNT_ROW_DROPPED"]
 // The absent route raises this code ALONE. An unparseable AMT-02 raises it
 // alongside X12_UNPARSEABLE_DECIMAL at the failing element, which is what
 // tells the two apart - this code is raised for both and separates neither.
-remit.warnings.some((w) => w.code === WARNING_CODES.X12_UNPARSEABLE_DECIMAL); // => false
+remit.warnings.some((w) => w.code === X12_WARNING_CODES.X12_UNPARSEABLE_DECIMAL); // => false
 ```
 
 Bounds worth reading literally:
@@ -230,7 +230,7 @@ see the last bound below.
   attached to this submission's own service line, which is not whose amount it is.
 
 ```ts runnable
-import { parseX12, get820Payments, WARNING_CODES } from "@cosyte/x12";
+import { parseX12, get820Payments, X12_WARNING_CODES } from "@cosyte/x12";
 
 // RMR-01 and RMR-02 are both empty, so the open item has no identity to key
 // on - but RMR-04 and RMR-05 state 150.00 apiece.
@@ -257,7 +257,7 @@ prem.warnings.map((w) => w.code); // => ["X12_STATED_AMOUNT_DISCARDED"]
 
 // This route refuses the row BEFORE attempting the decode, so it raises no
 // unparseable report - true even where the amount bytes are unreadable.
-prem.warnings.some((w) => w.code === WARNING_CODES.X12_UNPARSEABLE_DECIMAL); // => false
+prem.warnings.some((w) => w.code === X12_WARNING_CODES.X12_UNPARSEABLE_DECIMAL); // => false
 ```
 
 Bounds worth reading literally:

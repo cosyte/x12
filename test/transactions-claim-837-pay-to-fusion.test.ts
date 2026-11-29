@@ -43,15 +43,15 @@ import { describe, expect, it } from "vitest";
 
 import {
   ALL_WARNING_MESSAGES,
-  WARNING_CODES,
+  X12_WARNING_CODES,
   X12Decimal,
   build837P,
   get837Claims,
   parseX12,
   payToAddressRepeated,
   serializeX12,
-  type Build837AddressSpec,
-  type Build837Spec,
+  type Build837AddressInput,
+  type Build837Input,
   type X12ClaimAddress,
 } from "../src/index.js";
 
@@ -122,7 +122,7 @@ function dec(value: string): X12Decimal {
   return d;
 }
 
-function toBuildSpec(address: X12ClaimAddress): Build837AddressSpec {
+function toBuildSpec(address: X12ClaimAddress): Build837AddressInput {
   return {
     lines: [...address.lines],
     ...(address.city === undefined ? {} : { city: address.city }),
@@ -132,7 +132,7 @@ function toBuildSpec(address: X12ClaimAddress): Build837AddressSpec {
   };
 }
 
-function specWith(payToAddress: Build837AddressSpec | undefined): Build837Spec {
+function specWith(payToAddress: Build837AddressInput | undefined): Build837Input {
   return {
     envelope: {
       senderId: "SUBMITTER",
@@ -280,7 +280,7 @@ describe("#82: a repeated NM1*87 no longer fuses two pay-to addresses", () => {
   });
 
   it("reports the repetition on the warning channel rather than resolving it in silence", () => {
-    expect(readPayTo(doc).codes).toEqual([WARNING_CODES.X12_837_PAY_TO_ADDRESS_REPEATED]);
+    expect(readPayTo(doc).codes).toEqual([X12_WARNING_CODES.X12_837_PAY_TO_ADDRESS_REPEATED]);
   });
 
   it("emits no other N3 or N4, so the extraction above reads the pay-to loop and only it", () => {
@@ -332,7 +332,7 @@ describe("#82: an occurrence that states no address does not erase one that did"
     });
 
     it(`${label} still warns, because the document did name it twice`, () => {
-      expect(readPayTo(doc).codes).toEqual([WARNING_CODES.X12_837_PAY_TO_ADDRESS_REPEATED]);
+      expect(readPayTo(doc).codes).toEqual([X12_WARNING_CODES.X12_837_PAY_TO_ADDRESS_REPEATED]);
     });
   }
 });
@@ -465,7 +465,7 @@ describe("#82: the repeat counter is scoped to one Loop 2000A", () => {
     if (submission === undefined) throw new Error("get837Claims did not recognize the fixture");
 
     expect(submission.warnings.map((w) => w.code)).not.toContain(
-      WARNING_CODES.X12_837_PAY_TO_ADDRESS_REPEATED,
+      X12_WARNING_CODES.X12_837_PAY_TO_ADDRESS_REPEATED,
     );
     // And the second billing provider's claim carries its OWN pay-to
     // address, with nothing from the first provider's.
@@ -483,8 +483,8 @@ describe("#82: the repeat counter is scoped to one Loop 2000A", () => {
       `${FIRST}NM1*87*2~N3*2 SECOND PAY TO WAY~NM1*87*2~N3*3 THIRD PAY TO WAY~N4*SHELBYVILLE*IL*62565~`,
     );
     expect(readPayTo(doc).codes).toEqual([
-      WARNING_CODES.X12_837_PAY_TO_ADDRESS_REPEATED,
-      WARNING_CODES.X12_837_PAY_TO_ADDRESS_REPEATED,
+      X12_WARNING_CODES.X12_837_PAY_TO_ADDRESS_REPEATED,
+      X12_WARNING_CODES.X12_837_PAY_TO_ADDRESS_REPEATED,
     ]);
     // Three occurrences, one address: the last one that stated something.
     expect(readPayTo(doc).address).toEqual({
@@ -504,7 +504,7 @@ describe("#82: the repeat counter is scoped to one Loop 2000A", () => {
     const submission = get837Claims(ix.delimiters, tx);
     if (submission === undefined) throw new Error("get837Claims did not recognize the fixture");
     const warning = submission.warnings.find(
-      (w) => w.code === WARNING_CODES.X12_837_PAY_TO_ADDRESS_REPEATED,
+      (w) => w.code === X12_WARNING_CODES.X12_837_PAY_TO_ADDRESS_REPEATED,
     );
     const index = warning?.position.segmentIndex;
     if (index === undefined) throw new Error("no pay-to repeat warning was raised");
@@ -543,7 +543,7 @@ describe("#82: the warning carries no document bytes", () => {
   it("the factory takes a position and nothing else", () => {
     expect(payToAddressRepeated.length).toBe(1);
     expect(payToAddressRepeated({ segmentIndex: 12, transactionIndex: 0 })).toEqual({
-      code: WARNING_CODES.X12_837_PAY_TO_ADDRESS_REPEATED,
+      code: X12_WARNING_CODES.X12_837_PAY_TO_ADDRESS_REPEATED,
       message: payToAddressRepeated({ segmentIndex: 1 }).message,
       position: { segmentIndex: 12, transactionIndex: 0 },
     });

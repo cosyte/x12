@@ -33,12 +33,12 @@ import {
   get837Claims,
   X12Decimal,
   serializeX12,
-  type Build837AdjustmentSpec,
-  type Build837BillingProviderSpec,
-  type Build837ClaimSpec,
-  type Build837ServiceLineProfessionalSpec,
-  type Build837Spec,
-  type Build837SubscriberSpec,
+  type Build837AdjustmentInput,
+  type Build837BillingProviderInput,
+  type Build837ClaimInput,
+  type Build837ServiceLineProfessionalInput,
+  type Build837Input,
+  type Build837SubscriberInput,
   type X12Interchange,
   type X12_837Submission,
 } from "../src/index.js";
@@ -85,7 +85,7 @@ const RECEIVER = {
 
 // Named building blocks so the refusal cases can mutate one node without
 // array-indexing into the spec (the ESLint config forbids non-null `!`).
-const P_LINE: Build837ServiceLineProfessionalSpec = {
+const P_LINE: Build837ServiceLineProfessionalInput = {
   variant: "P",
   procedureQualifier: "HC",
   procedureCode: "99213",
@@ -98,7 +98,7 @@ const P_LINE: Build837ServiceLineProfessionalSpec = {
   dates: [{ qualifier: "472", formatQualifier: "D8", value: "20260601" }],
 };
 
-const P_CLAIM: Build837ClaimSpec = {
+const P_CLAIM: Build837ClaimInput = {
   claimId: "PT-ACCT-001",
   totalCharge: dec("150.00"),
   placeOfServiceCode: "11",
@@ -115,7 +115,7 @@ const P_CLAIM: Build837ClaimSpec = {
   serviceLines: [P_LINE],
 };
 
-const P_SUBSCRIBER: Build837SubscriberSpec = {
+const P_SUBSCRIBER: Build837SubscriberInput = {
   info: {
     payerResponsibilityCode: "P",
     individualRelationshipCode: "18",
@@ -140,7 +140,7 @@ const P_SUBSCRIBER: Build837SubscriberSpec = {
   claims: [P_CLAIM],
 };
 
-const P_BILLING: Build837BillingProviderSpec = {
+const P_BILLING: Build837BillingProviderInput = {
   provider: {
     entityIdentifierCode: "85",
     entityTypeQualifier: "2",
@@ -153,7 +153,7 @@ const P_BILLING: Build837BillingProviderSpec = {
   subscribers: [P_SUBSCRIBER],
 };
 
-const P_SPEC: Build837Spec = {
+const P_SPEC: Build837Input = {
   envelope: ENVELOPE,
   submitter: SUBMITTER,
   receiver: RECEIVER,
@@ -161,12 +161,12 @@ const P_SPEC: Build837Spec = {
 };
 
 /** Compose a P spec around a single (possibly broken) subscriber. */
-function pSpecWithSubscriber(subscriber: Build837SubscriberSpec): Build837Spec {
+function pSpecWithSubscriber(subscriber: Build837SubscriberInput): Build837Input {
   return { ...P_SPEC, billingProviders: [{ ...P_BILLING, subscribers: [subscriber] }] };
 }
 
 /** Compose a P spec around a single (possibly broken) direct claim. */
-function pSpecWithClaim(claim: Build837ClaimSpec): Build837Spec {
+function pSpecWithClaim(claim: Build837ClaimInput): Build837Input {
   return pSpecWithSubscriber({ ...P_SUBSCRIBER, claims: [claim] });
 }
 
@@ -329,7 +329,7 @@ describe("build837P - maximal optional coverage", () => {
   // a dependent patient with PAT-01, COB, a drug, a >6-triple CAS group, line
   // notes/amounts/references/providers, and the institutional pay-to-plan branch
   // (which the P builder must NOT emit).
-  const MAX_SPEC: Build837Spec = {
+  const MAX_SPEC: Build837Input = {
     envelope: ENVELOPE,
     submitter: {
       ...SUBMITTER,
@@ -534,7 +534,7 @@ describe("build837P - maximal optional coverage", () => {
 });
 
 describe("build837I → get837Claims round-trip", () => {
-  const I_SPEC: Build837Spec = {
+  const I_SPEC: Build837Input = {
     envelope: ENVELOPE,
     submitter: SUBMITTER,
     receiver: RECEIVER,
@@ -630,7 +630,7 @@ describe("build837I → get837Claims round-trip", () => {
 });
 
 describe("build837D → get837Claims round-trip", () => {
-  const D_SPEC: Build837Spec = {
+  const D_SPEC: Build837Input = {
     envelope: ENVELOPE,
     submitter: SUBMITTER,
     receiver: RECEIVER,
@@ -1063,7 +1063,7 @@ describe("build837 - a list entry that is not an object is refused", () => {
   };
   // A hole in a sparse array, or a `null` from a JSON spec, passed the
   // structural check and then threw an untyped TypeError while emitting.
-  const cases: readonly (readonly [string, Build837Spec, RegExp])[] = [
+  const cases: readonly (readonly [string, Build837Input, RegExp])[] = [
     [
       "a billing provider",
       { ...P_SPEC, billingProviders: forged([, P_BILLING]) },
@@ -1118,7 +1118,7 @@ describe("build837 - a list entry that is not an object is refused", () => {
 });
 
 describe("build837 - optional elements are written empty, never invented", () => {
-  const text = (spec: Build837Spec, build = build837P): string => serializeX12(build(spec));
+  const text = (spec: Build837Input, build = build837P): string => serializeX12(build(spec));
 
   it("writes SBR without SBR-09, and a dependent patient HL with no PAT, when neither is given", () => {
     const out = text(
@@ -1244,7 +1244,7 @@ describe("build837 - optional elements are written empty, never invented", () =>
       { groupCode: "CO", reasonCode: "45", amount: dec("50.00") },
       undefined,
       { groupCode: "CO", reasonCode: "253", amount: dec("2.00") },
-    ] as unknown as readonly Build837AdjustmentSpec[];
+    ] as unknown as readonly Build837AdjustmentInput[];
     expect(() =>
       text(
         pSpecWithClaim({

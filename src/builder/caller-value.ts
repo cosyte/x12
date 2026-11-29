@@ -1,7 +1,7 @@
 /**
  * The single route a caller-supplied value takes into a refusal message
  * thrown by this library: every `build*` refusal, and every
- * `defineProfile()` refusal.
+ * `defineX12Profile()` refusal.
  *
  * ## The names say `BUILD_REFUSAL_*` and the scope is wider than that
  *
@@ -64,17 +64,13 @@
  *   rendered length by up to 6x per character for a hazard the caller creates
  *   in their own data, and this bound makes the claim it can support and no
  *   wider.
- *
- * @see `src/parser/errors.ts` for the parse-side `SNIPPET_MAX_INPUT` bound this
- * mirrors, which is the one deliberate place a *document's* bytes are copied.
  */
 
 /**
  * How many characters of a caller-supplied value survive into a refusal
  * message, whether it comes from a `build*` function or from
- * `defineProfile()`. Set to mirror the parser's own `SNIPPET_MAX_INPUT` (63),
- * so the two bounded copies in this library agree rather than each picking a
- * number. Comfortably wider than every slot it guards: an ISA-13 / IEA-02
+ * `defineX12Profile()`. It is 63, the bound the parse error's input copy once
+ * had. Comfortably wider than every slot it guards: an ISA-13 / IEA-02
  * control number is 9, a TA1-05 note code 3, an ST-01 transaction set id 3, an
  * 834 maintenance type 2-3, an 837 service-line variant 1.
  *
@@ -178,7 +174,7 @@ function coerce(value: unknown): string {
  * Render a caller-supplied value as a bounded JSON fragment, for the refusal
  * sites where the value's TYPE is the thing that is wrong.
  *
- * `defineProfile()` reports a bad `name`, quirk `id`, `effect`, `fixture` or
+ * `defineX12Profile()` reports a bad `name`, quirk `id`, `effect`, `fixture` or
  * expected-warning code with `JSON.stringify`, and that distinction is
  * diagnostically load-bearing: `null` and `"null"` are different mistakes, and
  * `{@link renderCallerValue}` would coerce both to the same text. So this keeps

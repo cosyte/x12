@@ -125,7 +125,7 @@ function describeSegmentValue(value: unknown): string {
  * segment id at `parts[0]` and the element's own index.
  *
  * The segment id is caller-influenced only in `buildInterchange`, where a
- * {@link "./types.js".SegmentSpec} is `[segmentId, ...elements]` supplied
+ * {@link "./types.js".SegmentInput} is `[segmentId, ...elements]` supplied
  * wholesale, so it is **the one caller-supplied string this guard would put in
  * a message.** It is admitted only when it matches {@link SEGMENT_ID_RE}, which
  * caps it at three characters of `[A-Z0-9]` and therefore cannot carry an

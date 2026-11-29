@@ -7,7 +7,7 @@
  *
  * 1. **Parsed-model types** (`X12Ack999`, `X12AckTA1`, and their nested
  *    pieces) - the immutable result returned by `parse999` / `parseTA1`.
- * 2. **Build-spec types** (`Build999Spec`, `BuildTA1Spec`, …) - the input
+ * 2. **Build-spec types** (`Build999Input`, `BuildTA1Input`, …) - the input
  *    accepted by `build999` / `buildTA1`. Builds are PURE FUNCTIONS - they
  *    never auto-send, never open sockets, never touch the filesystem.
  *
@@ -430,7 +430,7 @@ export interface X12AckTA1 {
  * value is PHI (medical record number, name, date of birth), callers
  * SHOULD omit it. The library never auto-populates this field.
  */
-export interface Build999ElementErrorSpec {
+export interface Build999ElementErrorInput {
   readonly position: {
     readonly element: number;
     readonly component?: number;
@@ -448,7 +448,7 @@ export interface Build999ElementErrorSpec {
 }
 
 /** Segment-level error spec - input for an IK3 (with optional nested IK4s). */
-export interface Build999SegmentErrorSpec {
+export interface Build999SegmentErrorInput {
   readonly segmentIdCode: string;
   readonly segmentPositionInTransactionSet: number;
   readonly loopIdentifier?: string;
@@ -460,21 +460,21 @@ export interface Build999SegmentErrorSpec {
    * element.
    */
   readonly contexts?: readonly string[];
-  readonly elementErrors?: readonly Build999ElementErrorSpec[];
+  readonly elementErrors?: readonly Build999ElementErrorInput[];
 }
 
 /** Transaction-set response spec - input for one AK2..IK5 block. */
-export interface Build999TransactionResponseSpec {
+export interface Build999TransactionResponseInput {
   readonly transactionSetIdCode: string;
   readonly transactionSetControlNumber: string;
   readonly implementationConventionReference?: string;
   readonly disposition: X12AckDispositionCode;
   readonly syntaxErrorCodes?: readonly string[];
-  readonly segmentErrors?: readonly Build999SegmentErrorSpec[];
+  readonly segmentErrors?: readonly Build999SegmentErrorInput[];
 }
 
 /** Functional-group response spec - input for the AK1 + AK9 pair. */
-export interface Build999FunctionalGroupSpec {
+export interface Build999FunctionalGroupInput {
   readonly functionalIdCode: string;
   readonly groupControlNumber: string;
   readonly versionRelease: string;
@@ -483,7 +483,7 @@ export interface Build999FunctionalGroupSpec {
   readonly numberOfReceivedTransactionSets: number;
   readonly numberOfAcceptedTransactionSets: number;
   readonly syntaxErrorCodes?: readonly string[];
-  readonly transactionResponses: readonly Build999TransactionResponseSpec[];
+  readonly transactionResponses: readonly Build999TransactionResponseInput[];
 }
 
 /**
@@ -503,7 +503,7 @@ export interface Build999FunctionalGroupSpec {
  *   (1 to 9 digits). `transactionSetControlNumber` is the ST-02 string (4 to 9
  *   digits per X12 .5).
  */
-export interface Build999EnvelopeSpec {
+export interface Build999EnvelopeInput {
   readonly senderId: string;
   readonly senderQualifier?: string;
   readonly receiverId: string;
@@ -524,9 +524,9 @@ export interface Build999EnvelopeSpec {
 }
 
 /** Top-level spec for `build999`. */
-export interface Build999Spec {
-  readonly envelope: Build999EnvelopeSpec;
-  readonly functionalGroup: Build999FunctionalGroupSpec;
+export interface Build999Input {
+  readonly envelope: Build999EnvelopeInput;
+  readonly functionalGroup: Build999FunctionalGroupInput;
 }
 
 /**
@@ -534,7 +534,7 @@ export interface Build999Spec {
  * (AK4-03) is required and written as given. `copyOfBadDataElement` is
  * optional and SHOULD be omitted whenever the offending value is PHI.
  */
-export interface Build997ElementErrorSpec {
+export interface Build997ElementErrorInput {
   readonly position: {
     readonly element: number;
     readonly component?: number;
@@ -546,30 +546,30 @@ export interface Build997ElementErrorSpec {
 }
 
 /** Segment-level error spec for `build997`: one AK3 with its AK4s. */
-export interface Build997SegmentErrorSpec {
+export interface Build997SegmentErrorInput {
   readonly segmentIdCode: string;
   readonly segmentPositionInTransactionSet: number;
   readonly loopIdentifier?: string;
   readonly syntaxErrorCode?: string;
-  readonly elementErrors?: readonly Build997ElementErrorSpec[];
+  readonly elementErrors?: readonly Build997ElementErrorInput[];
 }
 
 /** Transaction set response spec for `build997`: one AK2..AK5 block. */
-export interface Build997TransactionResponseSpec {
+export interface Build997TransactionResponseInput {
   readonly transactionSetIdCode: string;
   readonly transactionSetControlNumber: string;
   readonly implementationConventionReference?: string;
   /** AK5-01, code list 717: there is no `P` for one transaction set. */
   readonly disposition: X12Ack997SetDispositionCode;
   readonly syntaxErrorCodes?: readonly string[];
-  readonly segmentErrors?: readonly Build997SegmentErrorSpec[];
+  readonly segmentErrors?: readonly Build997SegmentErrorInput[];
 }
 
 /**
  * Functional group response spec for `build997`: the AK1 and AK9 pair. AK1-03
  * is situational on a 997, so `versionRelease` is optional.
  */
-export interface Build997FunctionalGroupSpec {
+export interface Build997FunctionalGroupInput {
   readonly functionalIdCode: string;
   readonly groupControlNumber: string;
   readonly versionRelease?: string;
@@ -578,21 +578,21 @@ export interface Build997FunctionalGroupSpec {
   readonly numberOfReceivedTransactionSets: number;
   readonly numberOfAcceptedTransactionSets: number;
   readonly syntaxErrorCodes?: readonly string[];
-  readonly transactionResponses: readonly Build997TransactionResponseSpec[];
+  readonly transactionResponses: readonly Build997TransactionResponseInput[];
 }
 
 /**
  * Top-level spec for `build997`. The envelope takes the same fields and
- * defaults as the 999's ({@link Build999EnvelopeSpec}); GS-08 is the base
+ * defaults as the 999's ({@link Build999EnvelopeInput}); GS-08 is the base
  * standard version `005010` and the ST carries no ST-03.
  */
-export interface Build997Spec {
-  readonly envelope: Build999EnvelopeSpec;
-  readonly functionalGroup: Build997FunctionalGroupSpec;
+export interface Build997Input {
+  readonly envelope: Build999EnvelopeInput;
+  readonly functionalGroup: Build997FunctionalGroupInput;
 }
 
 /** Top-level spec for `buildTA1`. */
-export interface BuildTA1Spec {
+export interface BuildTA1Input {
   readonly interchangeControlNumber: string;
   readonly interchangeDate: string;
   readonly interchangeTime: string;

@@ -88,15 +88,15 @@ import {
   X12_BUILD_ERROR_CODES,
   ACK_BUILD_ERROR_CODES,
   AckBuildError,
-  type Build999Spec,
-  type InterchangeSpec,
+  type Build999Input,
+  type InterchangeInput,
 } from "../src/index.js";
 
 // ---------------------------------------------------------------------------
 // buildInterchange - the general-purpose segment-level builder.
 // ---------------------------------------------------------------------------
 
-const IX_SPEC: InterchangeSpec = {
+const IX_SPEC: InterchangeInput = {
   senderId: "SENDER",
   receiverId: "RECEIVER",
   interchangeDate: "260601",
@@ -120,14 +120,14 @@ const IX_SPEC: InterchangeSpec = {
 };
 
 /** Replace the single group's control number. @internal */
-function withGroupControlNumber(value: string): InterchangeSpec {
+function withGroupControlNumber(value: string): InterchangeInput {
   const group = IX_SPEC.groups[0];
   if (group === undefined) throw new Error("fixture has no group");
   return { ...IX_SPEC, groups: [{ ...group, groupControlNumber: value }] };
 }
 
 /** Replace the single transaction's control number. @internal */
-function withTransactionControlNumber(value: string): InterchangeSpec {
+function withTransactionControlNumber(value: string): InterchangeInput {
   const group = IX_SPEC.groups[0];
   const tx = group?.transactions[0];
   if (group === undefined || tx === undefined) throw new Error("fixture has no transaction");
@@ -202,7 +202,7 @@ describe("#101: buildInterchange", () => {
 // acknowledged document.
 // ---------------------------------------------------------------------------
 
-const ACK_SPEC: Build999Spec = {
+const ACK_SPEC: Build999Input = {
   envelope: {
     senderId: "SENDER",
     receiverId: "RECEIVER",

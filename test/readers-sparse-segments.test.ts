@@ -15,7 +15,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
-  WARNING_CODES,
+  X12_WARNING_CODES,
   build275,
   build277RequestForAdditionalInformation,
   get270Inquiry,
@@ -225,7 +225,7 @@ describe("typed readers: a hole in a caller-built segments list is skipped", () 
     const holed = withHoleAt(tx, clpAt);
     const remit = get835(delimiters, holed);
     const claimWarning = remit?.warnings.find(
-      (w) => w.code === WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
+      (w) => w.code === X12_WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
     );
     expect(claimWarning).toBeDefined();
     // The hole moved the CLP one slot along, and the position follows it.

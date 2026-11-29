@@ -35,7 +35,7 @@ import {
   CLAIM_837P_LOOP_2300,
   CLAIM_837P_LOOP_2400,
   HL_LEVEL_CODES,
-  WARNING_CODES,
+  X12_WARNING_CODES,
   X12Decimal,
   get837Claims,
   parseX12,
@@ -118,7 +118,7 @@ describe("get837Claims - Professional Tier-1 (X222A2)", () => {
     expect(sl.dates).toContainEqual({ qualifier: "472", formatQualifier: "D8", value: "20260601" });
     expect(sl.references[0]?.qualifier).toBe("6R");
 
-    expect(sub.warnings.filter((w) => w.code !== WARNING_CODES.X12_PRE_005010)).toHaveLength(0);
+    expect(sub.warnings.filter((w) => w.code !== X12_WARNING_CODES.X12_PRE_005010)).toHaveLength(0);
   });
 });
 
@@ -193,7 +193,7 @@ describe("get837Claims - Dental Tier-1 (X224A2)", () => {
 describe("get837Claims - HL parent-pointer integrity", () => {
   it("emits X12_HL_PARENT_MISMATCH when HL-02 references a nonexistent prior HL; preserves verbatim", () => {
     const sub = readClaimFixture("837p-hl-orphan.edi");
-    const orphans = sub.warnings.filter((w) => w.code === WARNING_CODES.X12_HL_PARENT_MISMATCH);
+    const orphans = sub.warnings.filter((w) => w.code === X12_WARNING_CODES.X12_HL_PARENT_MISMATCH);
     expect(orphans).toHaveLength(1);
     // The HL hierarchy is preserved verbatim - id "2" still carries parent
     // "9" (the off-by-one bug from the source), NOT silently rewritten to
@@ -211,7 +211,9 @@ describe("get837Claims - HL parent-pointer integrity", () => {
 describe("get837Claims - HI qualifier resolution", () => {
   it("emits X12_UNKNOWN_HI_QUALIFIER for an out-of-snapshot qualifier; verbatim code preserved with codeSystem='unknown'", () => {
     const sub = readClaimFixture("837p-unknown-hi.edi");
-    const unknowns = sub.warnings.filter((w) => w.code === WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER);
+    const unknowns = sub.warnings.filter(
+      (w) => w.code === X12_WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER,
+    );
     expect(unknowns).toHaveLength(1);
 
     const claim = sub.claims[0];
@@ -242,10 +244,10 @@ describe("get837Claims - Patient HL (Loop 2000C)", () => {
     expect(claim.patient?.info.individualRelationshipCode).toBe("19");
     expect(claim.hierarchy?.levelCode).toBe(HL_LEVEL_CODES.DEPENDENT);
     expect(
-      sub.warnings.filter((w) => w.code === WARNING_CODES.X12_HL_PARENT_MISMATCH),
+      sub.warnings.filter((w) => w.code === X12_WARNING_CODES.X12_HL_PARENT_MISMATCH),
     ).toHaveLength(0);
     expect(
-      sub.warnings.filter((w) => w.code === WARNING_CODES.X12_HL_PARENT_LEVEL_INVALID),
+      sub.warnings.filter((w) => w.code === X12_WARNING_CODES.X12_HL_PARENT_LEVEL_INVALID),
     ).toHaveLength(0);
   });
 });

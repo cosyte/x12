@@ -37,14 +37,14 @@ import type { X12Decimal } from "../../decimal.js";
 import { SegmentLog, builtInterchange } from "../../builder/assemble.js";
 import type { X12Interchange } from "../../parser/types.js";
 import type {
-  Build277RfaiDateSpec,
-  Build277RfaiEntitySpec,
-  Build277RfaiLevelSpec,
-  Build277RfaiReferenceSpec,
-  Build277RfaiRequestSpec,
-  Build277RfaiServiceLineSpec,
-  Build277RfaiSpec,
-  Build277RfaiStatusSpec,
+  Build277RfaiDateInput,
+  Build277RfaiEntityInput,
+  Build277RfaiLevelInput,
+  Build277RfaiReferenceInput,
+  Build277RfaiRequestInput,
+  Build277RfaiServiceLineInput,
+  Build277RfaiInput,
+  Build277RfaiStatusInput,
 } from "./build-277-rfai-types.js";
 import { RFAI_277_BUILD_ERROR_CODES, Rfai277BuildError } from "./build-errors.js";
 
@@ -108,7 +108,7 @@ function escDec(value: X12Decimal, esc: (value: string) => string): string {
  * serializeX12(ix); // an interchange whose GS-08 and ST-03 read 006020X313
  * ```
  */
-export function build277RequestForAdditionalInformation(spec: Build277RfaiSpec): X12Interchange {
+export function build277RequestForAdditionalInformation(spec: Build277RfaiInput): X12Interchange {
   enforceStructure(spec);
   const { envelope } = spec;
 
@@ -255,7 +255,7 @@ export function build277RequestForAdditionalInformation(spec: Build277RfaiSpec):
  * not shaped like one. Locators are indices this function counts, never a
  * value. @internal
  */
-function enforceStructure(spec: Build277RfaiSpec): void {
+function enforceStructure(spec: Build277RfaiInput): void {
   if (typeof spec.envelope !== "object" || spec.envelope === null) {
     refuseSpec(`build277RequestForAdditionalInformation:spec.envelope must be an object.`);
   }
@@ -287,7 +287,7 @@ function enforceStructure(spec: Build277RfaiSpec): void {
 }
 
 /** Enforce one level and its subordinates; answer how many requests they carry. @internal */
-function enforceLevel(level: Build277RfaiLevelSpec, locator: string): number {
+function enforceLevel(level: Build277RfaiLevelInput, locator: string): number {
   if (typeof level !== "object" || level === null) {
     refuseSpec(
       `build277RequestForAdditionalInformation:the level at ${locator} must be an object.`,
@@ -319,7 +319,7 @@ function enforceLevel(level: Build277RfaiLevelSpec, locator: string): number {
 }
 
 /** @internal */
-function enforceRequest(request: Build277RfaiRequestSpec, locator: string): void {
+function enforceRequest(request: Build277RfaiRequestInput, locator: string): void {
   if (typeof request !== "object" || request === null) {
     refuseSpec(
       `build277RequestForAdditionalInformation:the request at ${locator} must be an object.`,
@@ -368,7 +368,7 @@ function enforceRequest(request: Build277RfaiRequestSpec, locator: string): void
 }
 
 /** @internal */
-function enforceServiceLine(line: Build277RfaiServiceLineSpec, locator: string): void {
+function enforceServiceLine(line: Build277RfaiServiceLineInput, locator: string): void {
   if (typeof line !== "object" || line === null) {
     refuseSpec(
       `build277RequestForAdditionalInformation:the service line at ${locator} must be an object.`,
@@ -413,7 +413,7 @@ function enforceServiceLine(line: Build277RfaiServiceLineSpec, locator: string):
  * Refuse an STC with no composite, one with more than the three it has room
  * for, and any composite whose C043-01 or C043-02 is empty. @internal
  */
-function enforceStatus(status: Build277RfaiStatusSpec, locator: string): void {
+function enforceStatus(status: Build277RfaiStatusInput, locator: string): void {
   if (typeof status !== "object" || status === null) {
     refuseSpec(
       `build277RequestForAdditionalInformation:the status at ${locator} must be an object.`,
@@ -469,7 +469,7 @@ interface EmitContext {
 
 /** Emit a level, then its names, requests and subordinate levels. @internal */
 function emitLevel(
-  level: Build277RfaiLevelSpec,
+  level: Build277RfaiLevelInput,
   parentId: string | undefined,
   body: string[],
   ctx: EmitContext,
@@ -486,7 +486,7 @@ function emitLevel(
 }
 
 /** @internal */
-function emitEntity(entity: Build277RfaiEntitySpec, ctx: EmitContext): string {
+function emitEntity(entity: Build277RfaiEntityInput, ctx: EmitContext): string {
   return ctx.seg([
     "NM1",
     ctx.esc(entity.entityIdentifierCode),
@@ -506,7 +506,7 @@ function emitEntity(entity: Build277RfaiEntitySpec, ctx: EmitContext): string {
  * first SVC, because a REF or DTP after an SVC belongs to that service line.
  * @internal
  */
-function emitRequest(request: Build277RfaiRequestSpec, body: string[], ctx: EmitContext): void {
+function emitRequest(request: Build277RfaiRequestInput, body: string[], ctx: EmitContext): void {
   const { trace } = request;
   body.push(
     ctx.seg([
@@ -547,7 +547,7 @@ function emitRequest(request: Build277RfaiRequestSpec, body: string[], ctx: Emit
 }
 
 /** Emit one STC, its composites at STC-01, STC-10 and STC-11. @internal */
-function emitStatus(status: Build277RfaiStatusSpec, ctx: EmitContext): string {
+function emitStatus(status: Build277RfaiStatusInput, ctx: EmitContext): string {
   const composite = (index: number): string => {
     const code = status.codes[index];
     if (code === undefined) return "";
@@ -576,7 +576,7 @@ function emitStatus(status: Build277RfaiStatusSpec, ctx: EmitContext): string {
 }
 
 /** @internal */
-function emitReference(ref: Build277RfaiReferenceSpec, ctx: EmitContext): string {
+function emitReference(ref: Build277RfaiReferenceInput, ctx: EmitContext): string {
   return ctx.seg([
     "REF",
     ctx.esc(ref.qualifier),
@@ -586,7 +586,7 @@ function emitReference(ref: Build277RfaiReferenceSpec, ctx: EmitContext): string
 }
 
 /** @internal */
-function emitDate(date: Build277RfaiDateSpec, ctx: EmitContext): string {
+function emitDate(date: Build277RfaiDateInput, ctx: EmitContext): string {
   return ctx.seg([
     "DTP",
     ctx.esc(date.qualifier),

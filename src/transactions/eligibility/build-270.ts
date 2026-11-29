@@ -45,15 +45,15 @@ import type { X12Interchange } from "../../parser/types.js";
 
 import { ELIGIBILITY_270_BUILD_ERROR_CODES, Eligibility270BuildError } from "./build-270-errors.js";
 import type {
-  Build270AddressSpec,
-  Build270DependentSpec,
-  Build270InformationReceiverSpec,
-  Build270InformationSourceSpec,
-  Build270InquirySpec,
-  Build270NameSpec,
-  Build270ReferenceSpec,
-  Build270Spec,
-  Build270SubscriberSpec,
+  Build270AddressInput,
+  Build270DependentInput,
+  Build270InformationReceiverInput,
+  Build270InformationSourceInput,
+  Build270InquiryInput,
+  Build270NameInput,
+  Build270ReferenceInput,
+  Build270Input,
+  Build270SubscriberInput,
 } from "./build-270-types.js";
 
 /**
@@ -231,7 +231,7 @@ const HL_LEVEL = { SOURCE: "20", RECEIVER: "21", SUBSCRIBER: "22", DEPENDENT: "2
  * });
  * ```
  */
-export function build270(spec: Build270Spec): X12Interchange {
+export function build270(spec: Build270Input): X12Interchange {
   const { envelope } = spec;
 
   // ---- Structural preconditions (refuse an impossible spine) ------------
@@ -409,7 +409,7 @@ export function build270(spec: Build270Spec): X12Interchange {
  * hangs the caller instead of refusing. Messages carry structural indices and
  * counts and nothing read out of the inquiry. @internal
  */
-function enforceStructuralSpec(spec: Build270Spec): void {
+function enforceStructuralSpec(spec: Build270Input): void {
   const sources = requireCallerArray(
     spec.informationSources,
     "build270: spec.informationSources",
@@ -476,7 +476,7 @@ function enforceStructuralSpec(spec: Build270Spec): void {
  * Refuse a subscriber this builder could not emit spec-clean, and each of its
  * dependents. Split out so the locator is assembled once. @internal
  */
-function enforceSubscriber(subscriber: Build270SubscriberSpec, locator: string): void {
+function enforceSubscriber(subscriber: Build270SubscriberInput, locator: string): void {
   requireName(subscriber.name, locator);
   const dependents = requireCallerArray(
     subscriber.dependents,
@@ -508,7 +508,7 @@ function enforceSubscriber(subscriber: Build270SubscriberSpec, locator: string):
 }
 
 /** @internal */
-function enforceDependent(dependent: Build270DependentSpec, locator: string): void {
+function enforceDependent(dependent: Build270DependentInput, locator: string): void {
   requireName(dependent.name, locator);
   const inquiries = requireCallerArray(
     dependent.inquiries,
@@ -537,7 +537,7 @@ function enforceDependent(dependent: Build270DependentSpec, locator: string): vo
  * guard and crash the NM1 emitter with an untyped `TypeError` instead.
  * @internal
  */
-function requireName(name: Build270NameSpec | null | undefined, locator: string): void {
+function requireName(name: Build270NameInput | null | undefined, locator: string): void {
   if (name === undefined || name === null || typeof name !== "object") {
     throw new Eligibility270BuildError(
       ELIGIBILITY_270_BUILD_ERROR_CODES.X12_270_BUILD_INVALID_SPEC,
@@ -552,7 +552,7 @@ function requireName(name: Build270NameSpec | null | undefined, locator: string)
  * that no payer can answer, and defaulting a service type would be this
  * library asking something the caller did not. @internal
  */
-function enforceInquiry(raw: Build270InquirySpec | undefined, locator: string): void {
+function enforceInquiry(raw: Build270InquiryInput | undefined, locator: string): void {
   const inquiry = requireSlot(raw, locator, refuseHierarchy);
   const serviceTypeCodes = requireCallerArray(
     inquiry.serviceTypeCodes,
@@ -585,7 +585,7 @@ interface HlCounter {
 
 /** Emit a Loop 2000A information source HL and its receiver subtree. @internal */
 function emitSource(
-  source: Build270InformationSourceSpec,
+  source: Build270InformationSourceInput,
   body: string[],
   ctx: EmitContext,
   counter: HlCounter,
@@ -610,7 +610,7 @@ function emitSource(
 
 /** Emit a Loop 2000B information receiver HL and its subscriber subtree. @internal */
 function emitReceiver(
-  receiver: Build270InformationReceiverSpec,
+  receiver: Build270InformationReceiverInput,
   parentHlId: string,
   body: string[],
   ctx: EmitContext,
@@ -636,7 +636,7 @@ function emitReceiver(
 
 /** Emit a Loop 2000C subscriber HL with its traces, name, refs, dates and inquiries. @internal */
 function emitSubscriber(
-  subscriber: Build270SubscriberSpec,
+  subscriber: Build270SubscriberInput,
   parentHlId: string,
   body: string[],
   ctx: EmitContext,
@@ -677,7 +677,7 @@ function emitSubscriber(
 
 /** Emit a Loop 2000D dependent HL with its traces, name, refs, dates and inquiries. @internal */
 function emitDependent(
-  dependent: Build270DependentSpec,
+  dependent: Build270DependentInput,
   parentHlId: string,
   body: string[],
   ctx: EmitContext,
@@ -707,7 +707,12 @@ function emitDependent(
 }
 
 /** Emit an NM1 name loop, plus the N3 / N4 address and DMG demographics. @internal */
-function emitName(name: Build270NameSpec, body: string[], ctx: EmitContext, locator: string): void {
+function emitName(
+  name: Build270NameInput,
+  body: string[],
+  ctx: EmitContext,
+  locator: string,
+): void {
   body.push(
     ctx.seg([
       "NM1",
@@ -733,7 +738,7 @@ function emitName(name: Build270NameSpec, body: string[], ctx: EmitContext, loca
 
 /** Emit N3 + N4 for an address block. @internal */
 function emitAddress(
-  address: Build270AddressSpec,
+  address: Build270AddressInput,
   body: string[],
   ctx: EmitContext,
   locator: string,
@@ -768,7 +773,7 @@ function emitAddress(
  * @internal
  */
 function emitInquiry(
-  inquiry: Build270InquirySpec,
+  inquiry: Build270InquiryInput,
   body: string[],
   ctx: EmitContext,
   locator: string,
@@ -844,7 +849,7 @@ function emitTrace(
 }
 
 /** @internal */
-function emitRef(ref: Build270ReferenceSpec, ctx: EmitContext): string {
+function emitRef(ref: Build270ReferenceInput, ctx: EmitContext): string {
   return ctx.seg([
     "REF",
     ctx.esc(ref.qualifier),

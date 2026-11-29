@@ -41,7 +41,11 @@ import {
 import type { X12DecimalWarningSink, X12Segment } from "../../parser/segment.js";
 import { unescapeRelease } from "../../parser/release.js";
 import type { Delimiters, X12Position, X12TransactionSet } from "../../parser/types.js";
-import { WARNING_CODES, attachmentAbsent, type X12ParseWarning } from "../../parser/warnings.js";
+import {
+  X12_WARNING_CODES,
+  attachmentAbsent,
+  type X12ParseWarning,
+} from "../../parser/warnings.js";
 import { declaredGuideWarning, implementedGuides } from "../shared/declared-guide.js";
 import { decodeSt03 } from "../shared/st03.js";
 import {
@@ -68,10 +72,10 @@ const ST_POSITION: X12Position = Object.freeze({ segmentIndex: 0, transactionInd
 
 /** The four warnings the parser raises about a binary segment's framing. @internal */
 const BINARY_FRAMING_CODES: ReadonlySet<string> = new Set<string>([
-  WARNING_CODES.X12_BINARY_DATA_TRUNCATED,
-  WARNING_CODES.X12_BINARY_LENGTH_INVALID,
-  WARNING_CODES.X12_BINARY_LENGTH_MISMATCH,
-  WARNING_CODES.X12_BINARY_LENGTH_UNVERIFIABLE,
+  X12_WARNING_CODES.X12_BINARY_DATA_TRUNCATED,
+  X12_WARNING_CODES.X12_BINARY_LENGTH_INVALID,
+  X12_WARNING_CODES.X12_BINARY_LENGTH_MISMATCH,
+  X12_WARNING_CODES.X12_BINARY_LENGTH_UNVERIFIABLE,
 ]);
 
 /** The three C043 composites of an STC, in the order they are published. @internal */

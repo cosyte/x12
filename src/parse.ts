@@ -14,9 +14,9 @@ export { parseX12 } from "./parser/index.js";
 export { readTransactionSets } from "./parser/stream.js";
 export type { X12StreamOptions, X12StreamSource, X12StreamTransaction } from "./parser/stream.js";
 export { detectDelimiters, DELIMITER_POSITIONS, ISA_MIN_LENGTH } from "./parser/delimiters.js";
-export { FATAL_CODES, X12ParseError } from "./parser/errors.js";
+export { FATAL_CODES, X12_FATAL_CODES, X12ParseError } from "./parser/errors.js";
 export type { X12FatalCode } from "./parser/errors.js";
-export { ALL_WARNING_MESSAGES, WARNING_CODES } from "./parser/warnings.js";
+export { ALL_WARNING_MESSAGES, WARNING_CODES, X12_WARNING_CODES } from "./parser/warnings.js";
 export type {
   X12ParseWarning,
   X12UnexpectedSegmentContext,
@@ -47,7 +47,6 @@ export {
   componentOptional,
   decodeSegment,
   elementDecimal,
-  elementDecimalOrZero,
   elementOptional,
   elementValue,
   getAllSegmentValues,

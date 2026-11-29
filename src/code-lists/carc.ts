@@ -12,7 +12,7 @@
  * `X12_UNKNOWN_CARC` warning.
  *
  * **No description text ships.** The list's own redistribution record
- * ({@link "./redistribution.js".CARC_REDISTRIBUTION}) is `"licence-required"`,
+ * ({@link "./redistribution.js".CARC_REDISTRIBUTION}) is `"license-required"`,
  * so the snapshot keeps the codes, their published dates and the metadata,
  * and maps every code to `undefined`. A caller with its own descriptions
  * passes them as `lookupCarc(code, { descriptions })`.
@@ -56,7 +56,7 @@ import { CARC_REDISTRIBUTION } from "./redistribution.js";
  * the `{ code, description }` shape consumed by the 835 helper.
  *
  * `meta.maintainingOrganization` and `meta.redistribution` record that this
- * list is X12's and that its record is `"licence-required"`, so `codes` maps
+ * list is X12's and that its record is `"license-required"`, so `codes` maps
  * every bundled code to `undefined`: the codes ship, the descriptions do not,
  * and the record names the licensor to approach.
  *
@@ -70,7 +70,7 @@ import { CARC_REDISTRIBUTION } from "./redistribution.js";
  * CARC.dates["45"]?.start;             // "1995-01-01"
  * Object.keys(CARC.codes).length;      // count of bundled codes
  * CARC.meta.maintainingOrganization;   // "ASC X12"
- * CARC.meta.redistribution?.status;    // "licence-required"
+ * CARC.meta.redistribution?.status;    // "license-required"
  * ```
  */
 export const CARC: DatedCodeListSnapshot = Object.freeze({
@@ -154,7 +154,7 @@ export const CARC: DatedCodeListSnapshot = Object.freeze({
 /**
  * Look up a CARC code. A bundled code returns `{ code, description, dates }`
  * with `description: undefined`, because this list ships no description text
- * (its record is `"licence-required"`); pass your own table as
+ * (its record is `"license-required"`); pass your own table as
  * `options.descriptions` to fill it. Returns `undefined` when the code is not
  * in the bundled subset and your table does not describe it - the verbatim
  * code is still preserved on the parsed model and the 835 walker emits

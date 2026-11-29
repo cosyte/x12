@@ -50,12 +50,6 @@ Re-exports [elementDecimal](../src.md#elementdecimal)
 
 ***
 
-### elementDecimalOrZero
-
-Re-exports [elementDecimalOrZero](../src.md#elementdecimalorzero)
-
-***
-
 ### elementOptional
 
 Re-exports [elementOptional](../src.md#elementoptional)
@@ -173,6 +167,18 @@ Re-exports [unescapeRelease](../src.md#unescaperelease)
 ### WARNING\_CODES
 
 Re-exports [WARNING_CODES](../src.md#warning_codes)
+
+***
+
+### X12\_FATAL\_CODES
+
+Re-exports [X12_FATAL_CODES](../src.md#x12_fatal_codes)
+
+***
+
+### X12\_WARNING\_CODES
+
+Re-exports [X12_WARNING_CODES](../src.md#x12_warning_codes)
 
 ***
 

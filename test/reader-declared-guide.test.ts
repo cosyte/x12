@@ -23,7 +23,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   ALL_WARNING_MESSAGES,
-  WARNING_CODES,
+  X12_WARNING_CODES,
   X12Decimal,
   X12_TR3_CONFORMANCE,
   get270Inquiry,
@@ -58,8 +58,8 @@ import { buildIsa } from "./_helpers/envelope.js";
 
 const CONVENTIONAL: Delimiters = { element: "*", repetition: "^", component: ":", segment: "~" };
 
-const GUIDE_NOT_IMPLEMENTED = WARNING_CODES.X12_GUIDE_NOT_IMPLEMENTED;
-const GUIDE_NOT_DECLARED = WARNING_CODES.X12_GUIDE_NOT_DECLARED;
+const GUIDE_NOT_IMPLEMENTED = X12_WARNING_CODES.X12_GUIDE_NOT_IMPLEMENTED;
+const GUIDE_NOT_DECLARED = X12_WARNING_CODES.X12_GUIDE_NOT_DECLARED;
 const GUIDE_CODES: ReadonlySet<string> = new Set<string>([
   GUIDE_NOT_IMPLEMENTED,
   GUIDE_NOT_DECLARED,
@@ -295,9 +295,9 @@ interface ReaderCase {
 
 function tr3Of(transaction: string, variant: string | null): string {
   const row = X12_TR3_CONFORMANCE.find(
-    (r) => r.transaction === transaction && r.variant === variant,
+    (r) => r.transaction === transaction && (r.variant ?? null) === variant,
   );
-  if (row?.tr3 === undefined || row.tr3 === null) throw new Error(`no row ${transaction}`);
+  if (row?.tr3 === undefined) throw new Error(`no row ${transaction}`);
   return row.tr3;
 }
 
@@ -748,7 +748,7 @@ describe("AC-4: every identifier the conformance table implements reads with no 
     "999/": ["parse999"],
   };
   const READ_ROWS = X12_TR3_CONFORMANCE.filter(
-    (row) => row.directions.includes("read") && row.tr3 !== null,
+    (row) => row.directions.includes("read") && row.tr3 !== undefined,
   );
 
   it("AC-4: every read row with a guide is mapped to its readers here, so none is skipped", () => {

@@ -13,8 +13,8 @@ export {
 export { X12_BUILD_ERROR_CODES, X12BuildError } from "./errors.js";
 export type { X12BuildErrorCode } from "./errors.js";
 export type {
-  FunctionalGroupSpec,
-  InterchangeSpec,
-  SegmentSpec,
-  TransactionSetSpec,
+  FunctionalGroupInput,
+  InterchangeInput,
+  SegmentInput,
+  TransactionSetInput,
 } from "./types.js";

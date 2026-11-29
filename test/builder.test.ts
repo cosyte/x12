@@ -17,10 +17,10 @@ import {
   serializeX12,
   X12_BUILD_ERROR_CODES,
   X12BuildError,
-  type InterchangeSpec,
+  type InterchangeInput,
 } from "../src/index.js";
 
-function minimalSpec(overrides: Partial<InterchangeSpec> = {}): InterchangeSpec {
+function minimalSpec(overrides: Partial<InterchangeInput> = {}): InterchangeInput {
   return {
     senderId: "SENDER",
     receiverId: "RECEIVER",

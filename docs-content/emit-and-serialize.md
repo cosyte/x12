@@ -86,7 +86,7 @@ emitted.endsWith("IEA*1*000000001~"); // => true
 serializeX12(parseX12(emitted)) === emitted; // => true
 ```
 
-Element values on a `SegmentSpec` are **logical**, not framed: the builder applies the `?`-release
+Element values on a `SegmentInput` are **logical**, not framed: the builder applies the `?`-release
 escape on emit, so a value carrying an active delimiter survives instead of splitting its own
 segment. The segment id (element 0) is emitted verbatim, because a segment id is the library's and
 not caller content.

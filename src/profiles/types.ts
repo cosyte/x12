@@ -3,7 +3,7 @@
  *
  * A profile captures **trading-partner / companion-guide deviations** as
  * typed, documented, fixture-grounded data - never silent leniency. It
- * mirrors the `@cosyte/hl7` `defineProfile` shape, adapted to X12's reality:
+ * mirrors the `@cosyte/hl7` `defineX12Profile` shape, adapted to X12's reality:
  * the deviations X12 senders exhibit are not custom Z-segments + date
  * formats (the HL7 axes) but extra REF segments, alternate delimiters, and
  * payer-specific envelope conventions.
@@ -153,8 +153,8 @@ export interface X12ProfileQuirk {
  *
  * @example
  * ```ts
- * import { profiles } from "@cosyte/x12";
- * const d = profiles.bcbsCommon.describe();
+ * import { x12Profiles } from "@cosyte/x12";
+ * const d = x12Profiles.bcbsCommon.describe();
  * d.relaxes[0]?.conformance; // "permitted" | "not-permitted" | "undetermined"
  * ```
  */
@@ -172,8 +172,8 @@ export interface X12ClassifiedQuirk extends X12ProfileQuirk {
  *
  * @example
  * ```ts
- * import { profiles } from "@cosyte/x12";
- * const { notPermitted } = profiles.availity.describe().conformance;
+ * import { x12Profiles } from "@cosyte/x12";
+ * const { notPermitted } = x12Profiles.availity.describe().conformance;
  * notPermitted.map((q) => q.id); // quirks 45 CFR 162.915 forbids requiring
  * ```
  */
@@ -200,8 +200,8 @@ export interface X12ProfileConformancePartition {
  *
  * @example
  * ```ts
- * import { profiles } from "@cosyte/x12";
- * const d = profiles.availity.describe();
+ * import { x12Profiles } from "@cosyte/x12";
+ * const d = x12Profiles.availity.describe();
  * d.adds.map((q) => q.id);          // ["payer-loop-ref-2u", "service-line-ref-f8"]
  * d.adds.map((q) => q.conformance); // ["undetermined", "undetermined"]
  * d.expectedWarnings;               // readonly X12WarningCode[]
@@ -225,14 +225,14 @@ export interface X12ProfileDescription {
 }
 
 /**
- * A readonly, frozen profile produced by `defineProfile()`. Mirrors the
+ * A readonly, frozen profile produced by `defineX12Profile()`. Mirrors the
  * locked hl7 `Profile` shape (name / description / lineage) plus X12's
  * `quirks` axis and a structured `describe()`.
  *
  * @example
  * ```ts
- * import { parseX12, profiles } from "@cosyte/x12";
- * const ix = parseX12(raw, { profile: profiles.availity });
+ * import { parseX12, x12Profiles } from "@cosyte/x12";
+ * const ix = parseX12(raw, { profile: x12Profiles.availity });
  * ix.profile?.name;          // "availity"
  * ix.profile?.describe().adds.length;
  * ```
@@ -246,16 +246,16 @@ export interface X12Profile {
 }
 
 /**
- * Input accepted by `defineProfile()`. Every field except `name` is
+ * Input accepted by `defineX12Profile()`. Every field except `name` is
  * optional; `extends` composes parent profiles (lineage + quirks merge) the
  * same way hl7's `extends` does.
  *
  * @example
  * ```ts
- * import { defineProfile, profiles, type X12ProfileSpec } from "@cosyte/x12";
- * const spec: X12ProfileSpec = {
+ * import { defineX12Profile, x12Profiles, type X12ProfileInput } from "@cosyte/x12";
+ * const spec: X12ProfileInput = {
  *   name: "my-bcbs-regional",
- *   extends: profiles.bcbsCommon,
+ *   extends: x12Profiles.bcbsCommon,
  *   quirks: [
  *     {
  *       id: "service-line-ref-f8",
@@ -266,10 +266,10 @@ export interface X12Profile {
  *     },
  *   ],
  * };
- * const profile = defineProfile(spec);
+ * const profile = defineX12Profile(spec);
  * ```
  */
-export interface X12ProfileSpec {
+export interface X12ProfileInput {
   readonly name: string;
   readonly description?: string;
   readonly quirks?: readonly X12ProfileQuirk[];

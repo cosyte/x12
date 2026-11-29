@@ -22,8 +22,8 @@ import {
   get271Eligibility,
   get277CADisposition,
   get277Status,
-  type Build271Spec,
-  type Build277Spec,
+  type Build271Input,
+  type Build277Input,
 } from "../../src/index.js";
 
 /** Trace tokens drawn from a delimiter-safe grammar (no `*` `:` `^` `~`). */
@@ -39,7 +39,7 @@ const ENVELOPE = {
   transactionSetControlNumber: "0001",
 } as const;
 
-function spec271(trace: string): Build271Spec {
+function spec271(trace: string): Build271Input {
   return {
     envelope: ENVELOPE,
     informationSources: [
@@ -62,7 +62,7 @@ function spec271(trace: string): Build271Spec {
   };
 }
 
-function spec277(trace: string): Build277Spec {
+function spec277(trace: string): Build277Input {
   return {
     envelope: ENVELOPE,
     informationSources: [

@@ -1,9 +1,9 @@
 import { X12_TR3_CONFORMANCE, parseX12 } from "@cosyte/x12";
 import type {
   Delimiters,
-  FunctionalGroupSpec,
-  InterchangeSpec,
-  TransactionSetSpec,
+  FunctionalGroupInput,
+  InterchangeInput,
+  TransactionSetInput,
   X12Interchange,
 } from "@cosyte/x12";
 import fc from "fast-check";
@@ -78,7 +78,7 @@ export interface TransactionSetType {
  * @internal
  */
 export function deriveTransactionSetTypes(
-  rows: readonly { readonly transaction: string; readonly tr3: string | null }[],
+  rows: readonly { readonly transaction: string; readonly tr3?: string | undefined }[],
   identifiers: Readonly<Record<string, string>>,
   omitted: Readonly<Record<string, string>>,
 ): readonly TransactionSetType[] {
@@ -94,7 +94,7 @@ export function deriveTransactionSetTypes(
         `@cosyte/x12/arbitraries: ${named} has no GS-01 functional identifier and no listed reason to leave it out`,
       );
     }
-    if (row.tr3 === null) {
+    if (row.tr3 === undefined) {
       throw new Error(
         `@cosyte/x12/arbitraries: ${named} has no guide for GS-08 and ST-03 and no listed reason to leave it out`,
       );
@@ -135,7 +135,7 @@ export function transactionSetType(): Arbitrary<TransactionSetType> {
   return fc.constantFrom(...TRANSACTION_SET_TYPES);
 }
 
-/** Options for {@link interchange}, {@link interchangeText} and {@link interchangeSpec}. */
+/** Options for {@link interchange}, {@link interchangeText} and {@link interchangeInput}. */
 export interface InterchangeOptions {
   /** The delimiters to write with. Defaults to {@link delimiters}. */
   readonly delimiters?: Arbitrary<Delimiters>;
@@ -422,20 +422,20 @@ export function interchange(options: InterchangeOptions = {}): Arbitrary<X12Inte
  * must release, so what it writes reads back as the values given.
  *
  * @param options The delimiters and the size.
- * @returns An arbitrary of an `InterchangeSpec`.
+ * @returns An arbitrary of an `InterchangeInput`.
  * @example
  * ```ts
  * import fc from "fast-check";
  * import { buildInterchange } from "@cosyte/x12";
- * import { interchangeSpec } from "@cosyte/x12/arbitraries";
+ * import { interchangeInput } from "@cosyte/x12/arbitraries";
  *
  * fc.assert(
- *   fc.property(interchangeSpec(), (spec) => buildInterchange(spec).warnings.length === 0),
+ *   fc.property(interchangeInput(), (spec) => buildInterchange(spec).warnings.length === 0),
  * );
  * ```
  */
-export function interchangeSpec(options: InterchangeOptions = {}): Arbitrary<InterchangeSpec> {
-  const transaction = (type: TransactionSetType): Arbitrary<TransactionSetSpec> =>
+export function interchangeInput(options: InterchangeOptions = {}): Arbitrary<InterchangeInput> {
+  const transaction = (type: TransactionSetType): Arbitrary<TransactionSetInput> =>
     fc.record({
       transactionSetIdCode: fc.constant(type.id),
       transactionSetControlNumber: controlNumber().map((n) => n.padStart(4, "0")),
@@ -444,7 +444,7 @@ export function interchangeSpec(options: InterchangeOptions = {}): Arbitrary<Int
         maxLength: options.maxSegments ?? 6,
       }),
     });
-  const group: Arbitrary<FunctionalGroupSpec> = transactionSetType().chain((type) =>
+  const group: Arbitrary<FunctionalGroupInput> = transactionSetType().chain((type) =>
     fc.record({
       functionalIdCode: fc.constant(type.functionalIdCode),
       groupControlNumber: controlNumber(),
@@ -466,7 +466,7 @@ export function interchangeSpec(options: InterchangeOptions = {}): Arbitrary<Int
       usageIndicator: fc.constantFrom("P", "T"),
       groups: fc.array(group, { minLength: 1, maxLength: options.maxGroups ?? 2 }),
     })
-    .map(({ d, ...spec }): InterchangeSpec => ({
+    .map(({ d, ...spec }): InterchangeInput => ({
       ...spec,
       elementSeparator: d.element,
       repetitionSeparator: d.repetition,
@@ -474,3 +474,10 @@ export function interchangeSpec(options: InterchangeOptions = {}): Arbitrary<Int
       segmentTerminator: d.segment,
     }));
 }
+
+/**
+ * The former name of {@link interchangeInput}, the same function.
+ *
+ * @deprecated Use `interchangeInput`. This name is removed in the next minor release.
+ */
+export const interchangeSpec: typeof interchangeInput = interchangeInput;

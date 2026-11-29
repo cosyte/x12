@@ -67,7 +67,7 @@ import {
   get278Response,
   get820Payments,
   get837Claims,
-  type BuildTA1Spec,
+  type BuildTA1Input,
 } from "../../src/index.js";
 import {
   builderGate,
@@ -275,7 +275,7 @@ gate<readonly string[], number>({
   },
   regressed: (batch) => readTA1BatchReassembled(batch),
 });
-gate<readonly BuildTA1Spec[], string>({
+gate<readonly BuildTA1Input[], string>({
   name: "@cosyte/x12 buildTA1, over a batch",
   run: buildTA1Batch,
   weigh: (text) => text.length,

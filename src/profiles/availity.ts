@@ -1,7 +1,7 @@
 /**
  * Built-in `availity` profile - common Availity clearinghouse 835 ERA
- * conventions. Authored via the public `defineProfile()` API; use via
- * `parseX12(raw, { profile: profiles.availity })`.
+ * conventions. Authored via the public `defineX12Profile()` API; use via
+ * `parseX12(raw, { profile: x12Profiles.availity })`.
  *
  * Every quirk is grounded in `test/fixtures/remit/835-availity-quirk.edi`,
  * the Tier-2 fixture that demonstrates the payer-routed REF additions (see
@@ -12,10 +12,10 @@
  */
 
 import { defineBuiltInProfile } from "./define.js";
-import type { X12Profile, X12ProfileSpec } from "./types.js";
+import type { X12Profile, X12ProfileInput } from "./types.js";
 
-/** The spec availity is defined from, for the test that holds it equal to `defineProfile` of it. @internal */
-export const AVAILITY_SPEC: X12ProfileSpec = {
+/** The spec availity is defined from, for the test that holds it equal to `defineX12Profile` of it. @internal */
+export const AVAILITY_SPEC: X12ProfileInput = {
   name: "availity",
   description: "Availity clearinghouse 835 ERA conventions - payer-routed REF segment additions",
   quirks: [
@@ -56,17 +56,17 @@ let availityBuilt: X12Profile | undefined;
 
 /**
  * Built-in Availity 835 ERA profile. See file header for grounding; use via
- * `parseX12(raw, { profile: profiles.availity })`.
+ * `parseX12(raw, { profile: x12Profiles.availity })`.
  *
  * @example
  * ```ts
- * import { parseX12, profiles } from "@cosyte/x12";
- * const ix = parseX12(raw, { profile: profiles.availity });
+ * import { parseX12, x12Profiles } from "@cosyte/x12";
+ * const ix = parseX12(raw, { profile: x12Profiles.availity });
  * ix.profile?.describe().adds.map((q) => q.id);
  * ```
  */
 export function availity(): X12Profile {
-  // Built on the first read of `profiles.availity`, not at import, and kept only once the build
+  // Built on the first read of `x12Profiles.availity`, not at import, and kept only once the build
   // has returned, so every read after it answers the same frozen profile.
   availityBuilt ??= defineBuiltInProfile(AVAILITY_SPEC);
   return availityBuilt;

@@ -18,7 +18,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { WARNING_CODES, get835, parseX12 } from "../src/index.js";
+import { X12_WARNING_CODES, get835, parseX12 } from "../src/index.js";
 
 const ENVELOPE_OPEN =
   "ISA*00*          *00*          *ZZ*PAYER          *ZZ*PROVIDER       *260628*1200*^*00501*000000088*0*P*:~\n" +
@@ -53,7 +53,7 @@ describe("get835 coverage - MIA / MOA / AMT / NM1*74", () => {
     expect(claim.remarks[0]?.code).toBe("N4");
     expect(claim.remarks[0]?.description).toMatch(/EOB/iu);
     expect(claim.remarks[1]?.code).toBe("ZZZZ");
-    expect(remit.warnings.some((w) => w.code === WARNING_CODES.X12_UNKNOWN_RARC)).toBe(true);
+    expect(remit.warnings.some((w) => w.code === X12_WARNING_CODES.X12_UNKNOWN_RARC)).toBe(true);
   });
 
   it("MOA-03 .. MOA-07 surface as claim-level remarks", () => {
@@ -214,7 +214,7 @@ describe("get835 coverage - MIA / MOA / AMT / NM1*74", () => {
     expect(remit.providerAdjustments[0]?.amount?.toString()).toBe("-10.00");
     // 100 - (-10) = 110 == BPR-02 → no balance warning.
     expect(
-      remit.warnings.filter((w) => w.code === WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH),
+      remit.warnings.filter((w) => w.code === X12_WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH),
     ).toHaveLength(0);
   });
 
@@ -246,7 +246,9 @@ describe("get835 coverage - MIA / MOA / AMT / NM1*74", () => {
     expect(remark?.system).toBe("RX");
     expect(remark?.code).toBe("REJECT-12");
     expect(remark?.description).toBeUndefined();
-    expect(remit.warnings.filter((w) => w.code === WARNING_CODES.X12_UNKNOWN_RARC)).toHaveLength(0);
+    expect(
+      remit.warnings.filter((w) => w.code === X12_WARNING_CODES.X12_UNKNOWN_RARC),
+    ).toHaveLength(0);
   });
 
   it("LQ with empty code is dropped silently", () => {

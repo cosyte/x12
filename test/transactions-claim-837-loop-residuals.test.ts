@@ -85,7 +85,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { WARNING_CODES, get837Claims, parseX12 } from "../src/index.js";
+import { X12_WARNING_CODES, get837Claims, parseX12 } from "../src/index.js";
 import type { X12TransactionSet, X12_837Submission } from "../src/index.js";
 
 const ISA =
@@ -185,8 +185,8 @@ describe("#71: a dropped LX closes the entity loop current at it", () => {
     // discarded `REF` is now reported at itself as well - the residual
     // #73 closed after `#72` shipped this fix.
     expect(channel(sub)).toEqual([
-      WARNING_CODES.X12_837_SERVICE_LINE_DROPPED,
-      WARNING_CODES.X12_837_ENTITY_SEGMENT_DISCARDED_AFTER_LX,
+      X12_WARNING_CODES.X12_837_SERVICE_LINE_DROPPED,
+      X12_WARNING_CODES.X12_837_ENTITY_SEGMENT_DISCARDED_AFTER_LX,
     ]);
   });
 
@@ -196,9 +196,9 @@ describe("#71: a dropped LX closes the entity loop current at it", () => {
     expect(sub.claims[0]?.payer?.address).toBeUndefined();
     // One warning per discarded segment: the `N3` and the `N4` are two losses.
     expect(channel(sub)).toEqual([
-      WARNING_CODES.X12_837_SERVICE_LINE_DROPPED,
-      WARNING_CODES.X12_837_ENTITY_SEGMENT_DISCARDED_AFTER_LX,
-      WARNING_CODES.X12_837_ENTITY_SEGMENT_DISCARDED_AFTER_LX,
+      X12_WARNING_CODES.X12_837_SERVICE_LINE_DROPPED,
+      X12_WARNING_CODES.X12_837_ENTITY_SEGMENT_DISCARDED_AFTER_LX,
+      X12_WARNING_CODES.X12_837_ENTITY_SEGMENT_DISCARDED_AFTER_LX,
     ]);
   });
 
@@ -207,8 +207,8 @@ describe("#71: a dropped LX closes the entity loop current at it", () => {
     // At `93b2428`: [{ contactFunctionCode: "IC", name: "ORPHAN CONTACT", … }].
     expect(sub.claims[0]?.payer?.contacts).toEqual([]);
     expect(channel(sub)).toEqual([
-      WARNING_CODES.X12_837_SERVICE_LINE_DROPPED,
-      WARNING_CODES.X12_837_ENTITY_SEGMENT_DISCARDED_AFTER_LX,
+      X12_WARNING_CODES.X12_837_SERVICE_LINE_DROPPED,
+      X12_WARNING_CODES.X12_837_ENTITY_SEGMENT_DISCARDED_AFTER_LX,
     ]);
   });
 
@@ -222,10 +222,10 @@ describe("#71: a dropped LX closes the entity loop current at it", () => {
     // The MODEL is indistinguishable; the CHANNEL is not, and must not be -
     // four discarded segments are four reports, and the document without them
     // has nothing to report. That difference is the whole point of the code.
-    expect(channel(without)).toEqual([WARNING_CODES.X12_837_SERVICE_LINE_DROPPED]);
+    expect(channel(without)).toEqual([X12_WARNING_CODES.X12_837_SERVICE_LINE_DROPPED]);
     expect(channel(withTrailing)).toEqual([
-      WARNING_CODES.X12_837_SERVICE_LINE_DROPPED,
-      ...Array<string>(4).fill(WARNING_CODES.X12_837_ENTITY_SEGMENT_DISCARDED_AFTER_LX),
+      X12_WARNING_CODES.X12_837_SERVICE_LINE_DROPPED,
+      ...Array<string>(4).fill(X12_WARNING_CODES.X12_837_ENTITY_SEGMENT_DISCARDED_AFTER_LX),
     ]);
   });
 
@@ -299,8 +299,8 @@ describe("#71: the cost of the reset, pinned as a residual", () => {
     // as well as in its own suite so the disclosure in `KNOWN-LIMITATIONS.md`
     // cannot quietly go stale in either direction.
     expect(channel(sub)).toEqual([
-      WARNING_CODES.X12_837_SERVICE_LINE_DROPPED,
-      ...Array<string>(4).fill(WARNING_CODES.X12_837_ENTITY_SEGMENT_DISCARDED_AFTER_LX),
+      X12_WARNING_CODES.X12_837_SERVICE_LINE_DROPPED,
+      ...Array<string>(4).fill(X12_WARNING_CODES.X12_837_ENTITY_SEGMENT_DISCARDED_AFTER_LX),
     ]);
   });
 
@@ -334,8 +334,8 @@ describe("#71: the controls the reset must NOT change", () => {
     // The N3 had nowhere to go on this route at base either.
     expect(sub.claims[0]?.payer?.address).toBeUndefined();
     expect(channel(sub)).toEqual([
-      WARNING_CODES.X12_837_UNKNOWN_VARIANT,
-      WARNING_CODES.X12_837_SERVICE_LINE_DROPPED,
+      X12_WARNING_CODES.X12_837_UNKNOWN_VARIANT,
+      X12_WARNING_CODES.X12_837_SERVICE_LINE_DROPPED,
     ]);
   });
 
@@ -404,8 +404,8 @@ describe("#71: the controls the reset must NOT change", () => {
     // it is, because that `NM1` ended the scope. The reset is not a latch and
     // neither is the warning.
     expect(channel(sub)).toEqual([
-      WARNING_CODES.X12_837_SERVICE_LINE_DROPPED,
-      WARNING_CODES.X12_837_ENTITY_SEGMENT_DISCARDED_AFTER_LX,
+      X12_WARNING_CODES.X12_837_SERVICE_LINE_DROPPED,
+      X12_WARNING_CODES.X12_837_ENTITY_SEGMENT_DISCARDED_AFTER_LX,
     ]);
   });
 });
@@ -421,7 +421,7 @@ describe("#71: X12_837_UNKNOWN_VARIANT anchors at the ST, not the BHT", () => {
     // keys none declares a guide the reader does not implement, and gets no
     // reading at all.
     const { sub, tx } = parseWithTx(HEADER, "");
-    expect(channel(sub)).toEqual([WARNING_CODES.X12_837_UNKNOWN_VARIANT]);
+    expect(channel(sub)).toEqual([X12_WARNING_CODES.X12_837_UNKNOWN_VARIANT]);
     const position = sub.warnings[0]?.position;
     expect(position?.segmentIndex).toBe(0);
     // The property, not just the literal: whatever the index is, the segment
@@ -443,7 +443,7 @@ describe("#71: X12_837_UNKNOWN_VARIANT anchors at the ST, not the BHT", () => {
     // this route the ST is `["ST", "837", "0001"]`, so an `elementIndex: 3`
     // would point a consumer at a slot that is not on the wire.
     const { sub, tx } = parseWithTx(HEADER, null);
-    expect(channel(sub)).toEqual([WARNING_CODES.X12_837_UNKNOWN_VARIANT]);
+    expect(channel(sub)).toEqual([X12_WARNING_CODES.X12_837_UNKNOWN_VARIANT]);
     expect(tx.st.elements).toEqual(["ST", "837", "0001"]);
     expect(tx.st.elements[3]).toBeUndefined();
     expect(sub.warnings[0]?.position.segmentIndex).toBe(0);

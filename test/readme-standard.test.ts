@@ -403,7 +403,7 @@ const EARNED_FACTS = [
     phrase: "serialize(parse(s)) === s is not guaranteed in general",
   },
   { name: "no EDI amount is ever handed to parseFloat", phrase: "never parseFloats an EDI amount" },
-  { name: "the X12ParseError.snippet PHI exception", phrase: "X12ParseError.snippet" },
+  { name: "no parse error carries the input", phrase: "never bytes of the input" },
 ];
 
 /**
@@ -524,11 +524,11 @@ describe("README.md follows the house standard", () => {
     ).toBeUndefined();
   });
 
-  it("states what happens to patient data, and names the snippet exception", () => {
+  it("states what happens to patient data, and that a parse error carries no input", () => {
     const flat = flatten(bodyOf("PHI and safety"));
     expect(flat).toContain("X12ParseError.snippet");
-    expect(flat).toContain("is not redacted");
-    expect(flat).toContain("bounded copy");
+    expect(flat).toContain("is deprecated and always the empty string");
+    expect(flat).toContain("never bytes of the input");
     expect(flat).toMatch(/disk/i);
     expect(flat).toMatch(/log/i);
     expect(flat).toMatch(/still own/i);
@@ -563,8 +563,6 @@ describe("README.md follows the house standard", () => {
 
   it("still states each of the four accuracy claims the page earned", () => {
     expect(missingFacts(readme, EARNED_FACTS)).toEqual([]);
-    // The snippet exception is two halves: the field, and the fact that it is not redacted.
-    expect(flatten(readme)).toContain("is not redacted");
   });
 
   it("resolves every relative link to a file that exists", () => {

@@ -98,7 +98,7 @@ they **refuse** a structurally impossible spec with a typed error rather than em
 
 **One place that symmetry is enforced by a value check rather than by construction: the 278's review
 level.** Every HL-03 in the library is a library constant chosen by tree position, with a single
-exception, `Build278ReviewSpec.levelCode`, which you supply and which the TR3s limit to `EV` (patient
+exception, `Build278ReviewInput.levelCode`, which you supply and which the TR3s limit to `EV` (patient
 event) and `SS` (service). A level outside those two emits a perfectly well-formed document, but the
 review loop it opens is one no reader opens, so `get278Response` returns the review **and its `HCR-01`
 certification decision** as absent, with no warning. Nothing is misread (no decision comes back as a

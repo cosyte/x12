@@ -510,7 +510,7 @@ function requireEscapableDelimiters(
  * Most mis-shaped sets did not build at base: the builder composed the bytes,
  * its own trailing `parseX12` read them back, and an `X12ParseError` with
  * `X12_INVALID_DELIMITERS` escaped out of a `build*` call - the wrong class,
- * carrying a 64-byte `snippet` of the interchange just composed. At head those
+ * which then carried a 64-byte `snippet` of the interchange just composed. At head those
  * cells refuse EARLIER with the builder's own typed error and its existing
  * code. So **a consumer catching `X12ParseError` around a `build*` call stops
  * catching, and one catching that builder's own error starts** - no new code is

@@ -2,7 +2,7 @@
  * Build an institutional (837I) and a dental (837D) claim, and read each back with the one 837
  * reader.
  *
- * `build837I` and `build837D` take the same `Build837Spec` as `build837P`; only the service lines
+ * `build837I` and `build837D` take the same `Build837Input` as `build837P`; only the service lines
  * differ. An institutional line is written as SV2, keyed by its revenue code, and a dental line as
  * SV3 with its teeth as TOO segments after it. `get837Claims` decides the variant from the guide the
  * document declares, and each service line is a union on `variant`, so the example checks the
@@ -23,8 +23,8 @@ import {
   parseX12,
   serializeX12,
   X12Decimal,
-  type Build837ServiceLineSpec,
-  type Build837Spec,
+  type Build837ServiceLineInput,
+  type Build837Input,
   type X12_837Submission,
   type X12Interchange,
 } from "@cosyte/x12";
@@ -37,7 +37,7 @@ function money(value: string): X12Decimal {
 }
 
 /** One claim from one billing provider, its total the charge of its one service line. */
-function claimSpec(provider: string, line: Build837ServiceLineSpec): Build837Spec {
+function claimSpec(provider: string, line: Build837ServiceLineInput): Build837Input {
   return {
     envelope: {
       senderId: "SUBMITTER",

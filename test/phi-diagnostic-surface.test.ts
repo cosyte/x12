@@ -29,7 +29,7 @@ import {
   NON_SPEC_SEGMENT_ID,
   RFAI_277_BUILD_ERROR_CODES,
   Rfai277BuildError,
-  WARNING_CODES,
+  X12_WARNING_CODES,
   X12ParseError,
   attachmentAbsent,
   build275,
@@ -41,8 +41,8 @@ import {
   rfaiHeaderAbsent,
   rfaiLevelAbsent,
   rfaiRequestAbsent,
-  type Build275Spec,
-  type Build277RfaiSpec,
+  type Build275Input,
+  type Build277RfaiInput,
   type X12ParseWarning,
   type X12WarningCode,
 } from "../src/index.js";
@@ -178,7 +178,7 @@ describe("PHI: leaks the text sweep cannot see", () => {
       ],
     });
     const balance = phiParse(raw).diagnostics.filter(
-      (w) => w.code === WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
+      (w) => w.code === X12_WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
     );
     expect(balance.length).toBeGreaterThanOrEqual(1);
     for (const w of balance) {
@@ -242,7 +242,7 @@ describe("PHI: the 834 enrollment stream", () => {
     for await (const member of get834Enrollments(ix.delimiters, tx)) {
       for (const w of member.warnings) {
         messages.push(w.message);
-        if (w.code === WARNING_CODES.X12_834_UNKNOWN_MAINTENANCE_TYPE) codes += 1;
+        if (w.code === X12_WARNING_CODES.X12_834_UNKNOWN_MAINTENANCE_TYPE) codes += 1;
       }
     }
     expect(codes).toBeGreaterThanOrEqual(1);
@@ -284,10 +284,13 @@ describe("PHI: binary segment framing (AC-8)", () => {
     Array.from({ length: marker.length - 3 }, (_, i) => marker.slice(i, i + 4).toLowerCase());
 
   const cases = (layout: "BDS" | "BIN", m: string): readonly [string, string][] => [
-    [WARNING_CODES.X12_BINARY_LENGTH_INVALID, binary(layout, m, "DATA")],
-    [WARNING_CODES.X12_BINARY_LENGTH_MISMATCH, binary(layout, "4", m)],
-    [WARNING_CODES.X12_BINARY_DATA_TRUNCATED, binary(layout, "999999", m)],
-    [WARNING_CODES.X12_BINARY_LENGTH_UNVERIFIABLE, binary(layout, String(m.length + 1), `€${m}`)],
+    [X12_WARNING_CODES.X12_BINARY_LENGTH_INVALID, binary(layout, m, "DATA")],
+    [X12_WARNING_CODES.X12_BINARY_LENGTH_MISMATCH, binary(layout, "4", m)],
+    [X12_WARNING_CODES.X12_BINARY_DATA_TRUNCATED, binary(layout, "999999", m)],
+    [
+      X12_WARNING_CODES.X12_BINARY_LENGTH_UNVERIFIABLE,
+      binary(layout, String(m.length + 1), `€${m}`),
+    ],
   ];
 
   for (const layout of ["BDS", "BIN"] as const) {
@@ -344,10 +347,10 @@ describe("PHI: the claims attachments readers and builders (AC-11)", () => {
   }
 
   const ADDED: readonly X12WarningCode[] = [
-    WARNING_CODES.X12_277_RFAI_HEADER_ABSENT,
-    WARNING_CODES.X12_277_RFAI_LEVEL_ABSENT,
-    WARNING_CODES.X12_277_RFAI_REQUEST_ABSENT,
-    WARNING_CODES.X12_275_ATTACHMENT_ABSENT,
+    X12_WARNING_CODES.X12_277_RFAI_HEADER_ABSENT,
+    X12_WARNING_CODES.X12_277_RFAI_LEVEL_ABSENT,
+    X12_WARNING_CODES.X12_277_RFAI_REQUEST_ABSENT,
+    X12_WARNING_CODES.X12_275_ATTACHMENT_ABSENT,
   ];
 
   it("AC-11: registers each new warning code and sweeps each through the slot table", () => {
@@ -357,7 +360,7 @@ describe("PHI: the claims attachments readers and builders (AC-11)", () => {
     );
     expect(built.map((w) => w.code)).toEqual(ADDED);
     for (const warning of built) {
-      expect(Object.values(WARNING_CODES)).toContain(warning.code);
+      expect(Object.values(X12_WARNING_CODES)).toContain(warning.code);
       expect(ALL_WARNING_MESSAGES.has(warning.message)).toBe(true);
     }
     for (const code of ADDED) {
@@ -428,13 +431,13 @@ describe("PHI: the claims attachments readers and builders (AC-11)", () => {
     // Non-vacuity: every code these readers can raise was raised above.
     for (const code of [
       ...ADDED,
-      WARNING_CODES.X12_BINARY_DATA_TRUNCATED,
-      WARNING_CODES.X12_BINARY_LENGTH_INVALID,
-      WARNING_CODES.X12_BINARY_LENGTH_MISMATCH,
-      WARNING_CODES.X12_BINARY_LENGTH_UNVERIFIABLE,
-      WARNING_CODES.X12_UNKNOWN_CLAIM_STATUS_CATEGORY,
-      WARNING_CODES.X12_UNKNOWN_CLAIM_STATUS,
-      WARNING_CODES.X12_UNPARSEABLE_DECIMAL,
+      X12_WARNING_CODES.X12_BINARY_DATA_TRUNCATED,
+      X12_WARNING_CODES.X12_BINARY_LENGTH_INVALID,
+      X12_WARNING_CODES.X12_BINARY_LENGTH_MISMATCH,
+      X12_WARNING_CODES.X12_BINARY_LENGTH_UNVERIFIABLE,
+      X12_WARNING_CODES.X12_UNKNOWN_CLAIM_STATUS_CATEGORY,
+      X12_WARNING_CODES.X12_UNKNOWN_CLAIM_STATUS,
+      X12_WARNING_CODES.X12_UNPARSEABLE_DECIMAL,
     ]) {
       expect(seen, code).toContain(code);
     }
@@ -473,17 +476,17 @@ describe("PHI: the claims attachments readers and builders (AC-11)", () => {
       },
     ],
   };
-  const RFAI: Build277RfaiSpec = {
+  const RFAI: Build277RfaiInput = {
     envelope: ENVELOPE,
     header: { hierarchicalStructureCode: "0010", transactionSetPurposeCode: "08", referenceId: M },
     levels: [{ ...MARKED_LEVEL, requests: [MARKED_REQUEST] }],
   };
-  const withRequest = (request: unknown): Build277RfaiSpec => ({
+  const withRequest = (request: unknown): Build277RfaiInput => ({
     ...RFAI,
     levels: [{ ...MARKED_LEVEL, requests: [asJsCaller(request)] }],
   });
 
-  const RFAI_REFUSALS: readonly (readonly [string, Build277RfaiSpec, string])[] = [
+  const RFAI_REFUSALS: readonly (readonly [string, Build277RfaiInput, string])[] = [
     ["no level", { ...RFAI, levels: [] }, RFAI_277_BUILD_ERROR_CODES.X12_277_RFAI_BUILD_NO_LEVEL],
     [
       "no request",
@@ -549,7 +552,7 @@ describe("PHI: the claims attachments readers and builders (AC-11)", () => {
 
   /** The data of every attachment below: a marker, so a leak of one octet run is visible. */
   const DATA = `${M}${M}`;
-  const SPEC_275: Build275Spec = {
+  const SPEC_275: Build275Input = {
     envelope: ENVELOPE,
     beginning: { transactionSetPurposeCode: "02", referenceId: M },
     entities: [{ entityIdentifierCode: "QC", entityTypeQualifier: "1", lastOrOrganizationName: M }],
@@ -561,14 +564,14 @@ describe("PHI: the claims attachments readers and builders (AC-11)", () => {
       },
     ],
   };
-  const withAttachment = (attachment: unknown): Build275Spec => ({
+  const withAttachment = (attachment: unknown): Build275Input => ({
     ...SPEC_275,
     lines: [
       { trace: { traceTypeCode: "2", referenceId: M }, attachments: [asJsCaller(attachment)] },
     ],
   });
 
-  const REFUSALS_275: readonly (readonly [string, Build275Spec, string])[] = [
+  const REFUSALS_275: readonly (readonly [string, Build275Input, string])[] = [
     [
       "no attachment",
       { ...SPEC_275, lines: [{ trace: { traceTypeCode: "2", referenceId: M } }] },

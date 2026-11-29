@@ -1,5 +1,5 @@
 /**
- * Profile-system machinery tests: `defineProfile` validation +
+ * Profile-system machinery tests: `defineX12Profile` validation +
  * composition, the structured `describe()` record, the process-scoped default
  * profile, `partitionWarnings`, parse-time attribution, and immutability.
  *
@@ -12,14 +12,14 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import {
   CONTROL_NUMBER_PAIRS,
-  WARNING_CODES,
+  X12_WARNING_CODES,
   X12ProfileError,
   controlNumberMismatch,
-  defineProfile,
+  defineX12Profile,
   getDefaultProfile,
   parseX12,
   partitionWarnings,
-  profiles,
+  x12Profiles,
   setDefaultProfile,
   trailingGarbage,
 } from "../src/index.js";
@@ -48,9 +48,9 @@ afterEach(() => {
   setDefaultProfile(null);
 });
 
-describe("defineProfile - basic assembly", () => {
+describe("defineX12Profile - basic assembly", () => {
   it("builds a single-profile (no extends) with lineage = [name]", () => {
-    const p = defineProfile({ name: "acme", quirks: [quirk()] });
+    const p = defineX12Profile({ name: "acme", quirks: [quirk()] });
     expect(p.name).toBe("acme");
     expect(p.lineage).toEqual(["acme"]);
     expect(p.quirks).toHaveLength(1);
@@ -58,7 +58,7 @@ describe("defineProfile - basic assembly", () => {
   });
 
   it("attaches a structured describe() bucketed by effect", () => {
-    const p = defineProfile({
+    const p = defineX12Profile({
       name: "acme",
       description: "Acme conventions",
       quirks: [
@@ -77,24 +77,27 @@ describe("defineProfile - basic assembly", () => {
   });
 
   it("describe().expectedWarnings is the sorted, de-duplicated union across quirks", () => {
-    const p = defineProfile({
+    const p = defineX12Profile({
       name: "acme",
       quirks: [
         quirk({
           id: "a",
-          expectedWarnings: [WARNING_CODES.X12_TRAILING_GARBAGE, WARNING_CODES.X12_MISSING_IEA],
+          expectedWarnings: [
+            X12_WARNING_CODES.X12_TRAILING_GARBAGE,
+            X12_WARNING_CODES.X12_MISSING_IEA,
+          ],
         }),
-        quirk({ id: "b", expectedWarnings: [WARNING_CODES.X12_TRAILING_GARBAGE] }),
+        quirk({ id: "b", expectedWarnings: [X12_WARNING_CODES.X12_TRAILING_GARBAGE] }),
       ],
     });
     expect(p.describe().expectedWarnings).toEqual([
-      WARNING_CODES.X12_MISSING_IEA,
-      WARNING_CODES.X12_TRAILING_GARBAGE,
+      X12_WARNING_CODES.X12_MISSING_IEA,
+      X12_WARNING_CODES.X12_TRAILING_GARBAGE,
     ]);
   });
 
   it("omits description from describe() when none is supplied", () => {
-    const d = defineProfile({ name: "acme" }).describe();
+    const d = defineX12Profile({ name: "acme" }).describe();
     expect("description" in d).toBe(false);
     expect(d.relaxes).toEqual([]);
     expect(d.expectedWarnings).toEqual([]);
@@ -105,13 +108,13 @@ describe("defineProfile - basic assembly", () => {
    * quirk field, and a profile a consumer wrote before it existed must keep
    * defining and describing exactly as it did. The quirk literal below is
    * spelled out in full rather than built through the `quirk()` helper, on
-   * purpose: it is the whole set of fields `defineProfile` accepted before the
+   * purpose: it is the whole set of fields `defineX12Profile` accepted before the
    * classification landed, and nothing more, so a required field added to the
    * quirk shape later would stop this compiling. That is the point of writing
    * it out.
    */
   it("still defines and describes a profile written with only the older quirk fields", () => {
-    const p = defineProfile({
+    const p = defineX12Profile({
       name: "written-before-conformance",
       description: "A consumer's own profile, authored against the older quirk shape",
       quirks: [
@@ -121,7 +124,7 @@ describe("defineProfile - basic assembly", () => {
           summary: "Payer Loop 1000A carries a REF*2U.",
           fixture: "remit/835-availity-quirk.edi",
           sourceCategory: "consumer companion guide",
-          expectedWarnings: [WARNING_CODES.X12_TRAILING_GARBAGE],
+          expectedWarnings: [X12_WARNING_CODES.X12_TRAILING_GARBAGE],
         },
       ],
     });
@@ -132,68 +135,68 @@ describe("defineProfile - basic assembly", () => {
 
     const d = p.describe();
     expect(d.adds.map((q) => q.id)).toEqual(["payer-loop-ref-2u"]);
-    expect(d.expectedWarnings).toEqual([WARNING_CODES.X12_TRAILING_GARBAGE]);
+    expect(d.expectedWarnings).toEqual([X12_WARNING_CODES.X12_TRAILING_GARBAGE]);
     // Rendered, it carries the fail-safe default rather than nothing.
     expect(d.adds[0]?.conformance).toBe("undetermined");
     expect(d.conformance.permitted).toEqual([]);
   });
 });
 
-describe("defineProfile - validation", () => {
+describe("defineX12Profile - validation", () => {
   it("throws on missing/empty name", () => {
-    expect(() => defineProfile({ name: "" })).toThrow(X12ProfileError);
+    expect(() => defineX12Profile({ name: "" })).toThrow(X12ProfileError);
     // @ts-expect-error - exercising a JS caller passing a non-string name.
-    expect(() => defineProfile({ name: 123 })).toThrow(/non-empty string/u);
+    expect(() => defineX12Profile({ name: 123 })).toThrow(/non-empty string/u);
   });
 
   it("throws on an unknown option key with a did-you-mean hint", () => {
     // @ts-expect-error - exercising an unknown key.
-    expect(() => defineProfile({ name: "acme", quirk: [] })).toThrow(/Did you mean 'quirks'/u);
+    expect(() => defineX12Profile({ name: "acme", quirk: [] })).toThrow(/Did you mean 'quirks'/u);
   });
 
   it("throws on a far-off unknown key without a hint", () => {
     // @ts-expect-error - a key far from every known option (no hint emitted).
-    expect(() => defineProfile({ name: "acme", zzzzzzzz: 1 })).toThrow(/unknown option key/u);
+    expect(() => defineX12Profile({ name: "acme", zzzzzzzz: 1 })).toThrow(/unknown option key/u);
   });
 
   it("enforces the hard rule - a quirk without a fixture is rejected", () => {
     expect(() =>
       // @ts-expect-error - omitting the required fixture field.
-      defineProfile({ name: "acme", quirks: [{ ...quirk(), fixture: undefined }] }),
+      defineX12Profile({ name: "acme", quirks: [{ ...quirk(), fixture: undefined }] }),
     ).toThrow(/must cite a 'fixture'/u);
   });
 
   it("rejects a malformed fixture path (absolute / parent escape)", () => {
     expect(() =>
-      defineProfile({ name: "acme", quirks: [quirk({ fixture: "/etc/passwd" })] }),
+      defineX12Profile({ name: "acme", quirks: [quirk({ fixture: "/etc/passwd" })] }),
     ).toThrow(X12ProfileError);
-    expect(() => defineProfile({ name: "acme", quirks: [quirk({ fixture: "nodir" })] })).toThrow(
+    expect(() => defineX12Profile({ name: "acme", quirks: [quirk({ fixture: "nodir" })] })).toThrow(
       X12ProfileError,
     );
   });
 
   it("rejects an invalid effect", () => {
-    // @ts-expect-error - invalid effect literal.
-    expect(() => defineProfile({ name: "acme", quirks: [quirk({ effect: "removes" })] })).toThrow(
-      /invalid effect/u,
-    );
+    expect(() =>
+      // @ts-expect-error - invalid effect literal.
+      defineX12Profile({ name: "acme", quirks: [quirk({ effect: "removes" })] }),
+    ).toThrow(/invalid effect/u);
   });
 
   it("rejects a duplicate quirk id", () => {
     expect(() =>
-      defineProfile({ name: "acme", quirks: [quirk({ id: "dup" }), quirk({ id: "dup" })] }),
+      defineX12Profile({ name: "acme", quirks: [quirk({ id: "dup" }), quirk({ id: "dup" })] }),
     ).toThrow(/duplicate quirk id/u);
   });
 
   it("rejects a non-kebab quirk id", () => {
-    expect(() => defineProfile({ name: "acme", quirks: [quirk({ id: "Bad_Id" })] })).toThrow(
+    expect(() => defineX12Profile({ name: "acme", quirks: [quirk({ id: "Bad_Id" })] })).toThrow(
       /kebab-case/u,
     );
   });
 
-  it("rejects an expectedWarnings code outside WARNING_CODES", () => {
+  it("rejects an expectedWarnings code outside X12_WARNING_CODES", () => {
     expect(() =>
-      defineProfile({
+      defineX12Profile({
         name: "acme",
         // @ts-expect-error - not a real warning code.
         quirks: [quirk({ expectedWarnings: ["X12_NOT_A_REAL_CODE"] })],
@@ -203,30 +206,30 @@ describe("defineProfile - validation", () => {
 
   it("throws when the options object itself is null/undefined", () => {
     // @ts-expect-error - exercising a JS caller passing null.
-    expect(() => defineProfile(null)).toThrow(/options is required/u);
+    expect(() => defineX12Profile(null)).toThrow(/options is required/u);
     // @ts-expect-error - exercising a JS caller passing undefined.
-    expect(() => defineProfile(undefined)).toThrow(/options is required/u);
+    expect(() => defineX12Profile(undefined)).toThrow(/options is required/u);
   });
 
   it("rejects a non-object quirk entry", () => {
     // @ts-expect-error - a null quirk slot.
-    expect(() => defineProfile({ name: "acme", quirks: [null] })).toThrow(/must be an object/u);
+    expect(() => defineX12Profile({ name: "acme", quirks: [null] })).toThrow(/must be an object/u);
   });
 
   it("rejects an empty summary and an empty sourceCategory", () => {
-    expect(() => defineProfile({ name: "acme", quirks: [quirk({ summary: "  " })] })).toThrow(
+    expect(() => defineX12Profile({ name: "acme", quirks: [quirk({ summary: "  " })] })).toThrow(
       /non-empty summary/u,
     );
-    expect(() => defineProfile({ name: "acme", quirks: [quirk({ sourceCategory: "" })] })).toThrow(
-      /non-empty sourceCategory/u,
-    );
+    expect(() =>
+      defineX12Profile({ name: "acme", quirks: [quirk({ sourceCategory: "" })] }),
+    ).toThrow(/non-empty sourceCategory/u);
   });
 });
 
-describe("defineProfile - extends composition", () => {
+describe("defineX12Profile - extends composition", () => {
   it("flattens + dedupes lineage and merges quirks additively", () => {
-    const base = defineProfile({ name: "base", quirks: [quirk({ id: "base-quirk" })] });
-    const child = defineProfile({
+    const base = defineX12Profile({ name: "base", quirks: [quirk({ id: "base-quirk" })] });
+    const child = defineX12Profile({
       name: "child",
       extends: base,
       quirks: [quirk({ id: "child-quirk" })],
@@ -236,11 +239,11 @@ describe("defineProfile - extends composition", () => {
   });
 
   it("child wins on quirk-id collision while keeping first-seen position", () => {
-    const base = defineProfile({
+    const base = defineX12Profile({
       name: "base",
       quirks: [quirk({ id: "shared", summary: "from base" }), quirk({ id: "base-only" })],
     });
-    const child = defineProfile({
+    const child = defineX12Profile({
       name: "child",
       extends: base,
       quirks: [quirk({ id: "shared", summary: "from child" })],
@@ -250,29 +253,31 @@ describe("defineProfile - extends composition", () => {
   });
 
   it("description is last-wins (child overrides, else last parent)", () => {
-    const base = defineProfile({ name: "base", description: "base desc" });
-    expect(defineProfile({ name: "c", extends: base }).description).toBe("base desc");
-    expect(defineProfile({ name: "c", extends: base, description: "own" }).description).toBe("own");
+    const base = defineX12Profile({ name: "base", description: "base desc" });
+    expect(defineX12Profile({ name: "c", extends: base }).description).toBe("base desc");
+    expect(defineX12Profile({ name: "c", extends: base, description: "own" }).description).toBe(
+      "own",
+    );
   });
 
   it("supports an array of parents", () => {
-    const a = defineProfile({ name: "a", quirks: [quirk({ id: "a-q" })] });
-    const b = defineProfile({ name: "b", quirks: [quirk({ id: "b-q" })] });
-    const c = defineProfile({ name: "c", extends: [a, b] });
+    const a = defineX12Profile({ name: "a", quirks: [quirk({ id: "a-q" })] });
+    const b = defineX12Profile({ name: "b", quirks: [quirk({ id: "b-q" })] });
+    const c = defineX12Profile({ name: "c", extends: [a, b] });
     expect(c.lineage).toEqual(["a", "b", "c"]);
     expect(c.quirks.map((q) => q.id)).toEqual(["a-q", "b-q"]);
   });
 
   it("dedupes overlapping ancestor lineages (diamond)", () => {
-    const base = defineProfile({ name: "base" });
-    const mid = defineProfile({ name: "mid", extends: base });
+    const base = defineX12Profile({ name: "base" });
+    const mid = defineX12Profile({ name: "mid", extends: base });
     // Both parents share "base" in their lineage - it must appear once.
-    const leaf = defineProfile({ name: "leaf", extends: [base, mid] });
+    const leaf = defineX12Profile({ name: "leaf", extends: [base, mid] });
     expect(leaf.lineage).toEqual(["base", "mid", "leaf"]);
   });
 
   it("falls back to [parent.name] when a hand-crafted parent has an empty lineage", () => {
-    // A profile NOT produced by defineProfile (lineage never empty there) -
+    // A profile NOT produced by defineX12Profile (lineage never empty there) -
     // covers the defensive fallback in mergeLineage.
     const rogue = {
       name: "rogue",
@@ -280,7 +285,7 @@ describe("defineProfile - extends composition", () => {
       quirks: [],
       describe: () => undefined,
     } as unknown as X12Profile;
-    const child = defineProfile({ name: "child", extends: rogue });
+    const child = defineX12Profile({ name: "child", extends: rogue });
     expect(child.lineage).toEqual(["rogue", "child"]);
   });
 });
@@ -291,25 +296,25 @@ describe("default profile - process-scoped", () => {
   });
 
   it("parseX12 attaches the default profile when none is passed explicitly", () => {
-    setDefaultProfile(profiles.availity);
+    setDefaultProfile(x12Profiles.availity);
     const ix = parseX12(CLEAN_ENVELOPE);
     expect(ix.profile?.name).toBe("availity");
   });
 
   it("an explicit profile wins over the default", () => {
-    setDefaultProfile(profiles.availity);
-    const ix = parseX12(CLEAN_ENVELOPE, { profile: profiles.bcbsCommon });
+    setDefaultProfile(x12Profiles.availity);
+    const ix = parseX12(CLEAN_ENVELOPE, { profile: x12Profiles.bcbsCommon });
     expect(ix.profile?.name).toBe("bcbsCommon");
   });
 
   it("{ profile: null } opts out of the default for a single call", () => {
-    setDefaultProfile(profiles.availity);
+    setDefaultProfile(x12Profiles.availity);
     const ix = parseX12(CLEAN_ENVELOPE, { profile: null });
     expect(ix.profile).toBeUndefined();
   });
 
   it("setDefaultProfile(null) clears the registration", () => {
-    setDefaultProfile(profiles.availity);
+    setDefaultProfile(x12Profiles.availity);
     setDefaultProfile(null);
     expect(getDefaultProfile()).toBeUndefined();
   });
@@ -322,16 +327,16 @@ describe("parse-time attribution", () => {
   });
 
   it("attaches an explicitly-passed profile", () => {
-    const ix = parseX12(CLEAN_ENVELOPE, { profile: profiles.availity });
-    expect(ix.profile).toBe(profiles.availity);
+    const ix = parseX12(CLEAN_ENVELOPE, { profile: x12Profiles.availity });
+    expect(ix.profile).toBe(x12Profiles.availity);
   });
 });
 
 describe("partitionWarnings", () => {
   it("splits warnings into expected (in the profile union) and unexpected", () => {
-    const tolerant = defineProfile({
+    const tolerant = defineX12Profile({
       name: "tolerant",
-      quirks: [quirk({ expectedWarnings: [WARNING_CODES.X12_TRAILING_GARBAGE] })],
+      quirks: [quirk({ expectedWarnings: [X12_WARNING_CODES.X12_TRAILING_GARBAGE] })],
     });
     const warnings = [
       trailingGarbage({ segmentIndex: 6, interchangeIndex: 0 }),
@@ -341,13 +346,13 @@ describe("partitionWarnings", () => {
       ),
     ];
     const { expected, unexpected } = partitionWarnings(warnings, tolerant);
-    expect(expected.map((w) => w.code)).toEqual([WARNING_CODES.X12_TRAILING_GARBAGE]);
-    expect(unexpected.map((w) => w.code)).toEqual([WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH]);
+    expect(expected.map((w) => w.code)).toEqual([X12_WARNING_CODES.X12_TRAILING_GARBAGE]);
+    expect(unexpected.map((w) => w.code)).toEqual([X12_WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH]);
   });
 
   it("treats every warning as unexpected when the profile expects none", () => {
     const w = [trailingGarbage({ segmentIndex: 6, interchangeIndex: 0 })];
-    const { expected, unexpected } = partitionWarnings(w, profiles.availity);
+    const { expected, unexpected } = partitionWarnings(w, x12Profiles.availity);
     expect(expected).toHaveLength(0);
     expect(unexpected).toHaveLength(1);
   });
@@ -355,7 +360,7 @@ describe("partitionWarnings", () => {
 
 describe("immutability", () => {
   it("freezes the profile, its quirks array, and the describe() record", () => {
-    const p = defineProfile({ name: "acme", quirks: [quirk()] });
+    const p = defineX12Profile({ name: "acme", quirks: [quirk()] });
     expect(Object.isFrozen(p)).toBe(true);
     expect(Object.isFrozen(p.quirks)).toBe(true);
     expect(Object.isFrozen(p.lineage)).toBe(true);
@@ -366,6 +371,6 @@ describe("immutability", () => {
   });
 
   it("the profiles namespace is frozen", () => {
-    expect(Object.isFrozen(profiles)).toBe(true);
+    expect(Object.isFrozen(x12Profiles)).toBe(true);
   });
 });

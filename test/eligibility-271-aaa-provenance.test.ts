@@ -24,7 +24,7 @@ import {
   AAA_LEVEL_CONTEXTS,
   AAA_REJECT_REASON_CODES,
   ALL_WARNING_MESSAGES,
-  WARNING_CODES,
+  X12_WARNING_CODES,
   aaaLoopUnidentified,
   aaaProvenanceIsComplete,
   aaaRejectReasonAbsent,
@@ -265,7 +265,7 @@ describe("AC-16: every AAA diagnostic is a frozen literal carrying no document b
       "dependent",
       "unattached",
     ]);
-    expect(Object.values(WARNING_CODES)).toContain("X12_271_AAA_LOOP_UNIDENTIFIED");
+    expect(Object.values(X12_WARNING_CODES)).toContain("X12_271_AAA_LOOP_UNIDENTIFIED");
   });
 });
 

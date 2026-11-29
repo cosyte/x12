@@ -44,7 +44,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   ALL_WARNING_MESSAGES,
-  WARNING_CODES,
+  X12_WARNING_CODES,
   get837Claims,
   parseX12,
   serviceSegmentRepeated,
@@ -58,12 +58,12 @@ const ISA =
 /** A marker planted in wire bytes, to prove no diagnostic quotes them back. */
 const MARKER = "ZZMARKERZZ";
 
-const REPEATED = WARNING_CODES.X12_837_SERVICE_SEGMENT_REPEATED;
-const NOT_DECODED = WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED;
-const WITHOUT_LX = WARNING_CODES.X12_837_SERVICE_SEGMENT_WITHOUT_LX;
-const DROPPED = WARNING_CODES.X12_837_SERVICE_LINE_DROPPED;
-const AMBIGUOUS = WARNING_CODES.X12_837_AMBIGUOUS_VARIANT;
-const UNPARSEABLE = WARNING_CODES.X12_UNPARSEABLE_DECIMAL;
+const REPEATED = X12_WARNING_CODES.X12_837_SERVICE_SEGMENT_REPEATED;
+const NOT_DECODED = X12_WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED;
+const WITHOUT_LX = X12_WARNING_CODES.X12_837_SERVICE_SEGMENT_WITHOUT_LX;
+const DROPPED = X12_WARNING_CODES.X12_837_SERVICE_LINE_DROPPED;
+const AMBIGUOUS = X12_WARNING_CODES.X12_837_AMBIGUOUS_VARIANT;
+const UNPARSEABLE = X12_WARNING_CODES.X12_UNPARSEABLE_DECIMAL;
 
 /** The two Professional service segments the headline is about. */
 const SV1_FIRST = "SV1*HC:99213*8500*UN*4***1~";
@@ -532,8 +532,8 @@ describe("the published 'gate before you post a line amount' recipe", () => {
   const RECIPE_AT_0_0_13: readonly string[] = [
     NOT_DECODED,
     UNPARSEABLE,
-    WARNING_CODES.X12_AMOUNT_ROW_DROPPED,
-    WARNING_CODES.X12_STATED_AMOUNT_DISCARDED,
+    X12_WARNING_CODES.X12_AMOUNT_ROW_DROPPED,
+    X12_WARNING_CODES.X12_STATED_AMOUNT_DISCARDED,
   ];
   const RECIPE_NOW: readonly string[] = [...RECIPE_AT_0_0_13, REPEATED];
 
@@ -565,7 +565,9 @@ describe("registry and diagnostic surface", () => {
     const w = serviceSegmentRepeated({ segmentIndex: 9, transactionIndex: 0 });
 
     expect(w.code).toBe(REPEATED);
-    expect(WARNING_CODES.X12_837_SERVICE_SEGMENT_REPEATED).toBe("X12_837_SERVICE_SEGMENT_REPEATED");
+    expect(X12_WARNING_CODES.X12_837_SERVICE_SEGMENT_REPEATED).toBe(
+      "X12_837_SERVICE_SEGMENT_REPEATED",
+    );
     expect(ALL_WARNING_MESSAGES.has(w.message)).toBe(true);
     expect(w.position).toEqual({ segmentIndex: 9, transactionIndex: 0 });
   });

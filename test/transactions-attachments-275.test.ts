@@ -25,13 +25,13 @@ import { describe, expect, it } from "vitest";
 import {
   ATTACHMENT_275_BUILD_ERROR_CODES,
   Attachment275BuildError,
-  WARNING_CODES,
+  X12_WARNING_CODES,
   X12AttachmentData,
   build275,
   get275Attachments,
   parseX12,
   serializeX12,
-  type Build275Spec,
+  type Build275Input,
   type Delimiters,
   type X12AttachmentSubmission,
   type X12Interchange,
@@ -49,15 +49,15 @@ const X314 = "006020X314";
 
 /** The four binary framing codes the parser raises about a BDS. */
 const BINARY_CODES: ReadonlySet<X12WarningCode> = new Set([
-  WARNING_CODES.X12_BINARY_DATA_TRUNCATED,
-  WARNING_CODES.X12_BINARY_LENGTH_INVALID,
-  WARNING_CODES.X12_BINARY_LENGTH_MISMATCH,
-  WARNING_CODES.X12_BINARY_LENGTH_UNVERIFIABLE,
+  X12_WARNING_CODES.X12_BINARY_DATA_TRUNCATED,
+  X12_WARNING_CODES.X12_BINARY_LENGTH_INVALID,
+  X12_WARNING_CODES.X12_BINARY_LENGTH_MISMATCH,
+  X12_WARNING_CODES.X12_BINARY_LENGTH_UNVERIFIABLE,
 ]);
 
 const GUIDE_CODES: ReadonlySet<X12WarningCode> = new Set([
-  WARNING_CODES.X12_GUIDE_NOT_IMPLEMENTED,
-  WARNING_CODES.X12_GUIDE_NOT_DECLARED,
+  X12_WARNING_CODES.X12_GUIDE_NOT_IMPLEMENTED,
+  X12_WARNING_CODES.X12_GUIDE_NOT_DECLARED,
 ]);
 
 /** One segment from its elements. */
@@ -255,7 +255,7 @@ describe("AC-8: a BDS the parser could not frame by its count is warned, marked,
 
   it("AC-8: the input ends inside the declared span", () => {
     const reading = readRaw(interchange(HEAD, undefined, "BDS*B64*999*SHORTDATA"));
-    expect(framing(reading)).toEqual([[WARNING_CODES.X12_BINARY_DATA_TRUNCATED, AT]]);
+    expect(framing(reading)).toEqual([[X12_WARNING_CODES.X12_BINARY_DATA_TRUNCATED, AT]]);
     const [attachment] = reading.attachments;
     expect(attachment?.declaredLength).toBe("999");
     expect(attachment?.data.readOctets()).toBe("SHORTDATA");
@@ -271,7 +271,7 @@ describe("AC-8: a BDS the parser could not frame by its count is warned, marked,
   for (const [name, segment, declared, data] of INVALID) {
     it(`AC-8: ${name}`, () => {
       const reading = read([...HEAD, segment, ["REF", "ZZ", "AFTER"]]);
-      expect(framing(reading)).toEqual([[WARNING_CODES.X12_BINARY_LENGTH_INVALID, AT]]);
+      expect(framing(reading)).toEqual([[X12_WARNING_CODES.X12_BINARY_LENGTH_INVALID, AT]]);
       const [attachment] = reading.attachments;
       expect(attachment?.declaredLength).toBe(declared);
       expect(attachment?.data.readOctets()).toBe(data);
@@ -281,7 +281,7 @@ describe("AC-8: a BDS the parser could not frame by its count is warned, marked,
 
   it("AC-8: the data does not end where BDS-02 says", () => {
     const reading = read([...HEAD, ["BDS", "B64", "4", "DATAMORE"], ["REF", "ZZ", "AFTER"]]);
-    expect(framing(reading)).toEqual([[WARNING_CODES.X12_BINARY_LENGTH_MISMATCH, AT]]);
+    expect(framing(reading)).toEqual([[X12_WARNING_CODES.X12_BINARY_LENGTH_MISMATCH, AT]]);
     const [attachment] = reading.attachments;
     expect(attachment?.declaredLength).toBe("4");
     expect(attachment?.data.readOctets()).toBe("DATA");
@@ -290,14 +290,14 @@ describe("AC-8: a BDS the parser could not frame by its count is warned, marked,
 
   it("AC-8: a non-zero BDS-02 with no data element", () => {
     const reading = read([...HEAD, ["BDS", "B64", "4"], ["REF", "ZZ", "AFTER"]]);
-    expect(framing(reading)).toEqual([[WARNING_CODES.X12_BINARY_LENGTH_MISMATCH, AT]]);
+    expect(framing(reading)).toEqual([[X12_WARNING_CODES.X12_BINARY_LENGTH_MISMATCH, AT]]);
     expect(reading.attachments[0]?.data.readOctets()).toBe("");
     expect(reading.attachments[0]?.lengthVerified).toBe(false);
   });
 
   it("AC-8: the span holds a character above U+00FF", () => {
     const reading = read([...HEAD, ["BDS", "B64", "5", "AB€CD"], ["REF", "ZZ", "AFTER"]]);
-    expect(framing(reading)).toEqual([[WARNING_CODES.X12_BINARY_LENGTH_UNVERIFIABLE, AT]]);
+    expect(framing(reading)).toEqual([[X12_WARNING_CODES.X12_BINARY_LENGTH_UNVERIFIABLE, AT]]);
     expect(reading.attachments[0]?.data.readOctets()).toBe("AB€CD");
     expect(reading.attachments[0]?.lengthVerified).toBe(false);
   });
@@ -310,7 +310,7 @@ describe("AC-8: a BDS the parser could not frame by its count is warned, marked,
       bds("MOREGOOD"),
     ]);
     expect(reading.attachments.map((a) => a.lengthVerified)).toEqual([true, false, true]);
-    expect(framing(reading)).toEqual([[WARNING_CODES.X12_BINARY_LENGTH_MISMATCH, 3]]);
+    expect(framing(reading)).toEqual([[X12_WARNING_CODES.X12_BINARY_LENGTH_MISMATCH, 3]]);
   });
 });
 
@@ -324,7 +324,7 @@ describe("AC-9: a 275 with no BDS, or of another guide, is still read and says w
     expect(reading.attachments).toEqual([]);
     expect(reading.lines).toHaveLength(2);
     expect(reading.warnings.map((w) => [w.code, w.position.segmentIndex])).toEqual([
-      [WARNING_CODES.X12_275_ATTACHMENT_ABSENT, 0],
+      [X12_WARNING_CODES.X12_275_ATTACHMENT_ABSENT, 0],
     ]);
   });
 
@@ -332,20 +332,24 @@ describe("AC-9: a 275 with no BDS, or of another guide, is still read and says w
     [
       "the 278 attachments guide 006020X316",
       { st03: "006020X316", gs08: "006020X316" },
-      WARNING_CODES.X12_GUIDE_NOT_IMPLEMENTED,
+      X12_WARNING_CODES.X12_GUIDE_NOT_IMPLEMENTED,
     ],
     [
       "the 005010 attachments draft 005010X210",
       { st03: "005010X210", gs08: "005010X210" },
-      WARNING_CODES.X12_GUIDE_NOT_IMPLEMENTED,
+      X12_WARNING_CODES.X12_GUIDE_NOT_IMPLEMENTED,
     ],
     [
       "the 162.2002(c) short spelling 06020X314",
       { st03: "06020X314", gs08: "" },
-      WARNING_CODES.X12_GUIDE_NOT_IMPLEMENTED,
+      X12_WARNING_CODES.X12_GUIDE_NOT_IMPLEMENTED,
     ],
-    ["no guide at all", { st03: null, gs08: null }, WARNING_CODES.X12_GUIDE_NOT_DECLARED],
-    ["no guide, both elements empty", { st03: "", gs08: "" }, WARNING_CODES.X12_GUIDE_NOT_DECLARED],
+    ["no guide at all", { st03: null, gs08: null }, X12_WARNING_CODES.X12_GUIDE_NOT_DECLARED],
+    [
+      "no guide, both elements empty",
+      { st03: "", gs08: "" },
+      X12_WARNING_CODES.X12_GUIDE_NOT_DECLARED,
+    ],
   ];
   for (const [name, declaration, code] of FOREIGN) {
     it(`AC-9: ${name} still returns the reading, carrying ${code}`, () => {
@@ -451,7 +455,7 @@ const ENVELOPE = {
 /** Every delimiter of the default set, and the release character. */
 const EVERY_DELIMITER = "*^:~?";
 
-const SPEC: Build275Spec = {
+const SPEC: Build275Input = {
   envelope: ENVELOPE,
   beginning: { transactionSetPurposeCode: "02", referenceId: "ATTACH-0001", date: "20260601" },
   entities: [
@@ -554,7 +558,7 @@ describe("AC-14: the builder refuses what cannot carry a true BDS-02, and return
   /** A JS caller who defeated their own type checker. */
   const asJsCaller = <T>(value: unknown): T => value as T;
 
-  function refusal(spec: Build275Spec): Attachment275BuildError {
+  function refusal(spec: Build275Input): Attachment275BuildError {
     let thrown: unknown;
     let returned: unknown;
     try {
@@ -567,12 +571,12 @@ describe("AC-14: the builder refuses what cannot carry a true BDS-02, and return
     return thrown as Attachment275BuildError;
   }
 
-  const withAttachments = (attachments: unknown): Build275Spec => ({
+  const withAttachments = (attachments: unknown): Build275Input => ({
     envelope: ENVELOPE,
     lines: [{ attachments: asJsCaller(attachments) }],
   });
 
-  const CASES: readonly (readonly [string, Build275Spec, string])[] = [
+  const CASES: readonly (readonly [string, Build275Input, string])[] = [
     [
       "no line at all",
       { envelope: ENVELOPE, lines: [] },
@@ -656,7 +660,7 @@ describe("build275: a spec that is not shaped like one is refused before a byte 
   const line = SPEC.lines[0];
   if (line === undefined) throw new Error("SPEC has no line");
 
-  const cases: readonly (readonly [string, Build275Spec, RegExp])[] = [
+  const cases: readonly (readonly [string, Build275Input, RegExp])[] = [
     ["envelope", { ...SPEC, envelope: forged(null) }, /spec\.envelope must be an object/u],
     ["beginning", { ...SPEC, beginning: forged("02") }, /spec\.beginning must be an object/u],
     ["line", { ...SPEC, lines: forged([7]) }, /the line at lines\[0\] must be an object/u],
@@ -779,7 +783,9 @@ describe("get275Attachments: heading-only names and a BDS cut off at the end of 
 
   it("reports only the framing warning for a BDS that ends inside BDS-01, and keeps BDS-01 as sent", () => {
     const reading = readRaw(interchange([["LX", "1"]], undefined, "BDS*B6?"));
-    expect(reading.warnings.map((w) => w.code)).toEqual([WARNING_CODES.X12_BINARY_LENGTH_INVALID]);
+    expect(reading.warnings.map((w) => w.code)).toEqual([
+      X12_WARNING_CODES.X12_BINARY_LENGTH_INVALID,
+    ]);
     expect(reading.attachments[0]?.filterCode).toBe("B6?");
     expect(reading.attachments[0]?.declaredLength).toBeUndefined();
     expect(reading.attachments[0]?.lengthVerified).toBe(false);

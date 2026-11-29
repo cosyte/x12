@@ -16,7 +16,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
-  WARNING_CODES,
+  X12_WARNING_CODES,
   elementValue,
   getAllSegmentValues,
   getSegmentValue,
@@ -32,10 +32,10 @@ import { buildInterchange } from "./_helpers/envelope.js";
 
 /** The four codes this change adds: "a binary framing warning". */
 const BINARY_CODES: readonly X12WarningCode[] = [
-  WARNING_CODES.X12_BINARY_DATA_TRUNCATED,
-  WARNING_CODES.X12_BINARY_LENGTH_INVALID,
-  WARNING_CODES.X12_BINARY_LENGTH_MISMATCH,
-  WARNING_CODES.X12_BINARY_LENGTH_UNVERIFIABLE,
+  X12_WARNING_CODES.X12_BINARY_DATA_TRUNCATED,
+  X12_WARNING_CODES.X12_BINARY_LENGTH_INVALID,
+  X12_WARNING_CODES.X12_BINARY_LENGTH_MISMATCH,
+  X12_WARNING_CODES.X12_BINARY_LENGTH_UNVERIFIABLE,
 ];
 
 /** The segment after the binary one, whose survival AC-1 checks. */
@@ -128,9 +128,9 @@ describe("AC-1: the binary data element is read as exactly the declared length",
       // No framing, count, placement or trailer warning, on either channel.
       const all = [...ix.warnings, ...specCleanWarnings(ix)];
       for (const code of [
-        WARNING_CODES.X12_SEGMENT_COUNT_MISMATCH,
-        WARNING_CODES.X12_UNEXPECTED_SEGMENT,
-        WARNING_CODES.X12_MISSING_SE,
+        X12_WARNING_CODES.X12_SEGMENT_COUNT_MISMATCH,
+        X12_WARNING_CODES.X12_UNEXPECTED_SEGMENT,
+        X12_WARNING_CODES.X12_MISSING_SE,
         ...BINARY_CODES,
       ]) {
         expect(codes(all)).not.toContain(code);
@@ -169,7 +169,7 @@ describe("AC-2: input that ends before the declared length", () => {
           }).not.toThrow();
           if (ix === undefined) throw new Error("unreachable");
           const truncated = ix.warnings.filter(
-            (w) => w.code === WARNING_CODES.X12_BINARY_DATA_TRUNCATED,
+            (w) => w.code === X12_WARNING_CODES.X12_BINARY_DATA_TRUNCATED,
           );
           expect(truncated).toHaveLength(1);
           expect(truncated[0]?.position.segmentIndex).toBe(BINARY_SEGMENT_INDEX);
@@ -216,7 +216,7 @@ describe("AC-3: an absent, empty or malformed length element", () => {
         const ix = parseX12(raw);
 
         const invalid = ix.warnings.filter(
-          (w) => w.code === WARNING_CODES.X12_BINARY_LENGTH_INVALID,
+          (w) => w.code === X12_WARNING_CODES.X12_BINARY_LENGTH_INVALID,
         );
         expect(invalid).toHaveLength(1);
         expect(invalid[0]?.position.segmentIndex).toBe(BINARY_SEGMENT_INDEX);
@@ -306,7 +306,7 @@ describe("AC-5: a declared span not followed by the segment terminator", () => {
       const raw = interchange([segment, AFTER]);
       const ix = parseX12(raw);
 
-      expect(codes(ix.warnings)).toEqual([WARNING_CODES.X12_BINARY_LENGTH_MISMATCH]);
+      expect(codes(ix.warnings)).toEqual([X12_WARNING_CODES.X12_BINARY_LENGTH_MISMATCH]);
       expect(ix.warnings[0]?.position.segmentIndex).toBe(BINARY_SEGMENT_INDEX);
       expect(ix.warnings[0]?.position.elementIndex).toBe(layout.dataIndex);
       expect(binarySegmentOf(ix).elements[layout.dataIndex]).toBe("abcd");
@@ -322,7 +322,7 @@ describe("AC-5: a declared span not followed by the segment terminator", () => {
       const ix = parseX12(raw);
 
       const mismatch = ix.warnings.filter(
-        (w) => w.code === WARNING_CODES.X12_BINARY_LENGTH_MISMATCH,
+        (w) => w.code === X12_WARNING_CODES.X12_BINARY_LENGTH_MISMATCH,
       );
       expect(mismatch).toHaveLength(1);
       expect(mismatch[0]?.position.segmentIndex).toBe(BINARY_SEGMENT_INDEX);
@@ -335,7 +335,7 @@ describe("AC-5: a declared span not followed by the segment terminator", () => {
       const raw = interchange([segment, AFTER]);
       const ix = parseX12(raw);
 
-      expect(codes(ix.warnings)).toEqual([WARNING_CODES.X12_BINARY_LENGTH_MISMATCH]);
+      expect(codes(ix.warnings)).toEqual([X12_WARNING_CODES.X12_BINARY_LENGTH_MISMATCH]);
       expect(ix.warnings[0]?.position.segmentIndex).toBe(BINARY_SEGMENT_INDEX);
       expect(onlyTransaction(ix).rawSegments).toEqual(["ST*275*0001", segment, AFTER, "SE*4*0001"]);
       expect(serializeX12(ix)).toBe(raw);
@@ -351,7 +351,7 @@ describe("AC-6: a string span holding a code unit above U+00FF", () => {
           interchange([binarySegment(layout, String(payload.length), payload), AFTER]),
         );
 
-        expect(codes(ix.warnings)).toEqual([WARNING_CODES.X12_BINARY_LENGTH_UNVERIFIABLE]);
+        expect(codes(ix.warnings)).toEqual([X12_WARNING_CODES.X12_BINARY_LENGTH_UNVERIFIABLE]);
         expect(ix.warnings[0]?.position.segmentIndex).toBe(BINARY_SEGMENT_INDEX);
         expect(ix.warnings[0]?.position.elementIndex).toBe(layout.dataIndex);
         expect(binarySegmentOf(ix).elements[layout.dataIndex]).toBe(payload);
@@ -368,7 +368,7 @@ describe("AC-6: a string span holding a code unit above U+00FF", () => {
         const text = interchange([binarySegment(layout, String(octets.length), payload), AFTER]);
         const ix = parseX12(Buffer.from(text, "utf8"));
 
-        expect(codes(ix.warnings)).not.toContain(WARNING_CODES.X12_BINARY_LENGTH_UNVERIFIABLE);
+        expect(codes(ix.warnings)).not.toContain(X12_WARNING_CODES.X12_BINARY_LENGTH_UNVERIFIABLE);
         expect(ix.warnings).toEqual([]);
         expect(latin1(binarySegmentOf(ix).elements[layout.dataIndex] ?? "").equals(octets)).toBe(
           true,

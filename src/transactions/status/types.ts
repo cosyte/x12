@@ -191,7 +191,7 @@ export interface X12StatusInfo {
  * **CSC** (Claim Status Code, X12 source 508) and the responsible entity.
  * The verbatim codes are always preserved. `categoryDescription` and
  * `statusDescription` are `undefined`, because neither list ships description
- * text (both redistribution records are `"licence-required"`); call
+ * text (both redistribution records are `"license-required"`); call
  * `lookupClaimStatusCategory` and `lookupClaimStatus` with your own
  * `descriptions` table to show your own text.
  *

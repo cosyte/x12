@@ -13,7 +13,7 @@ import {
   LoopSpecDefinitionError,
   X12ProfileError,
   defineLoopSpec,
-  defineProfile,
+  defineX12Profile,
   parse270Inquiries,
   parse276StatusInquiries,
   parse997,
@@ -63,7 +63,7 @@ describe("a code on the definition-time errors", () => {
   it("X12ProfileError carries X12_PROFILE_INVALID", () => {
     let caught: unknown;
     try {
-      defineProfile({ name: "" });
+      defineX12Profile({ name: "" });
     } catch (err) {
       caught = err;
     }

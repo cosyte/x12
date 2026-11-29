@@ -61,7 +61,7 @@ const ST_POSITION: X12Position = Object.freeze({ segmentIndex: 0, transactionInd
  * The guides a reader implements, derived from `X12_TR3_CONFORMANCE`: for
  * every row whose `transaction` is `transaction` (and, where `variant` is
  * given, whose `variant` is that value; `null` selects the row that has no
- * variant) with `read` among its directions and a non-null `tr3`, the `tr3`
+ * variant) with `read` among its directions and a `tr3`, the `tr3`
  * and every `cfrAdopted` entry, plus `extra`.
  *
  * @example
@@ -107,8 +107,8 @@ function collectGuides(
   const guides = new Set<string>();
   for (const row of X12_TR3_CONFORMANCE) {
     if (row.transaction !== transaction) continue;
-    if (variant !== undefined && row.variant !== variant) continue;
-    if (!row.directions.includes("read") || row.tr3 === null) continue;
+    if (variant !== undefined && (row.variant ?? null) !== variant) continue;
+    if (!row.directions.includes("read") || row.tr3 === undefined) continue;
     guides.add(row.tr3);
     for (const adopted of row.cfrAdopted) guides.add(adopted);
   }

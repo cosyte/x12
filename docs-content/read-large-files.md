@@ -73,5 +73,5 @@ set they read.
 plain property. Pass `{ lazy: false }` to split every segment during the parse instead. The result
 is the same either way.
 
-The built-in profiles are built the same way: `profiles.availity` is built the first time it is
+The built-in profiles are built the same way: `x12Profiles.availity` is built the first time it is
 read, and every read after it answers the same profile.

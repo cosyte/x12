@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
  * Six bundled code lists (`CARC`, `CLAIM_STATUS_CATEGORY_CODES`, `CLAIM_STATUS_CODES`,
  * `SERVICE_TYPE_CODES`, `CLP_STATUS` and `MAINTENANCE_TYPE_CODES`) keep their codes but no
  * longer carry description text, because the package's own redistribution record classes them
- * as `licence-required` or `not-established`. `test/code-lists-descriptions.test.ts` holds the
+ * as `license-required` or `not-established`. `test/code-lists-descriptions.test.ts` holds the
  * tables to that. This file holds the prose around them: the files `package.json` publishes
  * (`CHANGELOG.md` among them), the source `dist/` is built from, `docs-content/` and the runnable
  * samples in `examples/`, which the docs point readers to. A released

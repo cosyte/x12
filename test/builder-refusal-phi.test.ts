@@ -321,7 +321,7 @@ describe("a claimId or member id never reaches a builder refusal message", () =>
 // ---------------------------------------------------------------------------
 
 describe("the other shared caller guards redact too, which is what makes it a property", () => {
-  const interchangeSpec = (memberId: unknown, groupDate: unknown = "20260601"): unknown => ({
+  const interchangeInput = (memberId: unknown, groupDate: unknown = "20260601"): unknown => ({
     senderId: "SENDER",
     receiverId: "RECEIVER",
     interchangeDate: "260601",
@@ -345,17 +345,17 @@ describe("the other shared caller guards redact too, which is what makes it a pr
   });
 
   it("a numeric NM1-09 handed to buildInterchange wholesale", () => {
-    // `buildInterchange` takes `[segmentId, ...elements]` as a `SegmentSpec`,
+    // `buildInterchange` takes `[segmentId, ...elements]` as a `SegmentInput`,
     // which is the most direct way a caller puts a member id in front of these
     // guards. It maps `esc` over the body segments, so `requireCallerString` is
     // what fires here - which is the point: the redaction has to hold on the
     // guard that ACTUALLY runs, not on the one the disclosure happened to name.
     expectRedactedRefusal(
-      () => buildInterchange(asJsCaller(interchangeSpec(MEMBER_ID))),
+      () => buildInterchange(asJsCaller(interchangeInput(MEMBER_ID))),
       MEMBER_ID,
       "a number",
     );
-    expect(() => buildInterchange(asJsCaller(interchangeSpec("MEMBER001")))).not.toThrow();
+    expect(() => buildInterchange(asJsCaller(interchangeInput("MEMBER001")))).not.toThrow();
   });
 
   it("the SEGMENT guard, on a GS element, still names the slot", () => {
@@ -372,7 +372,7 @@ describe("the other shared caller guards redact too, which is what makes it a pr
     // same property against the naive fix.
     let message = "";
     try {
-      buildInterchange(asJsCaller(interchangeSpec("MEMBER001", 20_260_601)));
+      buildInterchange(asJsCaller(interchangeInput("MEMBER001", 20_260_601)));
     } catch (err) {
       message = (err as Error).message;
     }

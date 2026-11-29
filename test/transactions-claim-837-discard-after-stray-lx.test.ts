@@ -39,7 +39,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { ALL_WARNING_MESSAGES, WARNING_CODES, get837Claims, parseX12 } from "../src/index.js";
+import { ALL_WARNING_MESSAGES, X12_WARNING_CODES, get837Claims, parseX12 } from "../src/index.js";
 import { entitySegmentDiscardedAfterLx } from "../src/parser/warnings.js";
 import type { X12ParseWarning, X12TransactionSet, X12_837Submission } from "../src/index.js";
 
@@ -72,8 +72,8 @@ const PAYER_N4 = "N4*PAYERTOWN*IL*62701~";
 const PAYER_REF = "REF*2U*PAYER-SEC-ID~";
 const PAYER_PER = "PER*IC*PAYER DESK*TE*5555550111~";
 
-const DROPPED = WARNING_CODES.X12_837_SERVICE_LINE_DROPPED;
-const DISCARDED = WARNING_CODES.X12_837_ENTITY_SEGMENT_DISCARDED_AFTER_LX;
+const DROPPED = X12_WARNING_CODES.X12_837_SERVICE_LINE_DROPPED;
+const DISCARDED = X12_WARNING_CODES.X12_837_ENTITY_SEGMENT_DISCARDED_AFTER_LX;
 
 interface Parsed {
   readonly sub: X12_837Submission;
@@ -248,8 +248,8 @@ describe("#73: the silences this code must NOT break", () => {
     // asserted rather than hidden by a membership test.
     expect(channel(sub)).toEqual([
       DROPPED,
-      WARNING_CODES.X12_MISSING_REQUIRED_LOOP,
-      WARNING_CODES.X12_MISSING_REQUIRED_LOOP,
+      X12_WARNING_CODES.X12_MISSING_REQUIRED_LOOP,
+      X12_WARNING_CODES.X12_MISSING_REQUIRED_LOOP,
     ]);
   });
 
@@ -332,7 +332,7 @@ describe("#73: the silences this code must NOT break", () => {
       "",
     );
     expect(sub.claims[0]?.references).toEqual([{ qualifier: "6R", value: "LINE-CTRL-1" }]);
-    expect(channel(sub)).toEqual([WARNING_CODES.X12_837_UNKNOWN_VARIANT, DROPPED]);
+    expect(channel(sub)).toEqual([X12_WARNING_CODES.X12_837_UNKNOWN_VARIANT, DROPPED]);
   });
 
   it("CONTROL: ordinary entity attachment with no LX in play raises nothing", () => {

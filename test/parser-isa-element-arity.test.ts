@@ -40,7 +40,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   ALL_WARNING_MESSAGES,
-  WARNING_CODES,
+  X12_WARNING_CODES,
   X12ParseError,
   buildInterchange,
   parseX12,
@@ -182,7 +182,7 @@ describe("X12_ISA_EXTRA_ELEMENT_SEPARATOR: the ISA split has an arity check", ()
     for (const n of [14, 15]) {
       const ix = parseX12(withSeparatorInElement(n));
       expect(ix.warnings.map((w) => w.code)).toEqual([
-        WARNING_CODES.X12_ISA_EXTRA_ELEMENT_SEPARATOR,
+        X12_WARNING_CODES.X12_ISA_EXTRA_ELEMENT_SEPARATOR,
       ]);
       expect(ix.isa.elements[15]).toBe("");
     }
@@ -225,9 +225,9 @@ describe("X12_ISA_EXTRA_ELEMENT_SEPARATOR: the ISA split has an arity check", ()
 
     expect(ix.isa.elements).toHaveLength(19);
     expect(ix.warnings.map((w) => w.code)).toEqual([
-      WARNING_CODES.X12_ISA_EXTRA_ELEMENT_SEPARATOR,
-      WARNING_CODES.X12_PRE_005010,
-      WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH,
+      X12_WARNING_CODES.X12_ISA_EXTRA_ELEMENT_SEPARATOR,
+      X12_WARNING_CODES.X12_PRE_005010,
+      X12_WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH,
     ]);
     // The two cells that forbid any arithmetic, side by side. ISA-11 and ISA-12
     // moved by ONE (`elements[12]` and `elements[13]` still answer them, exactly
@@ -254,7 +254,7 @@ describe("X12_ISA_EXTRA_ELEMENT_SEPARATOR: the ISA split has an arity check", ()
 
     const seen: string[] = [];
     serializeX12(ix, { specClean: true, onWarning: (w) => seen.push(w.code) });
-    expect(seen).toEqual([WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH]);
+    expect(seen).toEqual([X12_WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH]);
   });
 
   it("keeps all 106 ISA bytes verbatim on `isa.raw`, which is the route back", () => {
@@ -280,8 +280,8 @@ describe("X12_ISA_EXTRA_ELEMENT_SEPARATOR: the ISA split has an arity check", ()
     const ix = parseX12(raw);
     expect(ix.isa.elements).toHaveLength(18);
     expect(ix.warnings.map((w) => w.code)).toEqual([
-      WARNING_CODES.X12_ISA_EXTRA_ELEMENT_SEPARATOR,
-      WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH,
+      X12_WARNING_CODES.X12_ISA_EXTRA_ELEMENT_SEPARATOR,
+      X12_WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH,
     ]);
     expect(ix.isa.elements[13]).toBe("0000");
     expect(ix.isa.raw.slice(start, end + 1)).toBe("0000*0001");
@@ -293,7 +293,7 @@ describe("X12_ISA_EXTRA_ELEMENT_SEPARATOR: the ISA split has an arity check", ()
       parseX12(withSeparatorInElement(6), { strict: true });
       expect.unreachable("strict mode must escalate");
     } catch (err) {
-      expect((err as X12ParseError).code).toBe(WARNING_CODES.X12_ISA_EXTRA_ELEMENT_SEPARATOR);
+      expect((err as X12ParseError).code).toBe(X12_WARNING_CODES.X12_ISA_EXTRA_ELEMENT_SEPARATOR);
       expect((err as X12ParseError).snippet).toBe("");
     }
   });
@@ -337,7 +337,9 @@ describe("the build side reaches the same check, because `buildInterchange` re-p
     // reconciliation agreed with the misreading and the whole thing came back
     // `warnings: []`.
     const ix = buildInterchange({ ...base, interchangeControlNumber: "0000*0001" });
-    expect(ix.warnings.map((w) => w.code)).toEqual([WARNING_CODES.X12_ISA_EXTRA_ELEMENT_SEPARATOR]);
+    expect(ix.warnings.map((w) => w.code)).toEqual([
+      X12_WARNING_CODES.X12_ISA_EXTRA_ELEMENT_SEPARATOR,
+    ]);
     expect(ix.isa.elements[13]).toBe("0000");
     expect(ix.isa.elements[15]).toBe("0");
   });

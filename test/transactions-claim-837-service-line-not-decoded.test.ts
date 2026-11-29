@@ -23,7 +23,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { ALL_WARNING_MESSAGES, WARNING_CODES, get837Claims, parseX12 } from "../src/index.js";
+import { ALL_WARNING_MESSAGES, X12_WARNING_CODES, get837Claims, parseX12 } from "../src/index.js";
 import type { X12ParseWarning, X12TransactionSet, X12_837Submission } from "../src/index.js";
 
 const ISA =
@@ -79,7 +79,7 @@ function codes(warnings: readonly X12ParseWarning[]): string[] {
 }
 
 function notDecoded(sub: X12_837Submission): X12ParseWarning[] {
-  return sub.warnings.filter((w) => w.code === WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED);
+  return sub.warnings.filter((w) => w.code === X12_WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED);
 }
 
 // The wire values every mismatch case below throws away: an $8,500 charge and
@@ -101,7 +101,7 @@ describe("#67: a service line whose SVx never decoded warns", () => {
     expect(line?.charge).toBeUndefined();
     expect(line?.units).toBeUndefined();
     // ... which is now announced rather than silent.
-    expect(codes(sub.warnings)).toContain(WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED);
+    expect(codes(sub.warnings)).toContain(X12_WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED);
   });
 
   it("🩺 an SV1 on a line the transaction resolved as Institutional warns", () => {
@@ -109,7 +109,7 @@ describe("#67: a service line whose SVx never decoded warns", () => {
     const line = sub.claims[0]?.serviceLines[0];
     expect(line?.variant).toBe("I");
     expect(line?.charge).toBeUndefined();
-    expect(codes(sub.warnings)).toContain(WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED);
+    expect(codes(sub.warnings)).toContain(X12_WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED);
   });
 
   it("🩺 an SV1 on a line the transaction resolved as Dental warns", () => {
@@ -117,7 +117,7 @@ describe("#67: a service line whose SVx never decoded warns", () => {
     const line = sub.claims[0]?.serviceLines[0];
     expect(line?.variant).toBe("D");
     expect(line?.charge).toBeUndefined();
-    expect(codes(sub.warnings)).toContain(WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED);
+    expect(codes(sub.warnings)).toContain(X12_WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED);
   });
 
   it("🩺 a caller-supplied `type` that disagrees with the document warns too", () => {
@@ -127,7 +127,7 @@ describe("#67: a service line whose SVx never decoded warns", () => {
     const line = sub.claims[0]?.serviceLines[0];
     expect(sub.variant).toBe("P");
     expect(line?.charge).toBeUndefined();
-    expect(codes(sub.warnings)).toContain(WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED);
+    expect(codes(sub.warnings)).toContain(X12_WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED);
   });
 
   it("🩺 an LX carrying no SVx at all is the same fabrication and warns", () => {
@@ -137,7 +137,7 @@ describe("#67: a service line whose SVx never decoded warns", () => {
     const line = sub.claims[0]?.serviceLines[0];
     expect(line?.charge).toBeUndefined();
     expect(line?.units).toBeUndefined();
-    expect(codes(sub.warnings)).toContain(WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED);
+    expect(codes(sub.warnings)).toContain(X12_WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED);
   });
 });
 
@@ -149,7 +149,7 @@ describe("#67: the matching SVx decodes and stays silent", () => {
     const line = sub.claims[0]?.serviceLines[0];
     expect(line?.charge?.toString()).toBe("8500");
     expect(line?.units?.toString()).toBe("4");
-    expect(codes(sub.warnings)).not.toContain(WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED);
+    expect(codes(sub.warnings)).not.toContain(X12_WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED);
   });
 
   it("SV2 on an Institutional line decodes the charge and the units, silently", () => {
@@ -157,7 +157,7 @@ describe("#67: the matching SVx decodes and stays silent", () => {
     const line = sub.claims[0]?.serviceLines[0];
     expect(line?.charge?.toString()).toBe("8500");
     expect(line?.units?.toString()).toBe("4");
-    expect(codes(sub.warnings)).not.toContain(WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED);
+    expect(codes(sub.warnings)).not.toContain(X12_WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED);
   });
 
   it("SV3 on a Dental line decodes the charge and the units, silently", () => {
@@ -165,7 +165,7 @@ describe("#67: the matching SVx decodes and stays silent", () => {
     const line = sub.claims[0]?.serviceLines[0];
     expect(line?.charge?.toString()).toBe("8500");
     expect(line?.units?.toString()).toBe("4");
-    expect(codes(sub.warnings)).not.toContain(WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED);
+    expect(codes(sub.warnings)).not.toContain(X12_WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED);
   });
 });
 
@@ -240,7 +240,7 @@ describe("#67: retention and counting are unchanged", () => {
     const { sub } = parse837("", claimBody(["DTP*472*D8*20260601~"]));
     expect(sub.variant).toBe("unknown");
     expect(sub.claims[0]?.serviceLines ?? []).toHaveLength(0);
-    expect(codes(sub.warnings)).toContain(WARNING_CODES.X12_837_UNKNOWN_VARIANT);
+    expect(codes(sub.warnings)).toContain(X12_WARNING_CODES.X12_837_UNKNOWN_VARIANT);
     expect(notDecoded(sub)).toHaveLength(0);
   });
 });

@@ -16,12 +16,12 @@ import { requireCallerArray } from "../src/builder/caller-array.js";
 import { implementedGuides } from "../src/transactions/shared/declared-guide.js";
 import {
   CORE_CODE_COMBINATION_UNEVALUATED_REASONS,
-  WARNING_CODES,
+  X12_WARNING_CODES,
   buildInterchange,
   checkCoreCodeCombination,
   checkServiceLineBalance,
   defineLoopSpec,
-  defineProfile,
+  defineX12Profile,
   get271Eligibility,
   get837Claims,
   getAllSegmentValues,
@@ -29,7 +29,7 @@ import {
   parseX12,
   serializeX12,
   type Delimiters,
-  type InterchangeSpec,
+  type InterchangeInput,
   type X12Interchange,
   type X12OrphanSegment,
   type X12RemitClaim,
@@ -39,7 +39,7 @@ import { buildInterchange as buildEnvelope } from "./_helpers/envelope.js";
 
 const DELIMS: Delimiters = { element: "*", repetition: "^", component: ":", segment: "~" };
 
-function interchangeSpec(overrides: Partial<InterchangeSpec> = {}): InterchangeSpec {
+function interchangeInput(overrides: Partial<InterchangeInput> = {}): InterchangeInput {
   return {
     senderId: "SENDER",
     receiverId: "RECEIVER",
@@ -70,22 +70,28 @@ function gs04(ix: X12Interchange): string | undefined {
 
 describe("buildInterchange: the GS-04 century window", () => {
   it("places a two-digit year of 50 or more in the 1900s", () => {
-    expect(gs04(buildInterchange(interchangeSpec({ interchangeDate: "990101" })))).toBe("19990101");
-    expect(gs04(buildInterchange(interchangeSpec({ interchangeDate: "500101" })))).toBe("19500101");
+    expect(gs04(buildInterchange(interchangeInput({ interchangeDate: "990101" })))).toBe(
+      "19990101",
+    );
+    expect(gs04(buildInterchange(interchangeInput({ interchangeDate: "500101" })))).toBe(
+      "19500101",
+    );
   });
 
   it("places a two-digit year under 50 in the 2000s", () => {
-    expect(gs04(buildInterchange(interchangeSpec({ interchangeDate: "490101" })))).toBe("20490101");
+    expect(gs04(buildInterchange(interchangeInput({ interchangeDate: "490101" })))).toBe(
+      "20490101",
+    );
   });
 
   it("passes a date that is not six characters to GS-04 unchanged", () => {
     // An eight-digit date no longer reaches here: ISA-09 holds six, so it is
     // refused rather than cut. A shorter shape still passes through.
-    expect(gs04(buildInterchange(interchangeSpec({ interchangeDate: "2501" })))).toBe("2501");
+    expect(gs04(buildInterchange(interchangeInput({ interchangeDate: "2501" })))).toBe("2501");
   });
 
   it("never invents a century for a date whose year is not numeric", () => {
-    expect(gs04(buildInterchange(interchangeSpec({ interchangeDate: "AB0101" })))).toBe("AB0101");
+    expect(gs04(buildInterchange(interchangeInput({ interchangeDate: "AB0101" })))).toBe("AB0101");
   });
 });
 
@@ -215,18 +221,18 @@ describe("getSegmentValue / getAllSegmentValues: path and delimiter edges", () =
   });
 });
 
-describe("defineProfile: lineage and option keys", () => {
+describe("defineX12Profile: lineage and option keys", () => {
   it("lists a name once when a profile extends a parent of the same name", () => {
-    const parent = defineProfile({ name: "synthetic-partner" });
-    const child = defineProfile({ name: "synthetic-partner", extends: parent });
+    const parent = defineX12Profile({ name: "synthetic-partner" });
+    const child = defineX12Profile({ name: "synthetic-partner", extends: parent });
     expect(child.lineage).toEqual(["synthetic-partner"]);
   });
 
   it("refuses an empty option key without a misleading 'did you mean' hint", () => {
     let message = "";
     try {
-      defineProfile({ name: "synthetic", "": true } as unknown as Parameters<
-        typeof defineProfile
+      defineX12Profile({ name: "synthetic", "": true } as unknown as Parameters<
+        typeof defineX12Profile
       >[0]);
     } catch (err) {
       message = (err as Error).message;
@@ -264,14 +270,16 @@ describe("validateHl: a top-level HL that names a parent", () => {
     const cleanTx = clean.groups[0]?.transactions[0];
     if (cleanTx === undefined) throw new Error("no transaction");
     const before = get271Eligibility(clean.delimiters, cleanTx);
-    expect(before?.warnings.map((w) => w.code)).not.toContain(WARNING_CODES.X12_HL_PARENT_MISMATCH);
+    expect(before?.warnings.map((w) => w.code)).not.toContain(
+      X12_WARNING_CODES.X12_HL_PARENT_MISMATCH,
+    );
 
     const ix = parseX12(fixture.replace("HL*1**20*1~", "HL*1*9*20*1~"));
     const tx = ix.groups[0]?.transactions[0];
     if (tx === undefined) throw new Error("no transaction");
     const eligibility = get271Eligibility(ix.delimiters, tx);
     expect(eligibility?.warnings.map((w) => w.code)).toContain(
-      WARNING_CODES.X12_HL_PARENT_MISMATCH,
+      X12_WARNING_CODES.X12_HL_PARENT_MISMATCH,
     );
   });
 });
@@ -288,7 +296,7 @@ describe("checkServiceLineBalance: a sparse service line list", () => {
     const claim = { serviceLines } as unknown as X12RemitClaim;
     const warnings = checkServiceLineBalance(claim, { segmentIndex: 10 });
     expect(warnings).toHaveLength(1);
-    expect(warnings[0]?.code).toBe(WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE);
+    expect(warnings[0]?.code).toBe(X12_WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE);
     expect(warnings[0]?.position.segmentIndex).toBe(12);
   });
 });
@@ -311,7 +319,7 @@ describe("checkCoreCodeCombination: a query that is not an object", () => {
 
 describe("buildInterchange: a segment whose id slot is undefined", () => {
   it("refuses with X12_BUILD_INVALID_SPEC instead of emitting a segment with no id", () => {
-    const spec = interchangeSpec();
+    const spec = interchangeInput();
     const group = spec.groups[0];
     const tx = group?.transactions[0];
     if (group === undefined || tx === undefined) throw new Error("spec shape");
@@ -338,7 +346,9 @@ describe("decodeSt03: a dangling release character in ST-03", () => {
       "ISA*00*          *00*          *ZZ*SENDER         *ZZ*RECEIVER       *250101*1200*^*00501*000000001*0*P*:~" +
       "GS*HC*S*R*20250101*1200*1*X*005010X222A2~ST*837*0001*005010X222A2?";
     const ix = parseX12(raw);
-    const dangling = ix.warnings.filter((w) => w.code === WARNING_CODES.X12_DANGLING_RELEASE_CHAR);
+    const dangling = ix.warnings.filter(
+      (w) => w.code === X12_WARNING_CODES.X12_DANGLING_RELEASE_CHAR,
+    );
     expect(dangling).toHaveLength(1);
     expect(dangling[0]?.position.elementIndex).toBe(3);
     const tx = ix.groups[0]?.transactions[0];

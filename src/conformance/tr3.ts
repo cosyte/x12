@@ -77,8 +77,9 @@ export type X12Tr3Adoption = "incorporated-by-reference" | "errata-in-practice" 
  * `directions` states what is implemented and NEVER implies the other
  * direction: a transaction this package only reads carries `["read"]` alone.
  *
- * `tr3` is `null` only where no implementation guide identifier names the
- * document at all, and `note` then says why.
+ * `tr3` is absent only where no implementation guide identifier names the
+ * document at all, and `note` then says why. An absent value is an omitted
+ * key: no row holds `null` or a key set to `undefined`.
  *
  * @example
  * ```ts
@@ -94,20 +95,20 @@ export type X12Tr3Adoption = "incorporated-by-reference" | "errata-in-practice" 
 export interface X12Tr3Conformance {
   /** Transaction set number, spelled as this package's export names spell it. */
   readonly transaction: string;
-  /** The variant within that transaction, or `null` where there is only one. */
-  readonly variant: string | null;
+  /** The variant within that transaction; absent where there is only one. */
+  readonly variant?: string;
   /** Human-readable document title. Never empty. */
   readonly title: string;
-  /** The identifier this package implements, errata suffix included. */
-  readonly tr3: string | null;
+  /** The identifier this package implements, errata suffix included; absent where none names it. */
+  readonly tr3?: string;
   /** The directions actually implemented. Never empty. */
   readonly directions: readonly X12Tr3Direction[];
   /** How `tr3` stands against 45 CFR 162.920. */
   readonly adoption: X12Tr3Adoption;
   /** Identifiers 45 CFR 162.920 names for this transaction; empty iff `not-adopted`. */
   readonly cfrAdopted: readonly string[];
-  /** Why this row is not the simple case, where it is not. Never an empty string. */
-  readonly note: string | null;
+  /** Why this row is not the simple case; absent where it is. Never an empty string. */
+  readonly note?: string;
 }
 
 /**
@@ -117,13 +118,13 @@ export interface X12Tr3Conformance {
 function tr3Row(row: X12Tr3Conformance): X12Tr3Conformance {
   return Object.freeze({
     transaction: row.transaction,
-    variant: row.variant,
+    ...(row.variant !== undefined ? { variant: row.variant } : {}),
     title: row.title,
-    tr3: row.tr3,
+    ...(row.tr3 !== undefined ? { tr3: row.tr3 } : {}),
     directions: Object.freeze([...row.directions]),
     adoption: row.adoption,
     cfrAdopted: Object.freeze([...row.cfrAdopted]),
-    note: row.note,
+    ...(row.note !== undefined ? { note: row.note } : {}),
   });
 }
 
@@ -192,7 +193,6 @@ const ATTACHMENTS_PERIOD =
 export const X12_TR3_CONFORMANCE: readonly X12Tr3Conformance[] = Object.freeze([
   tr3Row({
     transaction: "270",
-    variant: null,
     title: "Health Care Eligibility Benefit Inquiry",
     tr3: "005010X279A1",
     directions: READ_AND_BUILD,
@@ -202,7 +202,6 @@ export const X12_TR3_CONFORMANCE: readonly X12Tr3Conformance[] = Object.freeze([
   }),
   tr3Row({
     transaction: "271",
-    variant: null,
     title: "Health Care Eligibility Benefit Response",
     tr3: "005010X279A1",
     directions: READ_AND_BUILD,
@@ -212,7 +211,6 @@ export const X12_TR3_CONFORMANCE: readonly X12Tr3Conformance[] = Object.freeze([
   }),
   tr3Row({
     transaction: "275",
-    variant: null,
     title: "Additional Information to Support a Health Care Claim or Encounter",
     tr3: "006020X314",
     directions: READ_AND_BUILD,
@@ -227,7 +225,6 @@ export const X12_TR3_CONFORMANCE: readonly X12Tr3Conformance[] = Object.freeze([
   }),
   tr3Row({
     transaction: "276",
-    variant: null,
     title: "Health Care Claim Status Request",
     tr3: "005010X212",
     directions: READ_AND_BUILD,
@@ -237,7 +234,6 @@ export const X12_TR3_CONFORMANCE: readonly X12Tr3Conformance[] = Object.freeze([
   }),
   tr3Row({
     transaction: "277",
-    variant: null,
     title: "Health Care Claim Status Response",
     tr3: "005010X212",
     directions: READ_AND_BUILD,
@@ -281,7 +277,6 @@ export const X12_TR3_CONFORMANCE: readonly X12Tr3Conformance[] = Object.freeze([
     directions: READ_AND_BUILD,
     adoption: "incorporated-by-reference",
     cfrAdopted: ["005010X217", "005010X217E1"],
-    note: null,
   }),
   tr3Row({
     transaction: "278",
@@ -291,21 +286,17 @@ export const X12_TR3_CONFORMANCE: readonly X12Tr3Conformance[] = Object.freeze([
     directions: READ_AND_BUILD,
     adoption: "incorporated-by-reference",
     cfrAdopted: ["005010X217", "005010X217E1"],
-    note: null,
   }),
   tr3Row({
     transaction: "820",
-    variant: null,
     title: "Payroll Deducted and Other Group Premium Payment for Insurance Products",
     tr3: "005010X218",
     directions: READ_AND_BUILD,
     adoption: "incorporated-by-reference",
     cfrAdopted: ["005010X218"],
-    note: null,
   }),
   tr3Row({
     transaction: "834",
-    variant: null,
     title: "Benefit Enrollment and Maintenance",
     tr3: "005010X220A1",
     directions: READ_AND_BUILD,
@@ -318,7 +309,6 @@ export const X12_TR3_CONFORMANCE: readonly X12Tr3Conformance[] = Object.freeze([
   }),
   tr3Row({
     transaction: "835",
-    variant: null,
     title: "Health Care Claim Payment/Advice",
     tr3: "005010X221A1",
     directions: READ_AND_BUILD,
@@ -373,9 +363,7 @@ export const X12_TR3_CONFORMANCE: readonly X12Tr3Conformance[] = Object.freeze([
   }),
   tr3Row({
     transaction: "997",
-    variant: null,
     title: "Functional Acknowledgment",
-    tr3: null,
     directions: READ_AND_BUILD,
     adoption: "not-adopted",
     cfrAdopted: [],
@@ -386,7 +374,6 @@ export const X12_TR3_CONFORMANCE: readonly X12Tr3Conformance[] = Object.freeze([
   }),
   tr3Row({
     transaction: "999",
-    variant: null,
     title: "Implementation Acknowledgment",
     tr3: "005010X231A1",
     directions: READ_AND_BUILD,
@@ -399,9 +386,7 @@ export const X12_TR3_CONFORMANCE: readonly X12Tr3Conformance[] = Object.freeze([
   }),
   tr3Row({
     transaction: "TA1",
-    variant: null,
     title: "Interchange Acknowledgment",
-    tr3: null,
     directions: READ_AND_BUILD,
     adoption: "not-adopted",
     cfrAdopted: [],

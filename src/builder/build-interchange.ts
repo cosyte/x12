@@ -1,6 +1,6 @@
 /**
  * `buildInterchange` - the general-purpose, segment-level interchange builder
- * for `@cosyte/x12`. Given an {@link InterchangeSpec} (ISA identity + groups +
+ * for `@cosyte/x12`. Given an {@link InterchangeInput} (ISA identity + groups +
  * per-transaction body segments) it assembles a complete, spec-clean X12 byte
  * stream - owning every envelope mechanic the caller should never hand-roll:
  * the ISA fixed-width layout, the GS/GE/SE/IEA control segments, and the
@@ -18,7 +18,7 @@
  */
 
 import { X12_BUILD_ERROR_CODES, X12BuildError } from "./errors.js";
-import type { FunctionalGroupSpec, InterchangeSpec, TransactionSetSpec } from "./types.js";
+import type { FunctionalGroupInput, InterchangeInput, TransactionSetInput } from "./types.js";
 import { SegmentLog, builtInterchange } from "./assemble.js";
 import type { X12Interchange } from "../parser/types.js";
 import { requireCallerSegment } from "./caller-segment.js";
@@ -39,7 +39,7 @@ function refuseSpec(message: string): never {
 
 /**
  * Assemble a complete {@link X12Interchange} from a segment-level
- * {@link InterchangeSpec}. See the module header for the envelope mechanics
+ * {@link InterchangeInput}. See the module header for the envelope mechanics
  * the builder owns.
  *
  * @example
@@ -64,7 +64,7 @@ function refuseSpec(message: string): never {
  * });
  * ```
  */
-export function buildInterchange(spec: InterchangeSpec): X12Interchange {
+export function buildInterchange(spec: InterchangeInput): X12Interchange {
   const elementSeparator = spec.elementSeparator ?? "*";
   const repetitionSeparator = spec.repetitionSeparator ?? "^";
   const componentSeparator = spec.componentSeparator ?? ":";
@@ -167,8 +167,8 @@ export function buildInterchange(spec: InterchangeSpec): X12Interchange {
 
 /** @internal */
 function buildGroup(
-  group: FunctionalGroupSpec,
-  spec: InterchangeSpec,
+  group: FunctionalGroupInput,
+  spec: InterchangeInput,
   esc: (value: string) => string,
   elementSeparator: string,
   segmentTerminator: string,
@@ -234,7 +234,7 @@ function buildGroup(
   // 🩺 INDEX 0 IS THE LIBRARY'S OWN SEGMENT ID AND IS NEVER ESCAPED. A draft
   // mapped `esc` over the whole array and a refuter measured what that cost:
   // `esc` releases against the delimiter set the CALLER declared, and
-  // `InterchangeSpec` exposes all four, screened only for whitespace, control
+  // `InterchangeInput` exposes all four, screened only for whitespace, control
   // characters, emptiness and distinctness. A `componentSeparator` of `"S"` -
   // admissible today - turned the literal `"GS"` into `G?S`, so the group header
   // stopped being a `GS` at all: `groups.length` went 1 -> 0, five segments fell
@@ -246,10 +246,10 @@ function buildGroup(
   //
   // Read "literal" strictly. A draft wrote the wider form - "a segment id is a
   // structural byte this library owns, not caller content" - and a refuter
-  // measured it false 60 lines down: `SegmentSpec` is `[segmentId, ...elements]`
+  // measured it false 60 lines down: `SegmentInput` is `[segmentId, ...elements]`
   // supplied wholesale, so `buildTransaction`'s `segment.map(esc)` DOES release
   // a caller-supplied id, and `caller-segment.ts` says so explicitly. That
-  // disagreement with `SegmentSpec`'s own JSDoc predates this change and is
+  // disagreement with `SegmentInput`'s own JSDoc predates this change and is
   // unchanged by it.
   const gs = joinSeg(
     gsParts.map((value, index) => (index === 0 ? value : esc(value))),
@@ -277,7 +277,7 @@ function buildGroup(
 
 /** @internal */
 function buildTransaction(
-  tx: TransactionSetSpec,
+  tx: TransactionSetInput,
   esc: (value: string) => string,
   elementSeparator: string,
   segmentTerminator: string,

@@ -28,8 +28,8 @@ import type { X12Decimal } from "../../decimal.js";
  *
  * @example
  * ```ts
- * import type { Build835EnvelopeSpec } from "@cosyte/x12";
- * const env: Build835EnvelopeSpec = {
+ * import type { Build835EnvelopeInput } from "@cosyte/x12";
+ * const env: Build835EnvelopeInput = {
  *   senderId: "MEDICARE", receiverId: "SUBMITTER",
  *   interchangeDate: "260601", interchangeTime: "1200",
  *   interchangeControlNumber: "000000001",
@@ -37,7 +37,7 @@ import type { X12Decimal } from "../../decimal.js";
  * };
  * ```
  */
-export interface Build835EnvelopeSpec {
+export interface Build835EnvelopeInput {
   /** ISA-06 - interchange sender id (padded to 15 on emit). */
   readonly senderId: string;
   /** ISA-08 - interchange receiver id (padded to 15 on emit). */
@@ -83,9 +83,9 @@ export interface Build835EnvelopeSpec {
  *
  * @example
  * ```ts
- * import type { Build835PaymentSpec } from "@cosyte/x12";
+ * import type { Build835PaymentInput } from "@cosyte/x12";
  * import { X12Decimal } from "@cosyte/x12";
- * const bpr: Build835PaymentSpec = {
+ * const bpr: Build835PaymentInput = {
  *   transactionHandlingCode: "I",
  *   totalActualPayment: X12Decimal.fromString("450.00")!,
  *   creditDebitFlag: "C",
@@ -94,7 +94,7 @@ export interface Build835EnvelopeSpec {
  * };
  * ```
  */
-export interface Build835PaymentSpec {
+export interface Build835PaymentInput {
   /** BPR-01 - transaction handling code (`I` remittance + payment, `H` notification, …). */
   readonly transactionHandlingCode: string;
   /** BPR-02 - total actual provider payment amount. */
@@ -115,13 +115,13 @@ export interface Build835PaymentSpec {
  *
  * @example
  * ```ts
- * import type { Build835TraceSpec } from "@cosyte/x12";
- * const trn: Build835TraceSpec = {
+ * import type { Build835TraceInput } from "@cosyte/x12";
+ * const trn: Build835TraceInput = {
  *   traceTypeCode: "1", referenceId: "0012345", originatingCompanyId: "1512345678",
  * };
  * ```
  */
-export interface Build835TraceSpec {
+export interface Build835TraceInput {
   /** TRN-01 - trace type code (`1` current transaction trace numbers). */
   readonly traceTypeCode: string;
   /** TRN-02 - reference identification (the trace / check number). */
@@ -138,13 +138,13 @@ export interface Build835TraceSpec {
  *
  * @example
  * ```ts
- * import type { Build835AddressSpec } from "@cosyte/x12";
- * const a: Build835AddressSpec = {
+ * import type { Build835AddressInput } from "@cosyte/x12";
+ * const a: Build835AddressInput = {
  *   lines: ["123 PAYER WAY"], city: "BALTIMORE", state: "MD", postalCode: "21244",
  * };
  * ```
  */
-export interface Build835AddressSpec {
+export interface Build835AddressInput {
   /** N3 address lines (1-2). */
   readonly lines: readonly string[];
   /** N4-01 - city. */
@@ -164,11 +164,11 @@ export interface Build835AddressSpec {
  *
  * @example
  * ```ts
- * import type { Build835ReferenceSpec } from "@cosyte/x12";
- * const ref: Build835ReferenceSpec = { qualifier: "TJ", value: "123456789" };
+ * import type { Build835ReferenceInput } from "@cosyte/x12";
+ * const ref: Build835ReferenceInput = { qualifier: "TJ", value: "123456789" };
  * ```
  */
-export interface Build835ReferenceSpec {
+export interface Build835ReferenceInput {
   /** REF-01 - reference identification qualifier. */
   readonly qualifier: string;
   /** REF-02 - reference identification value. */
@@ -184,15 +184,15 @@ export interface Build835ReferenceSpec {
  *
  * @example
  * ```ts
- * import type { Build835ContactSpec } from "@cosyte/x12";
- * const per: Build835ContactSpec = {
+ * import type { Build835ContactInput } from "@cosyte/x12";
+ * const per: Build835ContactInput = {
  *   contactFunctionCode: "BL",
  *   name: "JANE COORDINATOR",
  *   communications: [{ qualifier: "TE", value: "5555550101" }],
  * };
  * ```
  */
-export interface Build835ContactSpec {
+export interface Build835ContactInput {
   /** PER-01 - contact function code (`BL` technical, `CX` claim office, …). */
   readonly contactFunctionCode: string;
   /** PER-02 - contact name. */
@@ -207,14 +207,14 @@ export interface Build835ContactSpec {
  *
  * @example
  * ```ts
- * import type { Build835PartySpec } from "@cosyte/x12";
- * const payer: Build835PartySpec = {
+ * import type { Build835PartyInput } from "@cosyte/x12";
+ * const payer: Build835PartyInput = {
  *   entityIdentifierCode: "PR", name: "MEDICARE PART A",
  *   address: { lines: ["123 PAYER WAY"], city: "BALTIMORE", state: "MD", postalCode: "21244" },
  * };
  * ```
  */
-export interface Build835PartySpec {
+export interface Build835PartyInput {
   /** N1-01 - entity identifier code (`PR` payer / `PE` payee). */
   readonly entityIdentifierCode: string;
   /** N1-02 - party name. */
@@ -224,11 +224,11 @@ export interface Build835PartySpec {
   /** N1-04 - identification code. */
   readonly idCode?: string;
   /** N3 + N4 address block. */
-  readonly address?: Build835AddressSpec;
+  readonly address?: Build835AddressInput;
   /** REF additional identifiers. */
-  readonly additionalIdentifiers?: readonly Build835ReferenceSpec[];
+  readonly additionalIdentifiers?: readonly Build835ReferenceInput[];
   /** PER contacts. */
-  readonly contacts?: readonly Build835ContactSpec[];
+  readonly contacts?: readonly Build835ContactInput[];
 }
 
 /**
@@ -238,14 +238,14 @@ export interface Build835PartySpec {
  *
  * @example
  * ```ts
- * import type { Build835PersonSpec } from "@cosyte/x12";
- * const patient: Build835PersonSpec = {
+ * import type { Build835PersonInput } from "@cosyte/x12";
+ * const patient: Build835PersonInput = {
  *   entityIdentifierCode: "QC", lastName: "PATIENT", firstName: "TEST",
  *   idQualifier: "MI", idCode: "MEMBER001",
  * };
  * ```
  */
-export interface Build835PersonSpec {
+export interface Build835PersonInput {
   /** NM1-01 - entity identifier code (`QC` patient / `IL` insured / `74` corrected). */
   readonly entityIdentifierCode: string;
   /** NM1-03 - last name / organization name. */
@@ -269,14 +269,14 @@ export interface Build835PersonSpec {
  *
  * @example
  * ```ts
- * import type { Build835ProviderSpec } from "@cosyte/x12";
- * const prov: Build835ProviderSpec = {
+ * import type { Build835ProviderInput } from "@cosyte/x12";
+ * const prov: Build835ProviderInput = {
  *   entityIdentifierCode: "82", name: "RENDERING PROVIDER INC",
  *   idQualifier: "XX", idCode: "1234567890",
  * };
  * ```
  */
-export interface Build835ProviderSpec {
+export interface Build835ProviderInput {
   /** NM1-01 - entity identifier code (`82` service provider). */
   readonly entityIdentifierCode: string;
   /** NM1-03 - organization name. */
@@ -295,14 +295,14 @@ export interface Build835ProviderSpec {
  *
  * @example
  * ```ts
- * import type { Build835AdjustmentSpec } from "@cosyte/x12";
+ * import type { Build835AdjustmentInput } from "@cosyte/x12";
  * import { X12Decimal } from "@cosyte/x12";
- * const cas: Build835AdjustmentSpec = {
+ * const cas: Build835AdjustmentInput = {
  *   groupCode: "PR", reasonCode: "1", amount: X12Decimal.fromString("50.00")!,
  * };
  * ```
  */
-export interface Build835AdjustmentSpec {
+export interface Build835AdjustmentInput {
   /** CAS-01 - claim adjustment group code (`CO`, `PR`, `OA`, `PI`). */
   readonly groupCode: string;
   /** Adjustment reason code (CARC). */
@@ -323,11 +323,11 @@ export interface Build835AdjustmentSpec {
  *
  * @example
  * ```ts
- * import type { Build835RemarkSpec } from "@cosyte/x12";
- * const lq: Build835RemarkSpec = { system: "HE", code: "N4" };
+ * import type { Build835RemarkInput } from "@cosyte/x12";
+ * const lq: Build835RemarkInput = { system: "HE", code: "N4" };
  * ```
  */
-export interface Build835RemarkSpec {
+export interface Build835RemarkInput {
   /** LQ-01 - code list qualifier code (`HE` healthcare remark / RARC, …). */
   readonly system: string;
   /** LQ-02 - industry code value. */
@@ -340,12 +340,12 @@ export interface Build835RemarkSpec {
  *
  * @example
  * ```ts
- * import type { Build835AmountSpec } from "@cosyte/x12";
+ * import type { Build835AmountInput } from "@cosyte/x12";
  * import { X12Decimal } from "@cosyte/x12";
- * const amt: Build835AmountSpec = { qualifier: "B6", amount: X12Decimal.fromString("450.00")! };
+ * const amt: Build835AmountInput = { qualifier: "B6", amount: X12Decimal.fromString("450.00")! };
  * ```
  */
-export interface Build835AmountSpec {
+export interface Build835AmountInput {
   /** AMT-01 - amount qualifier code (`AU`, `B6`, …). */
   readonly qualifier: string;
   /** AMT-02 - monetary amount. */
@@ -359,9 +359,9 @@ export interface Build835AmountSpec {
  *
  * @example
  * ```ts
- * import type { Build835ServiceLineSpec } from "@cosyte/x12";
+ * import type { Build835ServiceLineInput } from "@cosyte/x12";
  * import { X12Decimal } from "@cosyte/x12";
- * const line: Build835ServiceLineSpec = {
+ * const line: Build835ServiceLineInput = {
  *   productServiceIdQualifier: "HC", productServiceId: "99213",
  *   chargeAmount: X12Decimal.fromString("500.00")!,
  *   paymentAmount: X12Decimal.fromString("450.00")!,
@@ -369,7 +369,7 @@ export interface Build835AmountSpec {
  * };
  * ```
  */
-export interface Build835ServiceLineSpec {
+export interface Build835ServiceLineInput {
   /** SVC-01-1 - product/service ID qualifier (`HC`, `AD`, `N4`, `WK`, `IV`). */
   readonly productServiceIdQualifier: string;
   /** SVC-01-2 - product/service ID (the procedure code). */
@@ -384,7 +384,7 @@ export interface Build835ServiceLineSpec {
   readonly revenueCode?: string;
   /**
    * SVC-05 - Units of Service Paid Count. The count the payer actually
-   * adjudicated. Distinct from {@link Build835ServiceLineSpec.originalUnitsOfService},
+   * adjudicated. Distinct from {@link Build835ServiceLineInput.originalUnitsOfService},
    * which is what was submitted.
    */
   readonly paidUnitsOfService?: X12Decimal;
@@ -402,13 +402,13 @@ export interface Build835ServiceLineSpec {
   /** Service date end (DTM*151). */
   readonly serviceDateEnd?: string;
   /** Line-level CAS adjustments. */
-  readonly adjustments?: readonly Build835AdjustmentSpec[];
+  readonly adjustments?: readonly Build835AdjustmentInput[];
   /** Line-level REF identifiers. */
-  readonly references?: readonly Build835ReferenceSpec[];
+  readonly references?: readonly Build835ReferenceInput[];
   /** Line-level AMT amounts. */
-  readonly amounts?: readonly Build835AmountSpec[];
+  readonly amounts?: readonly Build835AmountInput[];
   /** Line-level LQ remarks. */
-  readonly remarks?: readonly Build835RemarkSpec[];
+  readonly remarks?: readonly Build835RemarkInput[];
 }
 
 /**
@@ -419,9 +419,9 @@ export interface Build835ServiceLineSpec {
  *
  * @example
  * ```ts
- * import type { Build835ClaimSpec } from "@cosyte/x12";
+ * import type { Build835ClaimInput } from "@cosyte/x12";
  * import { X12Decimal } from "@cosyte/x12";
- * const claim: Build835ClaimSpec = {
+ * const claim: Build835ClaimInput = {
  *   patientControlNumber: "PT-ACCT-001", claimStatusCode: "1",
  *   totalChargeAmount: X12Decimal.fromString("500.00")!,
  *   totalPaymentAmount: X12Decimal.fromString("450.00")!,
@@ -429,7 +429,7 @@ export interface Build835ServiceLineSpec {
  * };
  * ```
  */
-export interface Build835ClaimSpec {
+export interface Build835ClaimInput {
   /** CLP-01 - patient control number. */
   readonly patientControlNumber: string;
   /** CLP-02 - claim status code. */
@@ -449,29 +449,29 @@ export interface Build835ClaimSpec {
   /** CLP-08-3 - claim frequency code. */
   readonly claimFrequencyCode?: string;
   /** Claim-level CAS adjustments. */
-  readonly adjustments?: readonly Build835AdjustmentSpec[];
+  readonly adjustments?: readonly Build835AdjustmentInput[];
   /** NM1*QC patient. */
-  readonly patient?: Build835PersonSpec;
+  readonly patient?: Build835PersonInput;
   /** NM1*IL subscriber. */
-  readonly subscriber?: Build835PersonSpec;
+  readonly subscriber?: Build835PersonInput;
   /** NM1*74 corrected patient. */
-  readonly correctedPatient?: Build835PersonSpec;
+  readonly correctedPatient?: Build835PersonInput;
   /** NM1*82 service provider. */
-  readonly serviceProvider?: Build835ProviderSpec;
+  readonly serviceProvider?: Build835ProviderInput;
   /** A second NM1*82 (rendering provider). */
-  readonly renderingProvider?: Build835ProviderSpec;
+  readonly renderingProvider?: Build835ProviderInput;
   /** DTM*232 statement-from date. */
   readonly servicePeriodStart?: string;
   /** DTM*233 statement-to date. */
   readonly servicePeriodEnd?: string;
   /** Claim-level REF identifiers. */
-  readonly references?: readonly Build835ReferenceSpec[];
+  readonly references?: readonly Build835ReferenceInput[];
   /** Claim-level AMT amounts. */
-  readonly amounts?: readonly Build835AmountSpec[];
+  readonly amounts?: readonly Build835AmountInput[];
   /** Claim-level LQ remarks. */
-  readonly remarks?: readonly Build835RemarkSpec[];
+  readonly remarks?: readonly Build835RemarkInput[];
   /** Loop 2110 service lines. */
-  readonly serviceLines?: readonly Build835ServiceLineSpec[];
+  readonly serviceLines?: readonly Build835ServiceLineInput[];
 }
 
 /**
@@ -483,15 +483,15 @@ export interface Build835ClaimSpec {
  *
  * @example
  * ```ts
- * import type { Build835ProviderAdjustmentSpec } from "@cosyte/x12";
+ * import type { Build835ProviderAdjustmentInput } from "@cosyte/x12";
  * import { X12Decimal } from "@cosyte/x12";
- * const plb: Build835ProviderAdjustmentSpec = {
+ * const plb: Build835ProviderAdjustmentInput = {
  *   providerId: "1234567890", fiscalPeriodDate: "20261231",
  *   reasonCode: "WO", subCode: "PRIOR-CLAIM-X", amount: X12Decimal.fromString("50.00")!,
  * };
  * ```
  */
-export interface Build835ProviderAdjustmentSpec {
+export interface Build835ProviderAdjustmentInput {
   /** PLB-01 - provider identifier. */
   readonly providerId: string;
   /** PLB-02 - fiscal period date (CCYYMMDD). */
@@ -513,8 +513,8 @@ export interface Build835ProviderAdjustmentSpec {
  *
  * @example
  * ```ts
- * import { build835, X12Decimal, type Build835Spec } from "@cosyte/x12";
- * const spec: Build835Spec = {
+ * import { build835, X12Decimal, type Build835Input } from "@cosyte/x12";
+ * const spec: Build835Input = {
  *   envelope: {
  *     senderId: "MEDICARE", receiverId: "SUBMITTER",
  *     interchangeDate: "260601", interchangeTime: "1200",
@@ -540,19 +540,19 @@ export interface Build835ProviderAdjustmentSpec {
  * const ix = build835(spec);
  * ```
  */
-export interface Build835Spec {
+export interface Build835Input {
   /** Interchange / group / transaction identity. */
-  readonly envelope: Build835EnvelopeSpec;
+  readonly envelope: Build835EnvelopeInput;
   /** BPR payment header. */
-  readonly payment: Build835PaymentSpec;
+  readonly payment: Build835PaymentInput;
   /** TRN traces (≥ 1 required). */
-  readonly traces: readonly Build835TraceSpec[];
+  readonly traces: readonly Build835TraceInput[];
   /** Loop 1000A payer party (N1*PR). */
-  readonly payer?: Build835PartySpec;
+  readonly payer?: Build835PartyInput;
   /** Loop 1000B payee party (N1*PE). */
-  readonly payee?: Build835PartySpec;
+  readonly payee?: Build835PartyInput;
   /** Loop 2100 claim payments. */
-  readonly claims: readonly Build835ClaimSpec[];
+  readonly claims: readonly Build835ClaimInput[];
   /** PLB provider-level adjustments. */
-  readonly providerAdjustments?: readonly Build835ProviderAdjustmentSpec[];
+  readonly providerAdjustments?: readonly Build835ProviderAdjustmentInput[];
 }

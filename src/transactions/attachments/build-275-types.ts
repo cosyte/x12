@@ -17,8 +17,8 @@
  *
  * @example
  * ```ts
- * import type { Build275Spec } from "@cosyte/x12";
- * const spec: Build275Spec = {
+ * import type { Build275Input } from "@cosyte/x12";
+ * const spec: Build275Input = {
  *   envelope: {
  *     senderId: "CLINIC", receiverId: "PAYER",
  *     interchangeDate: "260601", interchangeTime: "1200",
@@ -33,15 +33,15 @@
  * };
  * ```
  */
-export interface Build275Spec {
+export interface Build275Input {
   /** The interchange, group and transaction set envelope. */
-  readonly envelope: Build275EnvelopeSpec;
+  readonly envelope: Build275EnvelopeInput;
   /** The heading's BGN, written first where given. */
-  readonly beginning?: Build275BeginningSpec;
+  readonly beginning?: Build275BeginningInput;
   /** The heading's NM1 names, written before the first line. */
-  readonly entities?: readonly Build275EntitySpec[];
+  readonly entities?: readonly Build275EntityInput[];
   /** The LX lines, each carrying its attachments. At least one attachment in all. */
-  readonly lines: readonly Build275LineSpec[];
+  readonly lines: readonly Build275LineInput[];
 }
 
 /**
@@ -51,8 +51,8 @@ export interface Build275Spec {
  *
  * @example
  * ```ts
- * import type { Build275EnvelopeSpec } from "@cosyte/x12";
- * const envelope: Build275EnvelopeSpec = {
+ * import type { Build275EnvelopeInput } from "@cosyte/x12";
+ * const envelope: Build275EnvelopeInput = {
  *   senderId: "CLINIC", receiverId: "PAYER",
  *   interchangeDate: "260601", interchangeTime: "1200",
  *   interchangeControlNumber: "000000001", groupControlNumber: "1",
@@ -60,7 +60,7 @@ export interface Build275Spec {
  * };
  * ```
  */
-export interface Build275EnvelopeSpec {
+export interface Build275EnvelopeInput {
   /** ISA-06, interchange sender id (padded to 15 on emit). */
   readonly senderId: string;
   /** ISA-08, interchange receiver id (padded to 15 on emit). */
@@ -106,11 +106,11 @@ export interface Build275EnvelopeSpec {
  *
  * @example
  * ```ts
- * import type { Build275BeginningSpec } from "@cosyte/x12";
- * const bgn: Build275BeginningSpec = { transactionSetPurposeCode: "02", referenceId: "ATTACH-0001", date: "20260601" };
+ * import type { Build275BeginningInput } from "@cosyte/x12";
+ * const bgn: Build275BeginningInput = { transactionSetPurposeCode: "02", referenceId: "ATTACH-0001", date: "20260601" };
  * ```
  */
-export interface Build275BeginningSpec {
+export interface Build275BeginningInput {
   /** BGN-01. */
   readonly transactionSetPurposeCode: string;
   /** BGN-02. */
@@ -136,11 +136,11 @@ export interface Build275BeginningSpec {
  *
  * @example
  * ```ts
- * import type { Build275EntitySpec } from "@cosyte/x12";
- * const payer: Build275EntitySpec = { entityIdentifierCode: "PR", entityTypeQualifier: "2", lastOrOrganizationName: "PAYER ONE" };
+ * import type { Build275EntityInput } from "@cosyte/x12";
+ * const payer: Build275EntityInput = { entityIdentifierCode: "PR", entityTypeQualifier: "2", lastOrOrganizationName: "PAYER ONE" };
  * ```
  */
-export interface Build275EntitySpec {
+export interface Build275EntityInput {
   /** NM1-01. */
   readonly entityIdentifierCode: string;
   /** NM1-02. */
@@ -166,23 +166,23 @@ export interface Build275EntitySpec {
  *
  * @example
  * ```ts
- * import type { Build275LineSpec } from "@cosyte/x12";
- * const line: Build275LineSpec = {
+ * import type { Build275LineInput } from "@cosyte/x12";
+ * const line: Build275LineInput = {
  *   trace: { traceTypeCode: "2", referenceId: "TRACE-0001" },
  *   references: [{ qualifier: "1K", value: "PCN0001" }],
  *   attachments: [{ filterCode: "B64", data: "U1lOVEhFVElD" }],
  * };
  * ```
  */
-export interface Build275LineSpec {
+export interface Build275LineInput {
   /** The line's TRN. */
-  readonly trace?: Build275TraceSpec;
+  readonly trace?: Build275TraceInput;
   /** The line's STC. */
-  readonly status?: Build275StatusSpec;
+  readonly status?: Build275StatusInput;
   /** The line's REF segments. */
-  readonly references?: readonly Build275ReferenceSpec[];
+  readonly references?: readonly Build275ReferenceInput[];
   /** The line's attachments, one BDS each, written last. */
-  readonly attachments?: readonly Build275AttachmentSpec[];
+  readonly attachments?: readonly Build275AttachmentInput[];
 }
 
 /**
@@ -190,11 +190,11 @@ export interface Build275LineSpec {
  *
  * @example
  * ```ts
- * import type { Build275TraceSpec } from "@cosyte/x12";
- * const trace: Build275TraceSpec = { traceTypeCode: "2", referenceId: "TRACE-0001" };
+ * import type { Build275TraceInput } from "@cosyte/x12";
+ * const trace: Build275TraceInput = { traceTypeCode: "2", referenceId: "TRACE-0001" };
  * ```
  */
-export interface Build275TraceSpec {
+export interface Build275TraceInput {
   /** TRN-01. */
   readonly traceTypeCode: string;
   /** TRN-02. */
@@ -211,15 +211,15 @@ export interface Build275TraceSpec {
  *
  * @example
  * ```ts
- * import type { Build275StatusSpec } from "@cosyte/x12";
- * const status: Build275StatusSpec = {
+ * import type { Build275StatusInput } from "@cosyte/x12";
+ * const status: Build275StatusInput = {
  *   codes: [{ categoryCode: "R4", statusCode: "18842-5", codeListQualifier: "LOI" }],
  * };
  * ```
  */
-export interface Build275StatusSpec {
+export interface Build275StatusInput {
   /** One to three C043 composites. */
-  readonly codes: readonly Build275StatusCodeSpec[];
+  readonly codes: readonly Build275StatusCodeInput[];
   /** STC-02. */
   readonly statusEffectiveDate?: string;
   /** STC-03. */
@@ -233,11 +233,11 @@ export interface Build275StatusSpec {
  *
  * @example
  * ```ts
- * import type { Build275StatusCodeSpec } from "@cosyte/x12";
- * const code: Build275StatusCodeSpec = { categoryCode: "R4", statusCode: "18842-5", codeListQualifier: "LOI" };
+ * import type { Build275StatusCodeInput } from "@cosyte/x12";
+ * const code: Build275StatusCodeInput = { categoryCode: "R4", statusCode: "18842-5", codeListQualifier: "LOI" };
  * ```
  */
-export interface Build275StatusCodeSpec {
+export interface Build275StatusCodeInput {
   /** C043-01. */
   readonly categoryCode: string;
   /** C043-02. */
@@ -253,11 +253,11 @@ export interface Build275StatusCodeSpec {
  *
  * @example
  * ```ts
- * import type { Build275ReferenceSpec } from "@cosyte/x12";
- * const pcn: Build275ReferenceSpec = { qualifier: "1K", value: "PCN0001" };
+ * import type { Build275ReferenceInput } from "@cosyte/x12";
+ * const pcn: Build275ReferenceInput = { qualifier: "1K", value: "PCN0001" };
  * ```
  */
-export interface Build275ReferenceSpec {
+export interface Build275ReferenceInput {
   /** REF-01. */
   readonly qualifier: string;
   /** REF-02. */
@@ -274,11 +274,11 @@ export interface Build275ReferenceSpec {
  *
  * @example
  * ```ts
- * import type { Build275AttachmentSpec } from "@cosyte/x12";
- * const a: Build275AttachmentSpec = { filterCode: "B64", data: "U1lOVEhFVElD" };
+ * import type { Build275AttachmentInput } from "@cosyte/x12";
+ * const a: Build275AttachmentInput = { filterCode: "B64", data: "U1lOVEhFVElD" };
  * ```
  */
-export interface Build275AttachmentSpec {
+export interface Build275AttachmentInput {
   /** BDS-01, exactly three characters. */
   readonly filterCode: string;
   /** BDS-03, at least one octet. */

@@ -1,6 +1,6 @@
 /**
  * Tier-2 warning registry and factories for the `@cosyte/x12` parser
- * pipeline. Consumers compare `warning.code === WARNING_CODES.<CODE>` to
+ * pipeline. Consumers compare `warning.code === X12_WARNING_CODES.<CODE>` to
  * narrow and react; the parser uses the factories here to construct every
  * warning it emits so messages, payload shape, and positional context stay
  * consistent across stages.
@@ -35,10 +35,9 @@
  * decided it may handle PHI goes to read them. The diagnostic says *what*
  * is wrong and *where*; the model says what the bytes were.
  *
- * `X12ParseError.snippet` on a **Tier-3 fatal** is the one deliberate
- * exception in the library, and it is bounded to 64 characters. Warnings
- * have no `snippet`, and a strict-mode escalation of a warning carries none
- * either. See `KNOWN-LIMITATIONS.md`.
+ * `X12ParseError` holds to the same rule: a fatal and a strict-mode
+ * escalation each carry a code and a position, and its deprecated `snippet`
+ * is always the empty string.
  */
 
 import { wireLookup } from "./lookup.js";
@@ -52,14 +51,14 @@ import type { X12Position } from "./types.js";
  *
  * @example
  * ```ts
- * import { parseX12, WARNING_CODES } from "@cosyte/x12";
+ * import { parseX12, X12_WARNING_CODES } from "@cosyte/x12";
  * const ix = parseX12(raw);
- * if (ix.warnings.some((w) => w.code === WARNING_CODES.X12_PRE_005010)) {
+ * if (ix.warnings.some((w) => w.code === X12_WARNING_CODES.X12_PRE_005010)) {
  *   // sender is on a pre-005010 version family
  * }
  * ```
  */
-export const WARNING_CODES = {
+export const X12_WARNING_CODES = {
   X12_CONTROL_NUMBER_MISMATCH: "X12_CONTROL_NUMBER_MISMATCH",
   X12_PRE_005010: "X12_PRE_005010",
   X12_ISA_EXTRA_ELEMENT_SEPARATOR: "X12_ISA_EXTRA_ELEMENT_SEPARATOR",
@@ -135,9 +134,16 @@ export const WARNING_CODES = {
 } as const;
 
 /**
+ * The former name of {@link X12_WARNING_CODES}, the same object.
+ *
+ * @deprecated Use `X12_WARNING_CODES`. This name is removed in the next minor release.
+ */
+export const WARNING_CODES: typeof X12_WARNING_CODES = X12_WARNING_CODES;
+
+/**
  * Discriminant type for `X12ParseWarning.code`. Narrowing a warning by this
  * code lets consumers write exhaustive `switch` blocks and guarantees a
- * typo-free comparison against the `WARNING_CODES` registry.
+ * typo-free comparison against the `X12_WARNING_CODES` registry.
  *
  * @example
  * ```ts
@@ -153,7 +159,7 @@ export const WARNING_CODES = {
  * }
  * ```
  */
-export type X12WarningCode = (typeof WARNING_CODES)[keyof typeof WARNING_CODES];
+export type X12WarningCode = (typeof X12_WARNING_CODES)[keyof typeof X12_WARNING_CODES];
 
 /**
  * Which header/trailer control-number pair disagreed. A library-owned
@@ -751,7 +757,7 @@ export function controlNumberMismatch(
   pair: X12ControlNumberPair,
 ): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH,
+    code: X12_WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH,
     message: CONTROL_NUMBER_PAIR_MESSAGES[pair],
     position,
   };
@@ -780,7 +786,7 @@ export function controlNumberMismatch(
  */
 export function pre005010(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_PRE_005010,
+    code: X12_WARNING_CODES.X12_PRE_005010,
     message: WARNING_MESSAGES.X12_PRE_005010,
     position,
   };
@@ -818,7 +824,7 @@ export function pre005010(position: X12Position): X12ParseWarning {
  */
 export function isaExtraElementSeparator(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_ISA_EXTRA_ELEMENT_SEPARATOR,
+    code: X12_WARNING_CODES.X12_ISA_EXTRA_ELEMENT_SEPARATOR,
     message: WARNING_MESSAGES.X12_ISA_EXTRA_ELEMENT_SEPARATOR,
     position,
   };
@@ -838,7 +844,7 @@ export function isaExtraElementSeparator(position: X12Position): X12ParseWarning
  */
 export function groupCountMismatch(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
+    code: X12_WARNING_CODES.X12_GROUP_COUNT_MISMATCH,
     message: WARNING_MESSAGES.X12_GROUP_COUNT_MISMATCH,
     position,
   };
@@ -857,7 +863,7 @@ export function groupCountMismatch(position: X12Position): X12ParseWarning {
  */
 export function transactionCountMismatch(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_TRANSACTION_COUNT_MISMATCH,
+    code: X12_WARNING_CODES.X12_TRANSACTION_COUNT_MISMATCH,
     message: WARNING_MESSAGES.X12_TRANSACTION_COUNT_MISMATCH,
     position,
   };
@@ -879,7 +885,7 @@ export function transactionCountMismatch(position: X12Position): X12ParseWarning
  */
 export function segmentCountMismatch(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_SEGMENT_COUNT_MISMATCH,
+    code: X12_WARNING_CODES.X12_SEGMENT_COUNT_MISMATCH,
     message: WARNING_MESSAGES.X12_SEGMENT_COUNT_MISMATCH,
     position,
   };
@@ -902,7 +908,7 @@ export function segmentCountMismatch(position: X12Position): X12ParseWarning {
  */
 export function trailingGarbage(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_TRAILING_GARBAGE,
+    code: X12_WARNING_CODES.X12_TRAILING_GARBAGE,
     message: WARNING_MESSAGES.X12_TRAILING_GARBAGE,
     position,
   };
@@ -922,7 +928,7 @@ export function trailingGarbage(position: X12Position): X12ParseWarning {
  */
 export function missingIea(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_MISSING_IEA,
+    code: X12_WARNING_CODES.X12_MISSING_IEA,
     message: WARNING_MESSAGES.X12_MISSING_IEA,
     position,
   };
@@ -942,7 +948,7 @@ export function missingIea(position: X12Position): X12ParseWarning {
  */
 export function missingGe(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_MISSING_GE,
+    code: X12_WARNING_CODES.X12_MISSING_GE,
     message: WARNING_MESSAGES.X12_MISSING_GE,
     position,
   };
@@ -962,7 +968,7 @@ export function missingGe(position: X12Position): X12ParseWarning {
  */
 export function missingSe(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_MISSING_SE,
+    code: X12_WARNING_CODES.X12_MISSING_SE,
     message: WARNING_MESSAGES.X12_MISSING_SE,
     position,
   };
@@ -984,7 +990,7 @@ export function missingSe(position: X12Position): X12ParseWarning {
  */
 export function danglingReleaseChar(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_DANGLING_RELEASE_CHAR,
+    code: X12_WARNING_CODES.X12_DANGLING_RELEASE_CHAR,
     message: WARNING_MESSAGES.X12_DANGLING_RELEASE_CHAR,
     position,
   };
@@ -1019,7 +1025,7 @@ export function unexpectedSegment(
   context: X12UnexpectedSegmentContext,
 ): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_UNEXPECTED_SEGMENT,
+    code: X12_WARNING_CODES.X12_UNEXPECTED_SEGMENT,
     message: UNEXPECTED_SEGMENT_MESSAGES[context],
     position,
   };
@@ -1050,7 +1056,7 @@ export function remitBalanceMismatch(
   invariant: X12BalanceInvariant,
 ): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
+    code: X12_WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
     message: BALANCE_INVARIANT_MESSAGES[invariant],
     position,
   };
@@ -1083,7 +1089,7 @@ export function balanceNotEvaluable(
   invariant: X12BalanceInvariant,
 ): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE,
+    code: X12_WARNING_CODES.X12_835_BALANCE_NOT_EVALUABLE,
     message: BALANCE_NOT_EVALUABLE_MESSAGES[invariant],
     position,
   };
@@ -1104,7 +1110,7 @@ export function balanceNotEvaluable(
  */
 export function unknownCarc(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_UNKNOWN_CARC,
+    code: X12_WARNING_CODES.X12_UNKNOWN_CARC,
     message: WARNING_MESSAGES.X12_UNKNOWN_CARC,
     position,
   };
@@ -1123,7 +1129,7 @@ export function unknownCarc(position: X12Position): X12ParseWarning {
  */
 export function unknownRarc(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_UNKNOWN_RARC,
+    code: X12_WARNING_CODES.X12_UNKNOWN_RARC,
     message: WARNING_MESSAGES.X12_UNKNOWN_RARC,
     position,
   };
@@ -1145,7 +1151,7 @@ export function unknownRarc(position: X12Position): X12ParseWarning {
  */
 export function hlParentMismatch(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_HL_PARENT_MISMATCH,
+    code: X12_WARNING_CODES.X12_HL_PARENT_MISMATCH,
     message: WARNING_MESSAGES.X12_HL_PARENT_MISMATCH,
     position,
   };
@@ -1166,7 +1172,7 @@ export function hlParentMismatch(position: X12Position): X12ParseWarning {
  */
 export function hlParentLevelInvalid(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_HL_PARENT_LEVEL_INVALID,
+    code: X12_WARNING_CODES.X12_HL_PARENT_LEVEL_INVALID,
     message: WARNING_MESSAGES.X12_HL_PARENT_LEVEL_INVALID,
     position,
   };
@@ -1188,7 +1194,7 @@ export function hlParentLevelInvalid(position: X12Position): X12ParseWarning {
  */
 export function unknownHiQualifier(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER,
+    code: X12_WARNING_CODES.X12_UNKNOWN_HI_QUALIFIER,
     message: WARNING_MESSAGES.X12_UNKNOWN_HI_QUALIFIER,
     position,
   };
@@ -1212,7 +1218,7 @@ export function unknownHiQualifier(position: X12Position): X12ParseWarning {
  */
 export function missingRequiredLoop(position: X12Position, loop: X12RequiredLoop): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_MISSING_REQUIRED_LOOP,
+    code: X12_WARNING_CODES.X12_MISSING_REQUIRED_LOOP,
     message: REQUIRED_LOOP_MESSAGES[loop],
     position,
   };
@@ -1244,7 +1250,7 @@ export function missingRequiredLoop(position: X12Position, loop: X12RequiredLoop
  */
 export function unknown837Variant(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_837_UNKNOWN_VARIANT,
+    code: X12_WARNING_CODES.X12_837_UNKNOWN_VARIANT,
     message: WARNING_MESSAGES.X12_837_UNKNOWN_VARIANT,
     position,
   };
@@ -1283,7 +1289,7 @@ export function unknown837Variant(position: X12Position): X12ParseWarning {
  */
 export function ambiguous837Variant(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_837_AMBIGUOUS_VARIANT,
+    code: X12_WARNING_CODES.X12_837_AMBIGUOUS_VARIANT,
     message: WARNING_MESSAGES.X12_837_AMBIGUOUS_VARIANT,
     position,
   };
@@ -1310,7 +1316,7 @@ export function ambiguous837Variant(position: X12Position): X12ParseWarning {
  */
 export function serviceLineNotDecoded(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED,
+    code: X12_WARNING_CODES.X12_837_SERVICE_LINE_NOT_DECODED,
     message: WARNING_MESSAGES.X12_837_SERVICE_LINE_NOT_DECODED,
     position,
   };
@@ -1339,7 +1345,7 @@ export function serviceLineNotDecoded(position: X12Position): X12ParseWarning {
  */
 export function serviceLineDropped(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_837_SERVICE_LINE_DROPPED,
+    code: X12_WARNING_CODES.X12_837_SERVICE_LINE_DROPPED,
     message: WARNING_MESSAGES.X12_837_SERVICE_LINE_DROPPED,
     position,
   };
@@ -1379,7 +1385,7 @@ export function serviceLineDropped(position: X12Position): X12ParseWarning {
  */
 export function serviceSegmentWithoutLx(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_837_SERVICE_SEGMENT_WITHOUT_LX,
+    code: X12_WARNING_CODES.X12_837_SERVICE_SEGMENT_WITHOUT_LX,
     message: WARNING_MESSAGES.X12_837_SERVICE_SEGMENT_WITHOUT_LX,
     position,
   };
@@ -1432,7 +1438,7 @@ export function serviceSegmentWithoutLx(position: X12Position): X12ParseWarning 
  */
 export function serviceSegmentRepeated(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_837_SERVICE_SEGMENT_REPEATED,
+    code: X12_WARNING_CODES.X12_837_SERVICE_SEGMENT_REPEATED,
     message: WARNING_MESSAGES.X12_837_SERVICE_SEGMENT_REPEATED,
     position,
   };
@@ -1468,7 +1474,7 @@ export function serviceSegmentRepeated(position: X12Position): X12ParseWarning {
  */
 export function entitySegmentDiscardedAfterLx(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_837_ENTITY_SEGMENT_DISCARDED_AFTER_LX,
+    code: X12_WARNING_CODES.X12_837_ENTITY_SEGMENT_DISCARDED_AFTER_LX,
     message: WARNING_MESSAGES.X12_837_ENTITY_SEGMENT_DISCARDED_AFTER_LX,
     position,
   };
@@ -1507,7 +1513,7 @@ export function entitySegmentDiscardedAfterLx(position: X12Position): X12ParseWa
  */
 export function payToAddressRepeated(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_837_PAY_TO_ADDRESS_REPEATED,
+    code: X12_WARNING_CODES.X12_837_PAY_TO_ADDRESS_REPEATED,
     message: WARNING_MESSAGES.X12_837_PAY_TO_ADDRESS_REPEATED,
     position,
   };
@@ -1528,7 +1534,7 @@ export function payToAddressRepeated(position: X12Position): X12ParseWarning {
  */
 export function unknownClaimStatusCategory(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_UNKNOWN_CLAIM_STATUS_CATEGORY,
+    code: X12_WARNING_CODES.X12_UNKNOWN_CLAIM_STATUS_CATEGORY,
     message: WARNING_MESSAGES.X12_UNKNOWN_CLAIM_STATUS_CATEGORY,
     position,
   };
@@ -1548,7 +1554,7 @@ export function unknownClaimStatusCategory(position: X12Position): X12ParseWarni
  */
 export function unknownClaimStatus(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_UNKNOWN_CLAIM_STATUS,
+    code: X12_WARNING_CODES.X12_UNKNOWN_CLAIM_STATUS,
     message: WARNING_MESSAGES.X12_UNKNOWN_CLAIM_STATUS,
     position,
   };
@@ -1572,7 +1578,7 @@ export function unknownClaimStatus(position: X12Position): X12ParseWarning {
  */
 export function unknownMaintenanceType(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_834_UNKNOWN_MAINTENANCE_TYPE,
+    code: X12_WARNING_CODES.X12_834_UNKNOWN_MAINTENANCE_TYPE,
     message: WARNING_MESSAGES.X12_834_UNKNOWN_MAINTENANCE_TYPE,
     position,
   };
@@ -1595,10 +1601,9 @@ export function unknownMaintenanceType(position: X12Position): X12ParseWarning {
  * `position.elementIndex` is the 1-indexed element that failed, so a
  * consumer can go read the verbatim bytes off the segment. The message
  * takes NO discriminant and deliberately does not name what landed in the
- * slot instead: this library's own readers now either leave the slot
- * `undefined` or drop the row entirely, and a reader built on
- * {@link "./segment.js".elementDecimalOrZero} still substitutes
- * `X12Decimal.ZERO`. The one thing true of all of them is that whatever
+ * slot instead: this library's own readers either leave the slot
+ * `undefined` or drop the row entirely, and a reader of the caller's own may
+ * do something else. The one thing true of all of them is that whatever
  * occupies that slot is not the sender's. Read the model field itself to
  * see which happened.
  *
@@ -1610,7 +1615,7 @@ export function unknownMaintenanceType(position: X12Position): X12ParseWarning {
  */
 export function unparseableDecimal(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_UNPARSEABLE_DECIMAL,
+    code: X12_WARNING_CODES.X12_UNPARSEABLE_DECIMAL,
     message: WARNING_MESSAGES.X12_UNPARSEABLE_DECIMAL,
     position,
   };
@@ -1657,7 +1662,7 @@ export function unparseableDecimal(position: X12Position): X12ParseWarning {
  */
 export function amountRowDropped(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_AMOUNT_ROW_DROPPED,
+    code: X12_WARNING_CODES.X12_AMOUNT_ROW_DROPPED,
     message: WARNING_MESSAGES.X12_AMOUNT_ROW_DROPPED,
     position,
   };
@@ -1709,7 +1714,7 @@ export function amountRowDropped(position: X12Position): X12ParseWarning {
  */
 export function statedAmountDiscarded(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_STATED_AMOUNT_DISCARDED,
+    code: X12_WARNING_CODES.X12_STATED_AMOUNT_DISCARDED,
     message: WARNING_MESSAGES.X12_STATED_AMOUNT_DISCARDED,
     position,
   };
@@ -1739,7 +1744,7 @@ export function statedAmountDiscarded(position: X12Position): X12ParseWarning {
  */
 export function nonConventionalDelimiter(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_270_NON_CONVENTIONAL_DELIMITER,
+    code: X12_WARNING_CODES.X12_270_NON_CONVENTIONAL_DELIMITER,
     message: WARNING_MESSAGES.X12_270_NON_CONVENTIONAL_DELIMITER,
     position,
   };
@@ -1771,7 +1776,7 @@ export function nonConventionalDelimiter(position: X12Position): X12ParseWarning
  */
 export function interSegmentLineBreak(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_270_INTER_SEGMENT_LINE_BREAK,
+    code: X12_WARNING_CODES.X12_270_INTER_SEGMENT_LINE_BREAK,
     message: WARNING_MESSAGES.X12_270_INTER_SEGMENT_LINE_BREAK,
     position,
   };
@@ -1794,7 +1799,7 @@ export function interSegmentLineBreak(position: X12Position): X12ParseWarning {
  */
 export function duplicateHierarchyId(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_270_DUPLICATE_HIERARCHY_ID,
+    code: X12_WARNING_CODES.X12_270_DUPLICATE_HIERARCHY_ID,
     message: WARNING_MESSAGES.X12_270_DUPLICATE_HIERARCHY_ID,
     position,
   };
@@ -1815,7 +1820,7 @@ export function duplicateHierarchyId(position: X12Position): X12ParseWarning {
  */
 export function hierarchyCycle(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_270_HIERARCHY_CYCLE,
+    code: X12_WARNING_CODES.X12_270_HIERARCHY_CYCLE,
     message: WARNING_MESSAGES.X12_270_HIERARCHY_CYCLE,
     position,
   };
@@ -1840,7 +1845,7 @@ export function hierarchyCycle(position: X12Position): X12ParseWarning {
  */
 export function levelDetached(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_270_LEVEL_DETACHED,
+    code: X12_WARNING_CODES.X12_270_LEVEL_DETACHED,
     message: WARNING_MESSAGES.X12_270_LEVEL_DETACHED,
     position,
   };
@@ -1865,7 +1870,7 @@ export function levelDetached(position: X12Position): X12ParseWarning {
  */
 export function dateRowDropped(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_270_DATE_ROW_DROPPED,
+    code: X12_WARNING_CODES.X12_270_DATE_ROW_DROPPED,
     message: WARNING_MESSAGES.X12_270_DATE_ROW_DROPPED,
     position,
   };
@@ -1890,7 +1895,7 @@ export function dateRowDropped(position: X12Position): X12ParseWarning {
  */
 export function statusInquiryDuplicateHierarchyId(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_276_DUPLICATE_HIERARCHY_ID,
+    code: X12_WARNING_CODES.X12_276_DUPLICATE_HIERARCHY_ID,
     message: WARNING_MESSAGES.X12_276_DUPLICATE_HIERARCHY_ID,
     position,
   };
@@ -1912,7 +1917,7 @@ export function statusInquiryDuplicateHierarchyId(position: X12Position): X12Par
  */
 export function statusInquiryHierarchyCycle(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_276_HIERARCHY_CYCLE,
+    code: X12_WARNING_CODES.X12_276_HIERARCHY_CYCLE,
     message: WARNING_MESSAGES.X12_276_HIERARCHY_CYCLE,
     position,
   };
@@ -1938,7 +1943,7 @@ export function statusInquiryHierarchyCycle(position: X12Position): X12ParseWarn
  */
 export function statusInquiryLevelDetached(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_276_LEVEL_DETACHED,
+    code: X12_WARNING_CODES.X12_276_LEVEL_DETACHED,
     message: WARNING_MESSAGES.X12_276_LEVEL_DETACHED,
     position,
   };
@@ -1962,7 +1967,7 @@ export function statusInquiryLevelDetached(position: X12Position): X12ParseWarni
  */
 export function statusInquiryDateRowDropped(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_276_DATE_ROW_DROPPED,
+    code: X12_WARNING_CODES.X12_276_DATE_ROW_DROPPED,
     message: WARNING_MESSAGES.X12_276_DATE_ROW_DROPPED,
     position,
   };
@@ -1987,7 +1992,7 @@ export function statusInquiryDateRowDropped(position: X12Position): X12ParseWarn
  */
 export function statusInquiryReferenceRowDropped(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_276_REFERENCE_ROW_DROPPED,
+    code: X12_WARNING_CODES.X12_276_REFERENCE_ROW_DROPPED,
     message: WARNING_MESSAGES.X12_276_REFERENCE_ROW_DROPPED,
     position,
   };
@@ -2018,7 +2023,7 @@ export function aaaRejectReasonAbsent(
   level: X12AaaLevelContext,
 ): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_271_AAA_REJECT_REASON_ABSENT,
+    code: X12_WARNING_CODES.X12_271_AAA_REJECT_REASON_ABSENT,
     message: AAA_REJECT_REASON_ABSENT_MESSAGES[level],
     position,
   };
@@ -2044,7 +2049,7 @@ export function aaaRejectReasonAbsent(
  */
 export function aaaUnknownCode(position: X12Position, level: X12AaaLevelContext): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_271_AAA_UNKNOWN_CODE,
+    code: X12_WARNING_CODES.X12_271_AAA_UNKNOWN_CODE,
     message: AAA_UNKNOWN_CODE_MESSAGES[level],
     position,
   };
@@ -2074,7 +2079,7 @@ export function aaaSegmentMalformed(
   level: X12AaaLevelContext,
 ): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_271_AAA_SEGMENT_MALFORMED,
+    code: X12_WARNING_CODES.X12_271_AAA_SEGMENT_MALFORMED,
     message: AAA_SEGMENT_MALFORMED_MESSAGES[level],
     position,
   };
@@ -2100,7 +2105,7 @@ export function aaaLoopUnidentified(
   level: X12AaaLevelContext,
 ): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_271_AAA_LOOP_UNIDENTIFIED,
+    code: X12_WARNING_CODES.X12_271_AAA_LOOP_UNIDENTIFIED,
     message: AAA_LOOP_UNIDENTIFIED_MESSAGES[level],
     position,
   };
@@ -2132,7 +2137,7 @@ export function aaaLoopUnidentified(
  */
 export function guideNotImplemented(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_GUIDE_NOT_IMPLEMENTED,
+    code: X12_WARNING_CODES.X12_GUIDE_NOT_IMPLEMENTED,
     message: WARNING_MESSAGES.X12_GUIDE_NOT_IMPLEMENTED,
     position,
   };
@@ -2159,7 +2164,7 @@ export function guideNotImplemented(position: X12Position): X12ParseWarning {
  */
 export function guideNotDeclared(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_GUIDE_NOT_DECLARED,
+    code: X12_WARNING_CODES.X12_GUIDE_NOT_DECLARED,
     message: WARNING_MESSAGES.X12_GUIDE_NOT_DECLARED,
     position,
   };
@@ -2185,7 +2190,7 @@ export function guideNotDeclared(position: X12Position): X12ParseWarning {
  */
 export function binaryDataTruncated(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_BINARY_DATA_TRUNCATED,
+    code: X12_WARNING_CODES.X12_BINARY_DATA_TRUNCATED,
     message: WARNING_MESSAGES.X12_BINARY_DATA_TRUNCATED,
     position,
   };
@@ -2211,7 +2216,7 @@ export function binaryDataTruncated(position: X12Position): X12ParseWarning {
  */
 export function binaryLengthInvalid(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_BINARY_LENGTH_INVALID,
+    code: X12_WARNING_CODES.X12_BINARY_LENGTH_INVALID,
     message: WARNING_MESSAGES.X12_BINARY_LENGTH_INVALID,
     position,
   };
@@ -2238,7 +2243,7 @@ export function binaryLengthInvalid(position: X12Position): X12ParseWarning {
  */
 export function binaryLengthMismatch(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_BINARY_LENGTH_MISMATCH,
+    code: X12_WARNING_CODES.X12_BINARY_LENGTH_MISMATCH,
     message: WARNING_MESSAGES.X12_BINARY_LENGTH_MISMATCH,
     position,
   };
@@ -2265,7 +2270,7 @@ export function binaryLengthMismatch(position: X12Position): X12ParseWarning {
  */
 export function binaryLengthUnverifiable(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_BINARY_LENGTH_UNVERIFIABLE,
+    code: X12_WARNING_CODES.X12_BINARY_LENGTH_UNVERIFIABLE,
     message: WARNING_MESSAGES.X12_BINARY_LENGTH_UNVERIFIABLE,
     position,
   };
@@ -2288,7 +2293,7 @@ export function binaryLengthUnverifiable(position: X12Position): X12ParseWarning
  */
 export function rfaiHeaderAbsent(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_277_RFAI_HEADER_ABSENT,
+    code: X12_WARNING_CODES.X12_277_RFAI_HEADER_ABSENT,
     message: WARNING_MESSAGES.X12_277_RFAI_HEADER_ABSENT,
     position,
   };
@@ -2312,7 +2317,7 @@ export function rfaiHeaderAbsent(position: X12Position): X12ParseWarning {
  */
 export function rfaiLevelAbsent(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_277_RFAI_LEVEL_ABSENT,
+    code: X12_WARNING_CODES.X12_277_RFAI_LEVEL_ABSENT,
     message: WARNING_MESSAGES.X12_277_RFAI_LEVEL_ABSENT,
     position,
   };
@@ -2335,7 +2340,7 @@ export function rfaiLevelAbsent(position: X12Position): X12ParseWarning {
  */
 export function rfaiRequestAbsent(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_277_RFAI_REQUEST_ABSENT,
+    code: X12_WARNING_CODES.X12_277_RFAI_REQUEST_ABSENT,
     message: WARNING_MESSAGES.X12_277_RFAI_REQUEST_ABSENT,
     position,
   };
@@ -2358,7 +2363,7 @@ export function rfaiRequestAbsent(position: X12Position): X12ParseWarning {
  */
 export function attachmentAbsent(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_275_ATTACHMENT_ABSENT,
+    code: X12_WARNING_CODES.X12_275_ATTACHMENT_ABSENT,
     message: WARNING_MESSAGES.X12_275_ATTACHMENT_ABSENT,
     position,
   };
@@ -2382,7 +2387,7 @@ export function attachmentAbsent(position: X12Position): X12ParseWarning {
  */
 export function ack999Ik5Absent(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_999_IK5_ABSENT,
+    code: X12_WARNING_CODES.X12_999_IK5_ABSENT,
     message: WARNING_MESSAGES.X12_999_IK5_ABSENT,
     position,
   };
@@ -2405,7 +2410,7 @@ export function ack999Ik5Absent(position: X12Position): X12ParseWarning {
  */
 export function ack999Ak9Absent(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_999_AK9_ABSENT,
+    code: X12_WARNING_CODES.X12_999_AK9_ABSENT,
     message: WARNING_MESSAGES.X12_999_AK9_ABSENT,
     position,
   };
@@ -2428,7 +2433,7 @@ export function ack999Ak9Absent(position: X12Position): X12ParseWarning {
  */
 export function ack999Ak1Absent(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_999_AK1_ABSENT,
+    code: X12_WARNING_CODES.X12_999_AK1_ABSENT,
     message: WARNING_MESSAGES.X12_999_AK1_ABSENT,
     position,
   };
@@ -2452,7 +2457,7 @@ export function ack999Ak1Absent(position: X12Position): X12ParseWarning {
  */
 export function ack999Ik5DispositionUnknown(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_999_IK5_DISPOSITION_UNKNOWN,
+    code: X12_WARNING_CODES.X12_999_IK5_DISPOSITION_UNKNOWN,
     message: WARNING_MESSAGES.X12_999_IK5_DISPOSITION_UNKNOWN,
     position,
   };
@@ -2475,7 +2480,7 @@ export function ack999Ik5DispositionUnknown(position: X12Position): X12ParseWarn
  */
 export function ack999Ak9DispositionUnknown(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_999_AK9_DISPOSITION_UNKNOWN,
+    code: X12_WARNING_CODES.X12_999_AK9_DISPOSITION_UNKNOWN,
     message: WARNING_MESSAGES.X12_999_AK9_DISPOSITION_UNKNOWN,
     position,
   };
@@ -2498,7 +2503,7 @@ export function ack999Ak9DispositionUnknown(position: X12Position): X12ParseWarn
  */
 export function eligibility271HeaderAbsent(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_271_HEADER_ABSENT,
+    code: X12_WARNING_CODES.X12_271_HEADER_ABSENT,
     message: WARNING_MESSAGES.X12_271_HEADER_ABSENT,
     position,
   };
@@ -2520,7 +2525,7 @@ export function eligibility271HeaderAbsent(position: X12Position): X12ParseWarni
  */
 export function ack997Ak1Absent(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_997_AK1_ABSENT,
+    code: X12_WARNING_CODES.X12_997_AK1_ABSENT,
     message: WARNING_MESSAGES.X12_997_AK1_ABSENT,
     position,
   };
@@ -2541,7 +2546,7 @@ export function ack997Ak1Absent(position: X12Position): X12ParseWarning {
  */
 export function ack997Ak5Absent(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_997_AK5_ABSENT,
+    code: X12_WARNING_CODES.X12_997_AK5_ABSENT,
     message: WARNING_MESSAGES.X12_997_AK5_ABSENT,
     position,
   };
@@ -2563,7 +2568,7 @@ export function ack997Ak5Absent(position: X12Position): X12ParseWarning {
  */
 export function ack997Ak9Absent(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_997_AK9_ABSENT,
+    code: X12_WARNING_CODES.X12_997_AK9_ABSENT,
     message: WARNING_MESSAGES.X12_997_AK9_ABSENT,
     position,
   };
@@ -2586,7 +2591,7 @@ export function ack997Ak9Absent(position: X12Position): X12ParseWarning {
  */
 export function ack997Ak5DispositionUnknown(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_997_AK5_DISPOSITION_UNKNOWN,
+    code: X12_WARNING_CODES.X12_997_AK5_DISPOSITION_UNKNOWN,
     message: WARNING_MESSAGES.X12_997_AK5_DISPOSITION_UNKNOWN,
     position,
   };
@@ -2609,7 +2614,7 @@ export function ack997Ak5DispositionUnknown(position: X12Position): X12ParseWarn
  */
 export function ack997Ak9DispositionUnknown(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_997_AK9_DISPOSITION_UNKNOWN,
+    code: X12_WARNING_CODES.X12_997_AK9_DISPOSITION_UNKNOWN,
     message: WARNING_MESSAGES.X12_997_AK9_DISPOSITION_UNKNOWN,
     position,
   };
@@ -2633,7 +2638,7 @@ export function ack997Ak9DispositionUnknown(position: X12Position): X12ParseWarn
  */
 export function ack997SegmentOutOfPlace(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_997_SEGMENT_OUT_OF_PLACE,
+    code: X12_WARNING_CODES.X12_997_SEGMENT_OUT_OF_PLACE,
     message: WARNING_MESSAGES.X12_997_SEGMENT_OUT_OF_PLACE,
     position,
   };
@@ -2657,7 +2662,7 @@ export function ack997SegmentOutOfPlace(position: X12Position): X12ParseWarning 
  */
 export function ack997SegmentNotDefined(position: X12Position): X12ParseWarning {
   return {
-    code: WARNING_CODES.X12_997_SEGMENT_NOT_DEFINED,
+    code: X12_WARNING_CODES.X12_997_SEGMENT_NOT_DEFINED,
     message: WARNING_MESSAGES.X12_997_SEGMENT_NOT_DEFINED,
     position,
   };

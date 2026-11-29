@@ -24,8 +24,6 @@ Never log a field of the model: a name, a member or account number, a date of bi
 phone number, a trace or control number, or a whole interchange, segment or serialized string. Nor
 these fields of this package's errors, which hold raw input:
 
-- `X12ParseError.snippet`: up to 64 characters of the start of the input you parsed, on the four
-  structural fatals. Its section below says why it is there.
 - `X12CodeListError.rejectedValue`, and the `message` that carries it: the document date you passed
   to `checkCarcValidity` or `checkRarcValidity`, bounded and not redacted.
 - The `message` of a `build*` refusal (`X12BuildError`, `Remit835BuildError`, `AckBuildError` and
@@ -66,20 +64,18 @@ refuses to print. Every other field of every reading, names, member and claim id
 numbers included, is a plain string. [Answer a request for additional information with a
 275](./answer-an-attachment-request.md) shows it.
 
-## The one exception: a fatal's snippet
+## A parse error carries no input
 
-**`X12ParseError.snippet` on a Tier-3 fatal is the one exception, and it is deliberate.** The four
-structural fatals (`X12_NO_ISA_HEADER`, `X12_ISA_TOO_SHORT`, `X12_INVALID_DELIMITERS`,
-`X12_EMPTY_INPUT`) are raised before the envelope is readable and are undebuggable without a few bytes
-of context, so each carries a bounded (≤ 64 character) copy of the start of the input. On real
-traffic those bytes can be patient data. The library does **not** redact it. Redact at your call site,
-or log `err.code` and `err.position` and drop `err.snippet`.
+**An `X12ParseError` carries a code and a `position`, and no bytes of the input.** That holds for the
+four structural fatals (`X12_NO_ISA_HEADER`, `X12_ISA_TOO_SHORT`, `X12_INVALID_DELIMITERS`,
+`X12_EMPTY_INPUT`) and for the error `{ strict: true }` throws at the first Tier-2 warning, whose
+`message` is the same registry entry the warning carried. `err.snippet` is deprecated and always
+the empty string, and is removed in the next minor release.
 
-A **strict-mode escalation carries no snippet** (`err.snippet` is `""`). `{ strict: true }` turns the
-first Tier-2 warning into a thrown error, and that error's `message` is the same registry entry the
-warning carried, so there is nothing to redact. Until `0.0.4` it attached 64 bytes of the interchange,
-which put document bytes into `err.stack` and from there into whatever an error reporter ships to a
-third party.
+On the 0.1 line, each structural fatal carried a copy of up to 64 characters of the start of the
+input on `snippet`, and on real traffic those bytes can be patient data. Until `0.0.4` a strict-mode
+escalation attached 64 bytes of the interchange too. Both put document bytes into `err.stack` and
+from there into whatever an error reporter ships to a third party.
 
 ## What a builder refusal can name
 
@@ -126,7 +122,7 @@ the acknowledged transaction set's ST-02, and `buildTA1` echoes an inbound ISA-1
 control numbers reach those refusals by design. They are envelope control numbers, not clinical
 content, and they are bounded like the rest.
 
-**`defineProfile()` follows the same rule, since `0.0.6`.** An `X12ProfileError` naming a bad profile
+**`defineX12Profile()` follows the same rule, since `0.0.6`.** An `X12ProfileError` naming a bad profile
 name, quirk id, effect, fixture path, or expected-warning code used to interpolate it verbatim, so a
 long value grew the message without limit. Every profile refusal site now routes its caller values
 through the same bound, and the test suite holds every such message under 500 characters. Where the

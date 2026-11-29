@@ -78,7 +78,7 @@ sample?.warnings.length; // => 0
 
 ## Check that what you write reads back
 
-`interchangeSpec()` generates what `buildInterchange` takes, and `value()` generates the text of
+`interchangeInput()` generates what `buildInterchange` takes, and `value()` generates the text of
 one element as a reader sees it, including the delimiters and the `?` that have to be released on
 the wire. Pair them, and the rule is the one that matters most for code that writes X12: what you
 put in comes back out.
@@ -90,12 +90,12 @@ import {
   getSegmentValue,
   parseX12,
   serializeX12,
-  type InterchangeSpec,
+  type InterchangeInput,
 } from "@cosyte/x12";
-import { interchangeSpec, value } from "@cosyte/x12/arbitraries";
+import { interchangeInput, value } from "@cosyte/x12/arbitraries";
 
 // Your code: add a note to the first transaction set before sending it on.
-function withNote(spec: InterchangeSpec, note: string): InterchangeSpec {
+function withNote(spec: InterchangeInput, note: string): InterchangeInput {
   const [group, ...groups] = spec.groups;
   const [tx, ...txs] = group?.transactions ?? [];
   if (group === undefined || tx === undefined) return spec;
@@ -104,7 +104,7 @@ function withNote(spec: InterchangeSpec, note: string): InterchangeSpec {
 }
 
 fc.assert(
-  fc.property(interchangeSpec(), value(), (spec, note) => {
+  fc.property(interchangeInput(), value(), (spec, note) => {
     const ix = parseX12(serializeX12(buildInterchange(withNote(spec, note))));
     const segments = ix.groups[0]?.transactions[0]?.segments ?? [];
     const nte = segments[segments.length - 2]; // the SE is last
@@ -113,7 +113,7 @@ fc.assert(
   { numRuns: 50 },
 );
 
-const spec: InterchangeSpec = {
+const spec: InterchangeInput = {
   senderId: "SENDER",
   receiverId: "RECEIVER",
   interchangeDate: "260101",
@@ -186,7 +186,7 @@ readControlNumber("not an interchange"); // => undefined
 | `interchange()`        | a parsed, spec-clean `X12Interchange` that serializes back to the text it was parsed from                     | `delimiters`, `maxGroups`, `maxTransactions`, `maxSegments`, `maxElements` |
 | `interchangeText()`    | messy interchange text the parser accepts                                                                     | the same as `interchange()`                                                |
 | `hostileInput()`       | a string or a `Buffer` the parser may refuse                                                                  | `maxLength`                                                                |
-| `interchangeSpec()`    | an `InterchangeSpec` that `buildInterchange` builds with no warning                                           | the same as `interchange()`                                                |
+| `interchangeInput()`   | an `InterchangeInput` that `buildInterchange` builds with no warning                                          | the same as `interchange()`                                                |
 | `transactionSetType()` | `{ id, functionalIdCode, version }`, such as `{ id: "835", functionalIdCode: "HP", version: "005010X221A1" }` | none                                                                       |
 | `segment()`            | a body segment as `buildInterchange` takes one: the id, then each element's value                             | `ids`, `maxElements`, `values`                                             |
 | `value()`              | the text of one element or component, from the X12 character sets, delimiters and `?` included                | `minLength`, `maxLength`                                                   |

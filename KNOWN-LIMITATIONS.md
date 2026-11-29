@@ -41,7 +41,6 @@ caller had to do about it.
 - [An `AMT` or `ADX` whose amount does not decode loses its whole row, and says so](#an-amt-or-adx-whose-amount-does-not-decode-loses-its-whole-row-and-says-so)
 - [A row the sender stated can still be discarded, and says so](#a-row-the-sender-stated-can-still-be-discarded-and-says-so)
 - [An 835 balance equation with an undecoded term is reported as unevaluable](#an-835-balance-equation-with-an-undecoded-term-is-reported-as-unevaluable)
-- [The public `elementDecimalOrZero` helper still substitutes zero](#the-public-elementdecimalorzero-helper-still-substitutes-zero)
 - [An 837 service line whose service segment never decoded has no charge, and warns](#an-837-service-line-whose-service-segment-never-decoded-has-no-charge-and-warns)
 - [An 837 `LX` that opens no service line raises `X12_837_SERVICE_LINE_DROPPED`](#an-837-lx-that-opens-no-service-line-raises-x12_837_service_line_dropped)
 - [A service segment with no service line open raises `X12_837_SERVICE_SEGMENT_WITHOUT_LX`](#a-service-segment-with-no-service-line-open-raises-x12_837_service_segment_without_lx)
@@ -57,10 +56,9 @@ caller had to do about it.
 - [837 claim and line provider addresses are not surfaced](#837-claim-and-line-provider-addresses-are-not-surfaced)
 - [`get834Enrollments` parses the whole file before it streams members](#get834enrollments-parses-the-whole-file-before-it-streams-members)
 - [A builder refusal shows at most 63 characters of your value, unescaped](#a-builder-refusal-shows-at-most-63-characters-of-your-value-unescaped)
-- [`defineProfile()` refusals are bounded the same way](#defineprofile-refusals-are-bounded-the-same-way)
+- [`defineX12Profile()` refusals are bounded the same way](#definex12profile-refusals-are-bounded-the-same-way)
 - [A builder refuses a non-string element and never coerces it](#a-builder-refuses-a-non-string-element-and-never-coerces-it)
 - [A builder refuses a forged non-array, and a hole or `null` inside a list](#a-builder-refuses-a-forged-non-array-and-a-hole-or-null-inside-a-list)
-- [`X12ParseError.snippet` on a fatal can carry PHI](#x12parseerrorsnippet-on-a-fatal-can-carry-phi)
 - [Two classes of locator-like model field are unbounded on purpose](#two-classes-of-locator-like-model-field-are-unbounded-on-purpose)
 - [`X12Ack999Ik4.copyOfBadDataElement` can carry PHI](#x12ack999ik4copyofbaddataelement-can-carry-phi)
 - [The 997 follows the base standard alone, and its codes are carried, not checked](#the-997-follows-the-base-standard-alone-and-its-codes-are-carried-not-checked)
@@ -197,7 +195,7 @@ the two halves is an identity for any value carrying a delimiter or the release 
 is untouched and is still the verbatim byte surface**: read `ta1.raw.elements` when you want the
 bytes. A value with no `?` in it reads the same on both surfaces, which is every conformant TA1.
 
-**The emit half.** `BuildTA1Spec` declares all five properties as required `string`s, and `""` is
+**The emit half.** `BuildTA1Input` declares all five properties as required `string`s, and `""` is
 what defeats that at run time, so an empty one draws `AckBuildError` / `X12_ACK_INVALID_SPEC` naming
 the slot and the spec property and never the value. The in-package answer to an empty required
 element is uniformly refusal (`patientControlNumber`, `claimId`, `maintenanceTypeCode`,
@@ -370,7 +368,7 @@ one from a conformant document; the loss is warned rather than silent.
   message, so neither variant message enumerates it.
 - **The emit side takes a caller override.** `build837P` / `build837I` / `build837D` default to
   `005010X222A2` / `005010X223A3` / `005010X224A2` in ST-03 and GS-08, and
-  `Build837EnvelopeSpec.implementationConventionReference` states another, one value for both
+  `Build837EnvelopeInput.implementationConventionReference` states another, one value for both
   elements. The default is deliberately not re-stamped: which published guide identifier a partner
   accepts is a partner fact rather than a spec fact, and changing bytes this library already emits
   would break the partners it works with today.
@@ -523,7 +521,7 @@ channel, because GS-06 keeps its slot and still reconciles against GE-02. A valu
 of the four delimiters and no `?` is emitted byte for byte, which is every conformant GS-04, GS-05
 and GS-07.
 
-- **Read the delimiter set by role, never by byte.** `InterchangeSpec` lets you declare all four,
+- **Read the delimiter set by role, never by byte.** `InterchangeInput` lets you declare all four,
   so which bytes are released is a property of the set you declared. Only the element separator,
   the segment terminator and a `?` immediately before the element separator shift the segment's own
   framing. The **repetition** and **component** separators move the dot-path reader instead, where
@@ -540,8 +538,8 @@ and GS-07.
 - **A literal segment id this library writes is never escaped.** `esc` releases against the
   delimiter set the caller declared, and a `componentSeparator` of `"S"` is admissible, so escaping
   element 0 would turn the literal `"GS"` into `G?S`. `GE`, `ST`, `SE` and `IEA` follow the same
-  rule. **Read "literal" strictly:** a `SegmentSpec` body segment is `[segmentId, ...elements]`
-  supplied wholesale, `buildInterchange` releases that caller-supplied id, and `SegmentSpec`'s JSDoc
+  rule. **Read "literal" strictly:** a `SegmentInput` body segment is `[segmentId, ...elements]`
+  supplied wholesale, `buildInterchange` releases that caller-supplied id, and `SegmentInput`'s JSDoc
   says it is emitted verbatim. The two disagree. It is noisy rather than silent, since a
   `?`-prefixed id is rejected by the envelope walker as an orphan with `X12_UNEXPECTED_SEGMENT`, and
   which side is wrong is a decision, so it is recorded rather than changed.
@@ -600,7 +598,7 @@ which is the less safe direction, because a sender who reads an Accept does not 
 
 **A 277 service line requires `unitsOfService`, because SVC-07 is a required element in
 `005010X212`.** `get277Status` reads SVC-01 through SVC-04 and SVC-07, and `build277` emits them;
-`X12ServiceLineStatus.unitsOfService` and `Build277ServiceLineSpec.unitsOfService` carry SVC-07 (X12
+`X12ServiceLineStatus.unitsOfService` and `Build277ServiceLineInput.unitsOfService` carry SVC-07 (X12
 element 380, Quantity).
 
 **The two TR3s disagree about the usage and so do the two builders, on purpose.** In `005010X212`
@@ -623,7 +621,7 @@ put a quantity on the model that no 277 sender ever wrote. Same element number, 
 thereby conformant.** No census of what remains is published here, on purpose: other required
 elements of the same `SVC` are unguarded. `SVC-01` (the composite procedure identifier) and `SVC-02`
 (Line Item Charge Amount) are both usage **R** in X212 and both optional on
-`Build277ServiceLineSpec`, so a spec supplying only `unitsOfService` emits `SVC*******1~` with no
+`Build277ServiceLineInput`, so a spec supplying only `unitsOfService` emits `SVC*******1~` with no
 refusal. `SVC-03` (Line Item Payment Amount) is usage **R** in X212 and usage **N** in X214 and is
 optional in both builders. The read side is lenient: an X212 277 arriving with no SVC-07 raises no
 warning, because that would need a new Tier-2 registry code. A full 277 usage audit is its own
@@ -656,13 +654,13 @@ Scoping facts that are easy to get wrong in the other direction:
   unwarned value at an element a reader decoded is what the sender sent.** The known slot of the
   other kind, an 837 service line whose `SVx` never decoded, is covered by a warning of its own
   rather than by this one. No census of never-read slots is published, on purpose.
-- **The public helpers are silent without a sink.** `elementDecimal` / `elementDecimalOrZero` take
-  an optional 4th `X12DecimalWarningSink`. Every reader inside this library passes one, and a
+- **The public helper is silent without a sink.** `elementDecimal` takes an optional 4th
+  `X12DecimalWarningSink`. Every reader inside this library passes one, and a
   source scan in `test/parser-decimal-silent-defaults.test.ts` keeps it that way. **A consumer
-  calling them directly and omitting it gets no warning**, which keeps their signature working.
+  calling it directly and omitting it gets no warning**, which keeps its signature working.
   `readElementDecimal` is the sink-free way to get the distinction in band.
 - **The scan is a syntactic tripwire, not a proof.** It counts the arguments of every
-  `elementDecimal` / `elementDecimalOrZero` call under `src/transactions/` after stripping
+  `elementDecimal` call under `src/transactions/` after stripping
   comments. It says nothing about a decimal decoded some other way, and no exhaustive census of such
   routes is published here, on purpose.
 
@@ -747,16 +745,9 @@ the payer's own amounts and an invented zero. Two bounds worth stating:
 - **An empty list is not an absent term.** A claim carrying no `CAS` really did state no
   adjustments, and that sums to `X12Decimal.ZERO`. Only a term this library decoded no value from
   stops the equation.
-- **`build835` cannot reach it from TypeScript.** Every balance term on `Build835Spec` is a required
+- **`build835` cannot reach it from TypeScript.** Every balance term on `Build835Input` is a required
   `X12Decimal`. A JavaScript caller passing `undefined` gets `X12_835_BUILD_INVALID_SPEC`,
   deliberately not the build-side balance-mismatch code.
-
-### The public `elementDecimalOrZero` helper still substitutes zero
-
-**The public `elementDecimalOrZero` helper substitutes `X12Decimal.ZERO`, and no reader in this
-library calls it.** It stays exported with its documented behaviour, so a consumer walking segments
-itself can opt into the substitution knowingly. `elementDecimal` and `readElementDecimal` are the
-honest routes.
 
 ### An 837 service line whose service segment never decoded has no charge, and warns
 
@@ -1279,7 +1270,7 @@ decimal guards report the type and never the value, and so does the array guard'
 the same renderer: those describe the shape you forged rather than the contents of a document
 element, and they are the whole diagnostic for `{ length: "9".repeat(120000) }`.
 
-### `defineProfile()` refusals are bounded the same way
+### `defineX12Profile()` refusals are bounded the same way
 
 **`X12ProfileError.message` bounds every caller value it names.** Twelve refusal sites name your
 profile name, quirk id, effect, fixture path or expected-warning codes, twenty-three such values
@@ -1410,7 +1401,7 @@ out as an empty component (a hole in `build837`'s `diagnosisPointers`, `oralCavi
 `build276` keep their own `INVALID_HIERARCHY` code for a hole in their spine. A list sent as `null`
 is absent.
 
-**`build270` is deliberately stricter than its siblings.** Every list slot on `Build270Spec`, the
+**`build270` is deliberately stricter than its siblings.** Every list slot on `Build270Input`, the
 spine (`informationSources`, `receivers`, `subscribers`, `dependents`, `inquiries`,
 `serviceTypeCodes`) and the leaves (`traces`, `references`, `dates`, `address.lines`,
 `diagnosisCodePointers`, `procedure.modifiers`) alike, is read through the same checked-array
@@ -1427,17 +1418,6 @@ not claim it.
 
 Logging `err.code` rather than `err.message` remains the safest habit, and the parse side is
 stronger still, where no factory takes a value parameter at all.
-
-### `X12ParseError.snippet` on a fatal can carry PHI
-
-**`X12ParseError.snippet` on a Tier-3 fatal can carry PHI, by design, and the library does not
-redact it.** Warning messages come from a frozen registry and no factory takes a value parameter, so
-they cannot echo an element; the four structural fatals are different, because they are raised
-before the envelope is readable and each carries a bounded (≤ 64 character) copy of the start of
-the input so the error is actionable. On real traffic those bytes can be patient data. Redact at
-your call site, or log `err.code` and `err.position` and drop `err.snippet`. A **strict-mode
-escalation carries no snippet**: the error it raises wraps a registry-built warning, so `err.snippet`
-is `""`.
 
 ### Two classes of locator-like model field are unbounded on purpose
 
@@ -1495,8 +1475,8 @@ table and no code description is bundled. So:
 
 ### A TA1 or 999 derived from a parse reports only what the parse checks
 
-**A TA1 or 999 derived from a parse reports only what the parse checks.** `deriveTA1Spec` and
-`derive999Spec` read `parseX12`'s warnings through `ACK_WARNING_MAPPINGS`, so they report the
+**A TA1 or 999 derived from a parse reports only what the parse checks.** `deriveTA1Input` and
+`derive999Input` read `parseX12`'s warnings through `ACK_WARNING_MAPPINGS`, so they report the
 envelope and the base-standard syntax we check, never implementation guide usage. So:
 
 - **A derived accept says only that the envelope and the base syntax read clean.** It does not
@@ -1963,7 +1943,7 @@ Two further bounds on the same data, neither of them a defect:
 is the Remittance Advice Remark Codes alone. The other six bundled lists (CARC, the two claim-status
 lists, the service type codes, the CLP-02 dispositions and the INS-03 maintenance types) keep their
 codes, their metadata and, for CARC, the published per-code dates, and map every code to `undefined`.
-Their records, in the table below, say `licence-required` or `not-established`, and the package
+Their records, in the table below, say `license-required` or `not-established`, and the package
 treats both as not redistributable.
 
 ### A bundled code still resolves without its description
@@ -2012,11 +1992,11 @@ cache or re-publish reads that list's answer rather than a single sentence cover
 
 | Bundled list                          | External code list | Maintained by | Redistribution        | Approach for permission |
 | ------------------------------------- | ------------------ | ------------- | --------------------- | ----------------------- |
-| CARC (Claim Adjustment Reason Codes)  | 139                | ASC X12       | licence required      | ASC X12 (see below)     |
+| CARC (Claim Adjustment Reason Codes)  | 139                | ASC X12       | license required      | ASC X12 (see below)     |
 | RARC (Remittance Advice Remark Codes) | 411                | CMS           | permitted, no licence | none needed             |
-| CSCC (Claim Status Category Codes)    | 507                | ASC X12       | licence required      | ASC X12 (see below)     |
-| CSC (Claim Status Codes)              | 508                | ASC X12       | licence required      | ASC X12 (see below)     |
-| Service type (EB-03)                  | 958                | ASC X12       | licence required      | ASC X12 (see below)     |
+| CSCC (Claim Status Category Codes)    | 507                | ASC X12       | license required      | ASC X12 (see below)     |
+| CSC (Claim Status Codes)              | 508                | ASC X12       | license required      | ASC X12 (see below)     |
+| Service type (EB-03)                  | 958                | ASC X12       | license required      | ASC X12 (see below)     |
 | CLP-02 claim status                   | none               | ASC X12       | **not established**   | ASC X12 (see below)     |
 | INS-03 maintenance type               | none               | ASC X12       | **not established**   | ASC X12 (see below)     |
 

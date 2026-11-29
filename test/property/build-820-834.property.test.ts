@@ -25,8 +25,8 @@ import {
   get834Enrollments,
   lookupMaintenanceType,
   X12Decimal,
-  type Build820Spec,
-  type Build834Spec,
+  type Build820Input,
+  type Build834Input,
 } from "../../src/index.js";
 
 const ENVELOPE = {
@@ -47,7 +47,7 @@ const amountArb = fc
   .tuple(fc.integer({ min: 0, max: 999999 }), fc.integer({ min: 0, max: 99 }))
   .map(([dollars, cents]) => `${String(dollars)}.${cents.toString().padStart(2, "0")}`);
 
-function spec820(reference: string, amount: string): Build820Spec {
+function spec820(reference: string, amount: string): Build820Input {
   return {
     envelope: ENVELOPE,
     payment: {
@@ -78,7 +78,7 @@ function spec820(reference: string, amount: string): Build820Spec {
   };
 }
 
-function spec834(maintenanceTypeCode: string): Build834Spec {
+function spec834(maintenanceTypeCode: string): Build834Input {
   return {
     envelope: ENVELOPE,
     header: {

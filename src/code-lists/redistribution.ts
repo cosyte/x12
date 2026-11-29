@@ -40,7 +40,7 @@
  *
  * - `"permitted"` - the maintainer publishes the list without a license
  *   requirement, so the descriptions may be redistributed.
- * - `"licence-required"` - the maintainer requires a purchased license or
+ * - `"license-required"` - the maintainer requires a purchased license or
  *   express permission before the descriptions may be reproduced.
  * - `"not-established"` - the sources obtained for this package do not settle
  *   it. This is a real answer and is treated as NOT redistributable.
@@ -48,11 +48,11 @@
  * @example
  * ```ts
  * import { CARC, RARC } from "@cosyte/x12";
- * CARC.meta.redistribution?.status; // "licence-required"
+ * CARC.meta.redistribution?.status; // "license-required"
  * RARC.meta.redistribution?.status; // "permitted"
  * ```
  */
-export type CodeListRedistributionStatus = "permitted" | "licence-required" | "not-established";
+export type CodeListRedistributionStatus = "permitted" | "license-required" | "not-established";
 
 /**
  * Whether a bundled snapshot is the whole published list or a cited part of
@@ -127,7 +127,7 @@ const X12_COPYRIGHT =
  * @internal
  */
 export const CARC_REDISTRIBUTION: CodeListRedistribution = Object.freeze({
-  status: "licence-required",
+  status: "license-required",
   terms: `The X12 External Code Lists index records the Claim Adjustment Reason Codes as external code list 139, maintained by an X12 code maintenance committee group (https://x12.org/codes, retrieved 2026-08-28). HL7's CARIN Consumer Directed Payer Data Exchange terminology licensure page lists CARC, owned by X12, among code systems that "require implementers to purchase a license before the coded concepts can be used" (retrieved 2026-08-28). ${X12_COPYRIGHT}`,
   approach: X12_PERMISSION_ROUTE,
 });
@@ -156,7 +156,7 @@ export const RARC_REDISTRIBUTION: CodeListRedistribution = Object.freeze({
  * @internal
  */
 export const CLAIM_STATUS_REDISTRIBUTION: CodeListRedistribution = Object.freeze({
-  status: "licence-required",
+  status: "license-required",
   terms: `The X12 External Code Lists index records the Claim Status Category Codes as external code list 507 and the Claim Status Codes as external code list 508, both maintained by an X12 code maintenance committee group (https://x12.org/codes, retrieved 2026-08-28). ${X12_COPYRIGHT} No source obtained for this package exempts either list from those terms, so their descriptions are treated the same way the Claim Adjustment Reason Codes are.`,
   approach: X12_PERMISSION_ROUTE,
 });
@@ -177,7 +177,7 @@ export const CLAIM_STATUS_REDISTRIBUTION: CodeListRedistribution = Object.freeze
  * @internal
  */
 export const SERVICE_TYPE_REDISTRIBUTION: CodeListRedistribution = Object.freeze({
-  status: "licence-required",
+  status: "license-required",
   terms: `The X12 External Code Lists index publishes the Service Type Codes as external code list 958, maintained by an X12 code maintenance committee group and last updated 07/01/2026, under the scope statement "These codes identify business groupings for health care services or benefits" (https://x12.org/codes, retrieved 2026-08-28). The bundled subset is a part of that X12-maintained code list. ${X12_COPYRIGHT} HL7's CARIN Consumer Directed Payer Data Exchange code system stubs reproduce X12's intellectual-property policy, under which "All X12 products are subject to this IP policy, including published and draft works" and "X12 is the only organization authorized to grant permission for use of X12 products" (retrieved 2026-08-28). No source obtained for this package exempts this list from those terms, so its descriptions are treated the same way the Claim Adjustment Reason Codes are.`,
   approach: X12_PERMISSION_ROUTE,
 });

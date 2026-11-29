@@ -49,7 +49,7 @@ import type { CodeListCompleteness, CodeListRedistribution } from "./redistribut
  * CARC.meta.snapshotDate;              // ISO date string this snapshot was captured
  * CARC.meta.publishedDate;             // ISO date string of the underlying publication
  * CARC.meta.maintainingOrganization;   // "ASC X12"
- * CARC.meta.redistribution?.status;    // "licence-required"
+ * CARC.meta.redistribution?.status;    // "license-required"
  * CARC.meta.completeness;              // "cited-subset"
  * ```
  */

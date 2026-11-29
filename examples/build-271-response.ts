@@ -25,7 +25,7 @@ import {
   parseX12,
   serializeX12,
   X12Decimal,
-  type Build271Spec,
+  type Build271Input,
 } from "@cosyte/x12";
 
 // The provider asks whether a member has coverage under service type 30.
@@ -100,7 +100,7 @@ console.log(
 const deductible = X12Decimal.fromString("1000.00");
 if (deductible === undefined) throw new Error("not a decimal");
 
-const spec: Build271Spec = {
+const spec: Build271Input = {
   envelope: {
     senderId: "MEDPAY",
     receiverId: "PROVIDER",

@@ -26,8 +26,8 @@ import {
   parseX12,
   serializeX12,
   X12Decimal,
-  type Build277Spec,
-  type Build277SubscriberSpec,
+  type Build277Input,
+  type Build277SubscriberInput,
   type X12Interchange,
   type X12TransactionSet,
 } from "@cosyte/x12";
@@ -131,8 +131,8 @@ console.log(
 /** The payer, the receiver named, and the one provider, over the subscribers given. */
 function statusSources(
   receiverName: string,
-  subscribers: readonly Build277SubscriberSpec[],
-): Build277Spec["informationSources"] {
+  subscribers: readonly Build277SubscriberInput[],
+): Build277Input["informationSources"] {
   return [
     {
       entity: {

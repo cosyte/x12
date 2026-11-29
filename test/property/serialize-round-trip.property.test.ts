@@ -21,7 +21,7 @@ import {
   buildInterchange,
   parseX12,
   serializeX12,
-  type InterchangeSpec,
+  type InterchangeInput,
   type X12Interchange,
 } from "../../src/index.js";
 
@@ -39,11 +39,11 @@ describe("serialize: round-trip + idempotency over spec-clean interchanges", () 
 });
 
 /**
- * Generator of valid {@link InterchangeSpec}s for the builder property -
+ * Generator of valid {@link InterchangeInput}s for the builder property -
  * random delimiters, identifiers, group/transaction control numbers, and a
  * small body of opaque-but-well-formed segments.
  */
-const interchangeSpec: fc.Arbitrary<InterchangeSpec> = fc
+const interchangeInput: fc.Arbitrary<InterchangeInput> = fc
   .record({
     controlNumber: fc.integer({ min: 1, max: 999_999_999 }).map((n) => String(n).padStart(9, "0")),
     groupControlNumber: fc.integer({ min: 1, max: 999_999 }).map((n) => String(n)),
@@ -81,7 +81,7 @@ const interchangeSpec: fc.Arbitrary<InterchangeSpec> = fc
 describe("buildInterchange: never emits a self-inconsistent envelope", () => {
   it("built interchanges re-parse with zero warnings and are a serialize fixed point", () => {
     fc.assert(
-      fc.property(interchangeSpec, (spec) => {
+      fc.property(interchangeInput, (spec) => {
         const ix = buildInterchange(spec);
         expect(ix.warnings).toHaveLength(0);
         const once = serializeX12(ix);

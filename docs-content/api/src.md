@@ -1445,24 +1445,16 @@ X12Decimal.fromString("1,234.56");            // undefined (X12 forbids thousand
 
 Thrown by `parseX12` when the input violates one of the 4 unrecoverable
 Tier-3 structural rules (missing ISA, truncated ISA, invalid ISA
-delimiters, or empty input). Carries positional context plus a short
-snippet of the offending input so consumers can log actionable errors.
+delimiters, or empty input), and by strict mode for the first warning.
+Carries a code and a position, and never any bytes of the input.
 
 #### Remarks
 
-`snippet` is the library's ONE deliberate PHI exception, and it exists for
-the four Tier-3 structural fatals only. Those are raised before the
-envelope is readable and are undebuggable without a few bytes of context.
-It may contain PHI/PII when parsing real interchanges (member IDs appear in
-ISA-06/08 only as trading-partner IDs, not patient identity, but a real
-claim / eligibility body elsewhere in the input can carry PHI). Redact at
-the call site if required by your compliance posture; the library does not
-redact snippets itself.
-
-A strict-mode escalation of a Tier-2 warning carries `snippet: ""`. That
-error's `message` is the same frozen-registry entry the warning carried and
-`position` locates it, so there is nothing to attach and nothing to
-redact.
+`snippet` is deprecated and always the empty string. It once held up to 64
+characters of the start of the input on the four Tier-3 fatals, which on
+real traffic could carry PHI into an error reporter. The key stays for one
+minor release so code that reads it keeps compiling, and is then removed.
+Log `code` and `position`.
 
 #### Example
 
@@ -1472,7 +1464,7 @@ try {
   parseX12("");
 } catch (err) {
   if (err instanceof X12ParseError && err.code === "X12_EMPTY_INPUT") {
-    // handle empty input - err.position, err.snippet available
+    // handle empty input: err.code and err.position say what and where
   }
 }
 ```
@@ -1485,18 +1477,18 @@ try {
 
 ##### Constructor
 
-> **new X12ParseError**(`code`, `message`, `position`, `snippetText`): [`X12ParseError`](#x12parseerror)
+> **new X12ParseError**(`code`, `message`, `position`): [`X12ParseError`](#x12parseerror)
 
 **`Internal`**
 
-Construct a new `X12ParseError`. All four fields are required so every
+Construct a new `X12ParseError`. Every field is required so every
 thrower populates full positional context.
 
 ###### Parameters
 
 ###### code
 
-[`X12FatalCode`](#x12fatalcode)
+[`X12FatalCode`](#x12fatalcode) \| [`X12WarningCode`](#x12warningcode)
 
 ###### message
 
@@ -1505,10 +1497,6 @@ thrower populates full positional context.
 ###### position
 
 [`X12Position`](#x12position)
-
-###### snippetText
-
-`string`
 
 ###### Returns
 
@@ -1522,30 +1510,41 @@ thrower populates full positional context.
 
 ##### code
 
-> `readonly` **code**: [`X12FatalCode`](#x12fatalcode)
+> `readonly` **code**: [`X12FatalCode`](#x12fatalcode) \| [`X12WarningCode`](#x12warningcode)
+
+One of the four Tier-3 fatal codes, or, when strict mode escalated a
+warning, that warning's code. A consumer narrows on this one field and
+keeps a default branch, because both sets are open.
 
 ##### position
 
 > `readonly` **position**: [`X12Position`](#x12position)
 
-##### snippet
+##### ~~snippet~~
 
-> `readonly` **snippet**: `string`
+> `readonly` **snippet**: `string` = `""`
+
+Always the empty string: no error carries bytes of the input.
+
+###### Deprecated
+
+Read `code` and `position` instead. This key is removed in
+the next minor release.
 
 ***
 
 ### X12ProfileError
 
-Thrown by `defineProfile()` and profile-validation code when a profile
+Thrown by `defineX12Profile()` and profile-validation code when a profile
 definition is structurally invalid. Carries the offending profile name
 (when known) so consumers can pinpoint which definition failed.
 
 #### Example
 
 ```ts
-import { defineProfile, X12ProfileError } from "@cosyte/x12";
+import { defineX12Profile, X12ProfileError } from "@cosyte/x12";
 try {
-  defineProfile({ name: "" });
+  defineX12Profile({ name: "" });
 } catch (err) {
   if (err instanceof X12ProfileError) {
     console.error(err.message, err.profileName);
@@ -1690,7 +1689,7 @@ Object.keys(AAA_FOLLOW_UP_ACTION_CODES.codes).length; // 0
 
 ***
 
-### Build270AddressSpec
+### Build270AddressInput
 
 A postal address (N3 + N4). Mirrors
 "./inquiry-types.js".X12InquiryAddress.
@@ -1698,8 +1697,8 @@ A postal address (N3 + N4). Mirrors
 #### Example
 
 ```ts
-import type { Build270AddressSpec } from "@cosyte/x12";
-const a: Build270AddressSpec = { lines: ["100 MAIN ST"], city: "COLUMBUS", state: "OH" };
+import type { Build270AddressInput } from "@cosyte/x12";
+const a: Build270AddressInput = { lines: ["100 MAIN ST"], city: "COLUMBUS", state: "OH" };
 ```
 
 #### Properties
@@ -1736,7 +1735,7 @@ N4-02 - state or province.
 
 ***
 
-### Build270DateSpec
+### Build270DateInput
 
 A DTP date or date range. `formatQualifier` (DTP-02) says which: `D8` is a
 single date, `RD8` a range. Mirrors
@@ -1745,8 +1744,8 @@ single date, `RD8` a range. Mirrors
 #### Example
 
 ```ts
-import type { Build270DateSpec } from "@cosyte/x12";
-const d: Build270DateSpec = { qualifier: "291", formatQualifier: "D8", value: "20260601" };
+import type { Build270DateInput } from "@cosyte/x12";
+const d: Build270DateInput = { qualifier: "291", formatQualifier: "D8", value: "20260601" };
 ```
 
 #### Properties
@@ -1771,7 +1770,7 @@ DTP-03 - the date or range.
 
 ***
 
-### Build270DependentSpec
+### Build270DependentInput
 
 One dependent (Loop 2000D / 2100D / 2110D) - a patient who cannot be
 identified as a subscriber in their own right. Carries its OWN name, traces
@@ -1780,8 +1779,8 @@ and inquiries. Mirrors "./inquiry-types.js".X12InquiryDependent.
 #### Example
 
 ```ts
-import type { Build270DependentSpec } from "@cosyte/x12";
-const d: Build270DependentSpec = {
+import type { Build270DependentInput } from "@cosyte/x12";
+const d: Build270DependentInput = {
   name: { entityIdentifierCode: "03", entityTypeQualifier: "1", lastNameOrOrganizationName: "DOE", firstName: "BABY" },
   inquiries: [{ serviceTypeCodes: [{ code: "35" }] }],
 };
@@ -1791,48 +1790,48 @@ const d: Build270DependentSpec = {
 
 ##### dates?
 
-> `readonly` `optional` **dates?**: readonly [`Build270DateSpec`](#build270datespec)[]
+> `readonly` `optional` **dates?**: readonly [`Build270DateInput`](#build270dateinput)[]
 
 Loop 2100D DTP dates.
 
 ##### inquiries
 
-> `readonly` **inquiries**: readonly [`Build270InquirySpec`](#build270inquiryspec)[]
+> `readonly` **inquiries**: readonly [`Build270InquiryInput`](#build270inquiryinput)[]
 
 Loop 2110D inquiries. At least one is required.
 
 ##### name
 
-> `readonly` **name**: [`Build270NameSpec`](#build270namespec)
+> `readonly` **name**: [`Build270NameInput`](#build270nameinput)
 
 Loop 2100D dependent name. Required: a level with no name is refused.
 
 ##### references?
 
-> `readonly` `optional` **references?**: readonly [`Build270ReferenceSpec`](#build270referencespec)[]
+> `readonly` `optional` **references?**: readonly [`Build270ReferenceInput`](#build270referenceinput)[]
 
 Loop 2100D REF identifiers.
 
 ##### traces?
 
-> `readonly` `optional` **traces?**: readonly [`Build270TraceSpec`](#build270tracespec)[]
+> `readonly` `optional` **traces?**: readonly [`Build270TraceInput`](#build270traceinput)[]
 
 Loop 2000D TRN reassociation traces.
 
 ***
 
-### Build270EnvelopeSpec
+### Build270EnvelopeInput
 
 Interchange, group and transaction identity for the built 270. Mirrors
-"./build-271-types.js".Build271EnvelopeSpec; the builder fixes GS-01
+"./build-271-types.js".Build271EnvelopeInput; the builder fixes GS-01
 to `"HS"` (Eligibility, Coverage or Benefit Inquiry) and the version and
 release to `"005010X279A1"`, so the caller never hand-codes them.
 
 #### Example
 
 ```ts
-import type { Build270EnvelopeSpec } from "@cosyte/x12";
-const env: Build270EnvelopeSpec = {
+import type { Build270EnvelopeInput } from "@cosyte/x12";
+const env: Build270EnvelopeInput = {
   senderId: "ANYTOWNCLINIC", receiverId: "MEDPAY",
   interchangeDate: "260601", interchangeTime: "1200",
   interchangeControlNumber: "000000001",
@@ -1952,7 +1951,7 @@ ISA-15 - usage indicator (`P` production, `T` test). Default `"P"`.
 
 ***
 
-### Build270HeaderSpec
+### Build270HeaderInput
 
 The BHT beginning-of-hierarchical-transaction header. Every field has a
 builder default so a caller that has nothing to say about the header can
@@ -1962,8 +1961,8 @@ envelope: nothing is invented out of the inquiry's content.
 #### Example
 
 ```ts
-import type { Build270HeaderSpec } from "@cosyte/x12";
-const h: Build270HeaderSpec = { referenceId: "REQ-0001" };
+import type { Build270HeaderInput } from "@cosyte/x12";
+const h: Build270HeaderInput = { referenceId: "REQ-0001" };
 ```
 
 #### Properties
@@ -2000,15 +1999,15 @@ BHT-05 - creation time HHMM. Default: the group time.
 
 ***
 
-### Build270InformationReceiverSpec
+### Build270InformationReceiverInput
 
 One information receiver (Loop 2000B / 2100B) - the provider asking.
 
 #### Example
 
 ```ts
-import type { Build270InformationReceiverSpec } from "@cosyte/x12";
-const r: Build270InformationReceiverSpec = {
+import type { Build270InformationReceiverInput } from "@cosyte/x12";
+const r: Build270InformationReceiverInput = {
   name: { entityIdentifierCode: "1P", entityTypeQualifier: "2", lastNameOrOrganizationName: "ANYTOWN CLINIC" },
   subscribers: [],
 };
@@ -2018,33 +2017,33 @@ const r: Build270InformationReceiverSpec = {
 
 ##### name
 
-> `readonly` **name**: [`Build270NameSpec`](#build270namespec)
+> `readonly` **name**: [`Build270NameInput`](#build270nameinput)
 
 Loop 2100B information-receiver name.
 
 ##### references?
 
-> `readonly` `optional` **references?**: readonly [`Build270ReferenceSpec`](#build270referencespec)[]
+> `readonly` `optional` **references?**: readonly [`Build270ReferenceInput`](#build270referenceinput)[]
 
 Loop 2100B REF identifiers.
 
 ##### subscribers
 
-> `readonly` **subscribers**: readonly [`Build270SubscriberSpec`](#build270subscriberspec)[]
+> `readonly` **subscribers**: readonly [`Build270SubscriberInput`](#build270subscriberinput)[]
 
 Loop 2000C subscribers (at least one required - a receiver with none is refused).
 
 ***
 
-### Build270InformationSourceSpec
+### Build270InformationSourceInput
 
 One information source (Loop 2000A / 2100A) - the payer being asked.
 
 #### Example
 
 ```ts
-import type { Build270InformationSourceSpec } from "@cosyte/x12";
-const src: Build270InformationSourceSpec = {
+import type { Build270InformationSourceInput } from "@cosyte/x12";
+const src: Build270InformationSourceInput = {
   name: { entityIdentifierCode: "PR", entityTypeQualifier: "2", lastNameOrOrganizationName: "MEDPAY INSURANCE" },
   receivers: [],
 };
@@ -2054,25 +2053,80 @@ const src: Build270InformationSourceSpec = {
 
 ##### name
 
-> `readonly` **name**: [`Build270NameSpec`](#build270namespec)
+> `readonly` **name**: [`Build270NameInput`](#build270nameinput)
 
 Loop 2100A information-source name.
 
 ##### receivers
 
-> `readonly` **receivers**: readonly [`Build270InformationReceiverSpec`](#build270informationreceiverspec)[]
+> `readonly` **receivers**: readonly [`Build270InformationReceiverInput`](#build270informationreceiverinput)[]
 
 Loop 2000B receivers (at least one required - a source with none is refused).
 
 ##### references?
 
-> `readonly` `optional` **references?**: readonly [`Build270ReferenceSpec`](#build270referencespec)[]
+> `readonly` `optional` **references?**: readonly [`Build270ReferenceInput`](#build270referenceinput)[]
 
 Loop 2100A REF identifiers.
 
 ***
 
-### Build270InquirySpec
+### Build270Input
+
+The complete spec for "./build-270.js".build270: the envelope, an
+optional BHT header, and the nested informationSources / receivers /
+subscribers / (dependents) tree the builder walks depth-first to compute the
+HL spine.
+
+#### Example
+
+```ts
+import { build270, type Build270Input } from "@cosyte/x12";
+const spec: Build270Input = {
+  envelope: {
+    senderId: "ANYTOWNCLINIC", receiverId: "MEDPAY",
+    interchangeDate: "260601", interchangeTime: "1200",
+    interchangeControlNumber: "000000001",
+    groupControlNumber: "1", transactionSetControlNumber: "0001",
+  },
+  informationSources: [{
+    name: { entityIdentifierCode: "PR", entityTypeQualifier: "2", lastNameOrOrganizationName: "MEDPAY INSURANCE", idQualifier: "PI", idCode: "PAYER01" },
+    receivers: [{
+      name: { entityIdentifierCode: "1P", entityTypeQualifier: "2", lastNameOrOrganizationName: "ANYTOWN CLINIC", idQualifier: "XX", idCode: "1234567890" },
+      subscribers: [{
+        traces: [{ traceTypeCode: "1", referenceId: "ELIG0001" }],
+        name: { entityIdentifierCode: "IL", entityTypeQualifier: "1", lastNameOrOrganizationName: "DOE", firstName: "JANE", idQualifier: "MI", idCode: "MBR0001" },
+        inquiries: [{ serviceTypeCodes: [{ code: "30" }] }],
+      }],
+    }],
+  }],
+};
+const ix = build270(spec);
+```
+
+#### Properties
+
+##### envelope
+
+> `readonly` **envelope**: [`Build270EnvelopeInput`](#build270envelopeinput)
+
+Interchange, group and transaction identity.
+
+##### header?
+
+> `readonly` `optional` **header?**: [`Build270HeaderInput`](#build270headerinput)
+
+The BHT header. Every field defaults; the whole object may be omitted.
+
+##### informationSources
+
+> `readonly` **informationSources**: readonly [`Build270InformationSourceInput`](#build270informationsourceinput)[]
+
+Loop 2000A information sources (at least one required).
+
+***
+
+### Build270InquiryInput
 
 One eligibility or benefit inquiry (`EQ`, Loop 2110C / 2110D) - a single
 thing being asked. At least one Service Type Code or a procedure is
@@ -2083,8 +2137,8 @@ derived description.
 #### Example
 
 ```ts
-import type { Build270InquirySpec } from "@cosyte/x12";
-const q: Build270InquirySpec = {
+import type { Build270InquiryInput } from "@cosyte/x12";
+const q: Build270InquiryInput = {
   serviceTypeCodes: [{ code: "30" }], coverageLevelCode: "IND",
 };
 ```
@@ -2099,7 +2153,7 @@ EQ-03 - coverage level code.
 
 ##### dates?
 
-> `readonly` `optional` **dates?**: readonly [`Build270DateSpec`](#build270datespec)[]
+> `readonly` `optional` **dates?**: readonly [`Build270DateInput`](#build270dateinput)[]
 
 DTP dates under this inquiry.
 
@@ -2117,25 +2171,25 @@ EQ-04 - insurance type code.
 
 ##### procedure?
 
-> `readonly` `optional` **procedure?**: [`Build270ProcedureSpec`](#build270procedurespec)
+> `readonly` `optional` **procedure?**: [`Build270ProcedureInput`](#build270procedureinput)
 
 EQ-02 - the requested procedure, as separated components.
 
 ##### references?
 
-> `readonly` `optional` **references?**: readonly [`Build270ReferenceSpec`](#build270referencespec)[]
+> `readonly` `optional` **references?**: readonly [`Build270ReferenceInput`](#build270referenceinput)[]
 
 REF identifiers under this inquiry.
 
 ##### serviceTypeCodes?
 
-> `readonly` `optional` **serviceTypeCodes?**: readonly [`Build270ServiceTypeSpec`](#build270servicetypespec)[]
+> `readonly` `optional` **serviceTypeCodes?**: readonly [`Build270ServiceTypeInput`](#build270servicetypeinput)[]
 
 EQ-01 - one or more requested Service Type Codes (a repeating element).
 
 ***
 
-### Build270NameSpec
+### Build270NameInput
 
 An NM1 name loop, with the N3 / N4 address and DMG demographics that follow
 it. Mirrors "./inquiry-types.js".X12InquiryName. One type for every
@@ -2145,8 +2199,8 @@ organization name" and the same segment carries both.
 #### Example
 
 ```ts
-import type { Build270NameSpec } from "@cosyte/x12";
-const m: Build270NameSpec = {
+import type { Build270NameInput } from "@cosyte/x12";
+const m: Build270NameInput = {
   entityIdentifierCode: "IL", entityTypeQualifier: "1",
   lastNameOrOrganizationName: "DOE", firstName: "JANE",
   idQualifier: "MI", idCode: "MBR0001",
@@ -2157,7 +2211,7 @@ const m: Build270NameSpec = {
 
 ##### address?
 
-> `readonly` `optional` **address?**: [`Build270AddressSpec`](#build270addressspec)
+> `readonly` `optional` **address?**: [`Build270AddressInput`](#build270addressinput)
 
 N3 + N4 postal address.
 
@@ -2223,7 +2277,7 @@ NM1-07 - name suffix.
 
 ***
 
-### Build270ProcedureSpec
+### Build270ProcedureInput
 
 The EQ-02 composite medical procedure identifier, supplied as its separated
 components. The builder joins them with the declared component separator, so
@@ -2233,8 +2287,8 @@ a caller never hand-codes a delimiter. Mirrors
 #### Example
 
 ```ts
-import type { Build270ProcedureSpec } from "@cosyte/x12";
-const p: Build270ProcedureSpec = { qualifier: "HC", code: "99213", modifiers: ["25"] };
+import type { Build270ProcedureInput } from "@cosyte/x12";
+const p: Build270ProcedureInput = { qualifier: "HC", code: "99213", modifiers: ["25"] };
 ```
 
 #### Properties
@@ -2265,7 +2319,7 @@ EQ-02-1 - product or service id qualifier.
 
 ***
 
-### Build270ReferenceSpec
+### Build270ReferenceInput
 
 A REF supplemental identifier. Mirrors
 "./inquiry-types.js".X12InquiryReference.
@@ -2273,8 +2327,8 @@ A REF supplemental identifier. Mirrors
 #### Example
 
 ```ts
-import type { Build270ReferenceSpec } from "@cosyte/x12";
-const r: Build270ReferenceSpec = { qualifier: "6P", value: "GROUP0001" };
+import type { Build270ReferenceInput } from "@cosyte/x12";
+const r: Build270ReferenceInput = { qualifier: "6P", value: "GROUP0001" };
 ```
 
 #### Properties
@@ -2299,7 +2353,7 @@ REF-02 - reference identification.
 
 ***
 
-### Build270ServiceTypeSpec
+### Build270ServiceTypeInput
 
 One requested Service Type Code (EQ-01). Only the verbatim `code` is
 supplied: the read side looks up its description from the bundled snapshot,
@@ -2308,8 +2362,8 @@ so the spec deliberately omits it.
 #### Example
 
 ```ts
-import type { Build270ServiceTypeSpec } from "@cosyte/x12";
-const st: Build270ServiceTypeSpec = { code: "30" };
+import type { Build270ServiceTypeInput } from "@cosyte/x12";
+const st: Build270ServiceTypeInput = { code: "30" };
 ```
 
 #### Properties
@@ -2322,62 +2376,7 @@ EQ-01 - a single Service Type Code.
 
 ***
 
-### Build270Spec
-
-The complete spec for "./build-270.js".build270: the envelope, an
-optional BHT header, and the nested informationSources / receivers /
-subscribers / (dependents) tree the builder walks depth-first to compute the
-HL spine.
-
-#### Example
-
-```ts
-import { build270, type Build270Spec } from "@cosyte/x12";
-const spec: Build270Spec = {
-  envelope: {
-    senderId: "ANYTOWNCLINIC", receiverId: "MEDPAY",
-    interchangeDate: "260601", interchangeTime: "1200",
-    interchangeControlNumber: "000000001",
-    groupControlNumber: "1", transactionSetControlNumber: "0001",
-  },
-  informationSources: [{
-    name: { entityIdentifierCode: "PR", entityTypeQualifier: "2", lastNameOrOrganizationName: "MEDPAY INSURANCE", idQualifier: "PI", idCode: "PAYER01" },
-    receivers: [{
-      name: { entityIdentifierCode: "1P", entityTypeQualifier: "2", lastNameOrOrganizationName: "ANYTOWN CLINIC", idQualifier: "XX", idCode: "1234567890" },
-      subscribers: [{
-        traces: [{ traceTypeCode: "1", referenceId: "ELIG0001" }],
-        name: { entityIdentifierCode: "IL", entityTypeQualifier: "1", lastNameOrOrganizationName: "DOE", firstName: "JANE", idQualifier: "MI", idCode: "MBR0001" },
-        inquiries: [{ serviceTypeCodes: [{ code: "30" }] }],
-      }],
-    }],
-  }],
-};
-const ix = build270(spec);
-```
-
-#### Properties
-
-##### envelope
-
-> `readonly` **envelope**: [`Build270EnvelopeSpec`](#build270envelopespec)
-
-Interchange, group and transaction identity.
-
-##### header?
-
-> `readonly` `optional` **header?**: [`Build270HeaderSpec`](#build270headerspec)
-
-The BHT header. Every field defaults; the whole object may be omitted.
-
-##### informationSources
-
-> `readonly` **informationSources**: readonly [`Build270InformationSourceSpec`](#build270informationsourcespec)[]
-
-Loop 2000A information sources (at least one required).
-
-***
-
-### Build270SubscriberSpec
+### Build270SubscriberInput
 
 One subscriber (Loop 2000C / 2100C / 2110C). Mirrors
 "./inquiry-types.js".X12InquirySubscriber.
@@ -2385,8 +2384,8 @@ One subscriber (Loop 2000C / 2100C / 2110C). Mirrors
 #### Example
 
 ```ts
-import type { Build270SubscriberSpec } from "@cosyte/x12";
-const s: Build270SubscriberSpec = {
+import type { Build270SubscriberInput } from "@cosyte/x12";
+const s: Build270SubscriberInput = {
   traces: [{ traceTypeCode: "1", referenceId: "ELIG0001" }],
   name: { entityIdentifierCode: "IL", entityTypeQualifier: "1", lastNameOrOrganizationName: "DOE", firstName: "JANE" },
   inquiries: [{ serviceTypeCodes: [{ code: "30" }] }],
@@ -2397,19 +2396,19 @@ const s: Build270SubscriberSpec = {
 
 ##### dates?
 
-> `readonly` `optional` **dates?**: readonly [`Build270DateSpec`](#build270datespec)[]
+> `readonly` `optional` **dates?**: readonly [`Build270DateInput`](#build270dateinput)[]
 
 Loop 2100C DTP dates.
 
 ##### dependents?
 
-> `readonly` `optional` **dependents?**: readonly [`Build270DependentSpec`](#build270dependentspec)[]
+> `readonly` `optional` **dependents?**: readonly [`Build270DependentInput`](#build270dependentinput)[]
 
 Loop 2000D dependents (a non-empty list sets the subscriber HL-04 to `"1"`).
 
 ##### inquiries?
 
-> `readonly` `optional` **inquiries?**: readonly [`Build270InquirySpec`](#build270inquiryspec)[]
+> `readonly` `optional` **inquiries?**: readonly [`Build270InquiryInput`](#build270inquiryinput)[]
 
 Loop 2110C inquiries. At least one is required UNLESS this subscriber
 carries dependents, in which case the inquiry may sit on the dependent
@@ -2417,25 +2416,25 @@ instead and the subscriber is the identifying level only.
 
 ##### name
 
-> `readonly` **name**: [`Build270NameSpec`](#build270namespec)
+> `readonly` **name**: [`Build270NameInput`](#build270nameinput)
 
 Loop 2100C subscriber name. Required: a level with no name is refused.
 
 ##### references?
 
-> `readonly` `optional` **references?**: readonly [`Build270ReferenceSpec`](#build270referencespec)[]
+> `readonly` `optional` **references?**: readonly [`Build270ReferenceInput`](#build270referenceinput)[]
 
 Loop 2100C REF identifiers.
 
 ##### traces?
 
-> `readonly` `optional` **traces?**: readonly [`Build270TraceSpec`](#build270tracespec)[]
+> `readonly` `optional` **traces?**: readonly [`Build270TraceInput`](#build270traceinput)[]
 
 Loop 2000C TRN reassociation traces.
 
 ***
 
-### Build270TraceSpec
+### Build270TraceInput
 
 A reassociation trace (TRN). TRN-02 is the value the answering 271 echoes
 back verbatim. Mirrors "./inquiry-types.js".X12InquiryTrace.
@@ -2443,8 +2442,8 @@ back verbatim. Mirrors "./inquiry-types.js".X12InquiryTrace.
 #### Example
 
 ```ts
-import type { Build270TraceSpec } from "@cosyte/x12";
-const t: Build270TraceSpec = { traceTypeCode: "1", referenceId: "ELIG20260601001" };
+import type { Build270TraceInput } from "@cosyte/x12";
+const t: Build270TraceInput = { traceTypeCode: "1", referenceId: "ELIG20260601001" };
 ```
 
 #### Properties
@@ -2475,7 +2474,7 @@ TRN-01 - trace type code.
 
 ***
 
-### Build271AddressSpec
+### Build271AddressInput
 
 A postal address (N3 + N4) attached to a subscriber / dependent name.
 Mirrors "./types.js".X12EligibilityAddress.
@@ -2483,8 +2482,8 @@ Mirrors "./types.js".X12EligibilityAddress.
 #### Example
 
 ```ts
-import type { Build271AddressSpec } from "@cosyte/x12";
-const a: Build271AddressSpec = {
+import type { Build271AddressInput } from "@cosyte/x12";
+const a: Build271AddressInput = {
   lines: ["123 MAIN ST"], city: "ANYTOWN", state: "CA", postalCode: "90001",
 };
 ```
@@ -2523,7 +2522,7 @@ N4-02 - state / province.
 
 ***
 
-### Build271BenefitSpec
+### Build271BenefitInput
 
 One eligibility-or-benefit line (EB, Loop 2110C/2110D). EB-01 is the
 eligibility code; EB-03 carries one-or-more Service Type Codes (emitted
@@ -2535,9 +2534,9 @@ minus each service type's derived `description` and the procedure's
 #### Example
 
 ```ts
-import type { Build271BenefitSpec } from "@cosyte/x12";
+import type { Build271BenefitInput } from "@cosyte/x12";
 import { X12Decimal } from "@cosyte/x12";
-const b: Build271BenefitSpec = {
+const b: Build271BenefitInput = {
   eligibilityCode: "1", coverageLevelCode: "IND",
   serviceTypeCodes: [{ code: "30" }], inPlanNetwork: "Y",
   monetaryAmount: X12Decimal.fromString("1000.00")!,
@@ -2560,7 +2559,7 @@ EB-02 - coverage level code (`IND`, `FAM`, …).
 
 ##### dates?
 
-> `readonly` `optional` **dates?**: readonly [`Build271DateSpec`](#build271datespec)[]
+> `readonly` `optional` **dates?**: readonly [`Build271DateInput`](#build271dateinput)[]
 
 Loop 2120 benefit-related DTP dates.
 
@@ -2608,7 +2607,7 @@ EB-05 - plan coverage description.
 
 ##### procedure?
 
-> `readonly` `optional` **procedure?**: [`Build271ProcedureSpec`](#build271procedurespec)
+> `readonly` `optional` **procedure?**: [`Build271ProcedureInput`](#build271procedureinput)
 
 EB-13 - the procedure this benefit line applies to.
 
@@ -2626,19 +2625,19 @@ EB-09 - quantity qualifier.
 
 ##### references?
 
-> `readonly` `optional` **references?**: readonly [`Build271ReferenceSpec`](#build271referencespec)[]
+> `readonly` `optional` **references?**: readonly [`Build271ReferenceInput`](#build271referenceinput)[]
 
 Loop 2120 benefit-related REF identifiers.
 
 ##### relatedEntities?
 
-> `readonly` `optional` **relatedEntities?**: readonly [`Build271EntitySpec`](#build271entityspec)[]
+> `readonly` `optional` **relatedEntities?**: readonly [`Build271EntityInput`](#build271entityinput)[]
 
 Loop 2120C/D benefit-related entities (NM1).
 
 ##### serviceTypeCodes?
 
-> `readonly` `optional` **serviceTypeCodes?**: readonly [`Build271ServiceTypeSpec`](#build271servicetypespec)[]
+> `readonly` `optional` **serviceTypeCodes?**: readonly [`Build271ServiceTypeInput`](#build271servicetypeinput)[]
 
 EB-03 - one-or-more Service Type Codes (emitted as a repeating element).
 
@@ -2650,7 +2649,7 @@ EB-06 - time period qualifier.
 
 ***
 
-### Build271DateSpec
+### Build271DateInput
 
 A DTP date / date-range on a subscriber, dependent, or benefit line.
 Mirrors "./types.js".X12EligibilityDate.
@@ -2658,8 +2657,8 @@ Mirrors "./types.js".X12EligibilityDate.
 #### Example
 
 ```ts
-import type { Build271DateSpec } from "@cosyte/x12";
-const d: Build271DateSpec = { qualifier: "307", formatQualifier: "D8", value: "20260101" };
+import type { Build271DateInput } from "@cosyte/x12";
+const d: Build271DateInput = { qualifier: "307", formatQualifier: "D8", value: "20260101" };
 ```
 
 #### Properties
@@ -2684,7 +2683,7 @@ DTP-03 - date/time value.
 
 ***
 
-### Build271DependentSpec
+### Build271DependentInput
 
 One dependent (Loop 2000D / 2100D) - a patient who is not the subscriber.
 Same benefit-bearing shape as a subscriber minus the nested dependents.
@@ -2693,8 +2692,8 @@ Mirrors "./types.js".X12EligibilityDependent.
 #### Example
 
 ```ts
-import type { Build271DependentSpec } from "@cosyte/x12";
-const d: Build271DependentSpec = {
+import type { Build271DependentInput } from "@cosyte/x12";
+const d: Build271DependentInput = {
   name: { entityIdentifierCode: "03", entityTypeQualifier: "1", lastName: "DOE", firstName: "JUNIOR" },
   benefits: [{ eligibilityCode: "1", coverageLevelCode: "IND" }],
 };
@@ -2704,37 +2703,37 @@ const d: Build271DependentSpec = {
 
 ##### benefits?
 
-> `readonly` `optional` **benefits?**: readonly [`Build271BenefitSpec`](#build271benefitspec)[]
+> `readonly` `optional` **benefits?**: readonly [`Build271BenefitInput`](#build271benefitinput)[]
 
 Loop 2110D eligibility / benefit lines.
 
 ##### dates?
 
-> `readonly` `optional` **dates?**: readonly [`Build271DateSpec`](#build271datespec)[]
+> `readonly` `optional` **dates?**: readonly [`Build271DateInput`](#build271dateinput)[]
 
 Loop 2100D DTP dates.
 
 ##### name?
 
-> `readonly` `optional` **name?**: [`Build271MemberSpec`](#build271memberspec)
+> `readonly` `optional` **name?**: [`Build271MemberInput`](#build271memberinput)
 
 Loop 2100D dependent name (NM1 + DMG + N3/N4).
 
 ##### references?
 
-> `readonly` `optional` **references?**: readonly [`Build271ReferenceSpec`](#build271referencespec)[]
+> `readonly` `optional` **references?**: readonly [`Build271ReferenceInput`](#build271referenceinput)[]
 
 Loop 2100D REF identifiers.
 
 ##### traces?
 
-> `readonly` `optional` **traces?**: readonly [`Build271TraceSpec`](#build271tracespec)[]
+> `readonly` `optional` **traces?**: readonly [`Build271TraceInput`](#build271traceinput)[]
 
 Loop 2000D TRN reassociation traces.
 
 ***
 
-### Build271EntitySpec
+### Build271EntityInput
 
 A non-person entity (NM1) - the information-source payer (Loop 2100A) or
 information-receiver provider (Loop 2100B), or a benefit-related entity
@@ -2743,8 +2742,8 @@ information-receiver provider (Loop 2100B), or a benefit-related entity
 #### Example
 
 ```ts
-import type { Build271EntitySpec } from "@cosyte/x12";
-const payer: Build271EntitySpec = {
+import type { Build271EntityInput } from "@cosyte/x12";
+const payer: Build271EntityInput = {
   entityIdentifierCode: "PR", entityTypeQualifier: "2",
   name: "MEDPAY INSURANCE", idQualifier: "PI", idCode: "00123",
 };
@@ -2784,18 +2783,18 @@ NM1-03 - organization / last name.
 
 ***
 
-### Build271EnvelopeSpec
+### Build271EnvelopeInput
 
 Interchange + group + transaction identity for the built 271. Mirrors the
-"../remit/build-835-types.js".Build835EnvelopeSpec; the builder
+"../remit/build-835-types.js".Build835EnvelopeInput; the builder
 fixes GS-01 to `"HB"` and the version/release to `"005010X279A1"` (the
 271 functional group + TR3) so the caller never hand-codes them.
 
 #### Example
 
 ```ts
-import type { Build271EnvelopeSpec } from "@cosyte/x12";
-const env: Build271EnvelopeSpec = {
+import type { Build271EnvelopeInput } from "@cosyte/x12";
+const env: Build271EnvelopeInput = {
   senderId: "MEDPAY", receiverId: "PROVIDER",
   interchangeDate: "260601", interchangeTime: "1200",
   interchangeControlNumber: "000000001",
@@ -2915,7 +2914,7 @@ ISA-15 - usage indicator (`P` production, `T` test). Default `"P"`.
 
 ***
 
-### Build271HeaderSpec
+### Build271HeaderInput
 
 The BHT Beginning of Hierarchical Transaction header, which 005010X279A1
 requires right after the ST of every 271. Every element but BHT-03 has a
@@ -2934,8 +2933,8 @@ not checked against the guide's code lists.
 #### Example
 
 ```ts
-import type { Build271HeaderSpec } from "@cosyte/x12";
-const h: Build271HeaderSpec = { referenceId: "REQ-0001" };
+import type { Build271HeaderInput } from "@cosyte/x12";
+const h: Build271HeaderInput = { referenceId: "REQ-0001" };
 ```
 
 #### Properties
@@ -2972,7 +2971,7 @@ BHT-05 - creation time HHMM. Default: the group time (GS-05).
 
 ***
 
-### Build271InformationReceiverSpec
+### Build271InformationReceiverInput
 
 One information receiver (Loop 2000B / 2100B) - the provider that
 requested eligibility. Carries the provider entity (NM1) and its
@@ -2981,8 +2980,8 @@ subscribers.
 #### Example
 
 ```ts
-import type { Build271InformationReceiverSpec } from "@cosyte/x12";
-const r: Build271InformationReceiverSpec = {
+import type { Build271InformationReceiverInput } from "@cosyte/x12";
+const r: Build271InformationReceiverInput = {
   entity: { entityIdentifierCode: "1P", entityTypeQualifier: "2", name: "ANYTOWN CLINIC", idQualifier: "XX", idCode: "1234567890" },
   subscribers: [],
 };
@@ -2992,19 +2991,19 @@ const r: Build271InformationReceiverSpec = {
 
 ##### entity
 
-> `readonly` **entity**: [`Build271EntitySpec`](#build271entityspec)
+> `readonly` **entity**: [`Build271EntityInput`](#build271entityinput)
 
 Loop 2100B information-receiver provider entity (NM1).
 
 ##### subscribers
 
-> `readonly` **subscribers**: readonly [`Build271SubscriberSpec`](#build271subscriberspec)[]
+> `readonly` **subscribers**: readonly [`Build271SubscriberInput`](#build271subscriberinput)[]
 
 Loop 2000C subscribers (at least one required - a receiver with none is refused).
 
 ***
 
-### Build271InformationSourceSpec
+### Build271InformationSourceInput
 
 One information source (Loop 2000A / 2100A) - the payer answering the
 eligibility request. Carries the payer entity (NM1) and its receivers.
@@ -3012,8 +3011,8 @@ eligibility request. Carries the payer entity (NM1) and its receivers.
 #### Example
 
 ```ts
-import type { Build271InformationSourceSpec } from "@cosyte/x12";
-const src: Build271InformationSourceSpec = {
+import type { Build271InformationSourceInput } from "@cosyte/x12";
+const src: Build271InformationSourceInput = {
   entity: { entityIdentifierCode: "PR", entityTypeQualifier: "2", name: "MEDPAY INSURANCE", idQualifier: "PI", idCode: "00123" },
   receivers: [],
 };
@@ -3023,19 +3022,73 @@ const src: Build271InformationSourceSpec = {
 
 ##### entity
 
-> `readonly` **entity**: [`Build271EntitySpec`](#build271entityspec)
+> `readonly` **entity**: [`Build271EntityInput`](#build271entityinput)
 
 Loop 2100A information-source payer entity (NM1).
 
 ##### receivers
 
-> `readonly` **receivers**: readonly [`Build271InformationReceiverSpec`](#build271informationreceiverspec)[]
+> `readonly` **receivers**: readonly [`Build271InformationReceiverInput`](#build271informationreceiverinput)[]
 
 Loop 2000B receivers (at least one required - a source with none is refused).
 
 ***
 
-### Build271MemberSpec
+### Build271Input
+
+The complete spec for "./build-271.js".build271: the envelope, the
+optional BHT header, and the nested informationSources → receivers → subscribers → (dependents)
+tree the builder walks depth-first to compute the HL spine.
+
+#### Example
+
+```ts
+import { build271, X12Decimal, type Build271Input } from "@cosyte/x12";
+const spec: Build271Input = {
+  envelope: {
+    senderId: "MEDPAY", receiverId: "PROVIDER",
+    interchangeDate: "260601", interchangeTime: "1200",
+    interchangeControlNumber: "000000001",
+    groupControlNumber: "1", transactionSetControlNumber: "0001",
+  },
+  informationSources: [{
+    entity: { entityIdentifierCode: "PR", entityTypeQualifier: "2", name: "MEDPAY INSURANCE", idQualifier: "PI", idCode: "00123" },
+    receivers: [{
+      entity: { entityIdentifierCode: "1P", entityTypeQualifier: "2", name: "ANYTOWN CLINIC", idQualifier: "XX", idCode: "1234567890" },
+      subscribers: [{
+        traces: [{ traceTypeCode: "2", referenceId: "ELIG001" }],
+        name: { entityIdentifierCode: "IL", entityTypeQualifier: "1", lastName: "DOE", firstName: "JANE", idQualifier: "MI", idCode: "MBR0001" },
+        benefits: [{ eligibilityCode: "1", coverageLevelCode: "IND", serviceTypeCodes: [{ code: "30" }], monetaryAmount: X12Decimal.fromString("1000.00")! }],
+      }],
+    }],
+  }],
+};
+const ix = build271(spec);
+```
+
+#### Properties
+
+##### envelope
+
+> `readonly` **envelope**: [`Build271EnvelopeInput`](#build271envelopeinput)
+
+Interchange + group + transaction identity.
+
+##### header?
+
+> `readonly` `optional` **header?**: [`Build271HeaderInput`](#build271headerinput)
+
+The BHT header. Every element but BHT-03 defaults; the whole object may be omitted.
+
+##### informationSources
+
+> `readonly` **informationSources**: readonly [`Build271InformationSourceInput`](#build271informationsourceinput)[]
+
+Loop 2000A information sources (at least one required).
+
+***
+
+### Build271MemberInput
 
 A person (subscriber Loop 2100C / dependent Loop 2100D) decoded from
 NM1 + the optional DMG demographics + N3/N4 address. `idCode` is the
@@ -3044,8 +3097,8 @@ member identifier (NM1-09) - synthetic-only in fixtures. Mirrors "./types.js".X1
 #### Example
 
 ```ts
-import type { Build271MemberSpec } from "@cosyte/x12";
-const m: Build271MemberSpec = {
+import type { Build271MemberInput } from "@cosyte/x12";
+const m: Build271MemberInput = {
   entityIdentifierCode: "IL", entityTypeQualifier: "1",
   lastName: "DOE", firstName: "JANE", idQualifier: "MI", idCode: "MBR0001",
   dateOfBirth: "19800101", genderCode: "F",
@@ -3056,7 +3109,7 @@ const m: Build271MemberSpec = {
 
 ##### address?
 
-> `readonly` `optional` **address?**: [`Build271AddressSpec`](#build271addressspec)
+> `readonly` `optional` **address?**: [`Build271AddressInput`](#build271addressinput)
 
 N3 + N4 postal address.
 
@@ -3122,7 +3175,7 @@ NM1-07 - name suffix.
 
 ***
 
-### Build271ProcedureSpec
+### Build271ProcedureInput
 
 The EB-13 composite medical procedure identifier, supplied as its separated
 components. The builder joins them with the declared component separator, so
@@ -3137,8 +3190,8 @@ positions, and a fifth would land in the description position).
 #### Example
 
 ```ts
-import type { Build271ProcedureSpec } from "@cosyte/x12";
-const p: Build271ProcedureSpec = { qualifier: "AD", code: "D2150" };
+import type { Build271ProcedureInput } from "@cosyte/x12";
+const p: Build271ProcedureInput = { qualifier: "AD", code: "D2150" };
 ```
 
 #### Properties
@@ -3163,7 +3216,7 @@ EB-13-1 - product or service id qualifier (`AD` for CDT, `HC` for HCPCS, ...).
 
 ***
 
-### Build271ReferenceSpec
+### Build271ReferenceInput
 
 A REF supplemental identifier on a subscriber, dependent, or benefit
 line. Mirrors "./types.js".X12EligibilityReference.
@@ -3171,8 +3224,8 @@ line. Mirrors "./types.js".X12EligibilityReference.
 #### Example
 
 ```ts
-import type { Build271ReferenceSpec } from "@cosyte/x12";
-const r: Build271ReferenceSpec = { qualifier: "6P", value: "GRP0001" };
+import type { Build271ReferenceInput } from "@cosyte/x12";
+const r: Build271ReferenceInput = { qualifier: "6P", value: "GRP0001" };
 ```
 
 #### Properties
@@ -3197,7 +3250,7 @@ REF-02 - reference identification.
 
 ***
 
-### Build271ServiceTypeSpec
+### Build271ServiceTypeInput
 
 One Service Type Code (EB-03, X12 external code source 1365). Only the
 verbatim `code` is supplied - the read side looks up its `description`
@@ -3206,8 +3259,8 @@ from the bundled snapshot, so the spec deliberately omits it.
 #### Example
 
 ```ts
-import type { Build271ServiceTypeSpec } from "@cosyte/x12";
-const st: Build271ServiceTypeSpec = { code: "30" };
+import type { Build271ServiceTypeInput } from "@cosyte/x12";
+const st: Build271ServiceTypeInput = { code: "30" };
 ```
 
 #### Properties
@@ -3220,61 +3273,7 @@ EB-03 - a single Service Type Code.
 
 ***
 
-### Build271Spec
-
-The complete spec for "./build-271.js".build271: the envelope, the
-optional BHT header, and the nested informationSources → receivers → subscribers → (dependents)
-tree the builder walks depth-first to compute the HL spine.
-
-#### Example
-
-```ts
-import { build271, X12Decimal, type Build271Spec } from "@cosyte/x12";
-const spec: Build271Spec = {
-  envelope: {
-    senderId: "MEDPAY", receiverId: "PROVIDER",
-    interchangeDate: "260601", interchangeTime: "1200",
-    interchangeControlNumber: "000000001",
-    groupControlNumber: "1", transactionSetControlNumber: "0001",
-  },
-  informationSources: [{
-    entity: { entityIdentifierCode: "PR", entityTypeQualifier: "2", name: "MEDPAY INSURANCE", idQualifier: "PI", idCode: "00123" },
-    receivers: [{
-      entity: { entityIdentifierCode: "1P", entityTypeQualifier: "2", name: "ANYTOWN CLINIC", idQualifier: "XX", idCode: "1234567890" },
-      subscribers: [{
-        traces: [{ traceTypeCode: "2", referenceId: "ELIG001" }],
-        name: { entityIdentifierCode: "IL", entityTypeQualifier: "1", lastName: "DOE", firstName: "JANE", idQualifier: "MI", idCode: "MBR0001" },
-        benefits: [{ eligibilityCode: "1", coverageLevelCode: "IND", serviceTypeCodes: [{ code: "30" }], monetaryAmount: X12Decimal.fromString("1000.00")! }],
-      }],
-    }],
-  }],
-};
-const ix = build271(spec);
-```
-
-#### Properties
-
-##### envelope
-
-> `readonly` **envelope**: [`Build271EnvelopeSpec`](#build271envelopespec)
-
-Interchange + group + transaction identity.
-
-##### header?
-
-> `readonly` `optional` **header?**: [`Build271HeaderSpec`](#build271headerspec)
-
-The BHT header. Every element but BHT-03 defaults; the whole object may be omitted.
-
-##### informationSources
-
-> `readonly` **informationSources**: readonly [`Build271InformationSourceSpec`](#build271informationsourcespec)[]
-
-Loop 2000A information sources (at least one required).
-
-***
-
-### Build271SubscriberSpec
+### Build271SubscriberInput
 
 One subscriber (Loop 2000C / 2100C). Holds the echoed TRN traces, the
 subscriber name + demographics, the eligibility/benefit lines, and any
@@ -3283,8 +3282,8 @@ non-subscriber dependents. Mirrors "./types.js".X12EligibilitySubscriber.
 #### Example
 
 ```ts
-import type { Build271SubscriberSpec } from "@cosyte/x12";
-const s: Build271SubscriberSpec = {
+import type { Build271SubscriberInput } from "@cosyte/x12";
+const s: Build271SubscriberInput = {
   traces: [{ traceTypeCode: "2", referenceId: "ELIG001" }],
   name: { entityIdentifierCode: "IL", entityTypeQualifier: "1", lastName: "DOE", firstName: "JANE" },
   benefits: [{ eligibilityCode: "1", coverageLevelCode: "IND" }],
@@ -3295,43 +3294,43 @@ const s: Build271SubscriberSpec = {
 
 ##### benefits?
 
-> `readonly` `optional` **benefits?**: readonly [`Build271BenefitSpec`](#build271benefitspec)[]
+> `readonly` `optional` **benefits?**: readonly [`Build271BenefitInput`](#build271benefitinput)[]
 
 Loop 2110C eligibility / benefit lines.
 
 ##### dates?
 
-> `readonly` `optional` **dates?**: readonly [`Build271DateSpec`](#build271datespec)[]
+> `readonly` `optional` **dates?**: readonly [`Build271DateInput`](#build271dateinput)[]
 
 Loop 2100C DTP dates.
 
 ##### dependents?
 
-> `readonly` `optional` **dependents?**: readonly [`Build271DependentSpec`](#build271dependentspec)[]
+> `readonly` `optional` **dependents?**: readonly [`Build271DependentInput`](#build271dependentinput)[]
 
 Loop 2000D dependents (a non-empty list sets the subscriber HL-04 to `"1"`).
 
 ##### name?
 
-> `readonly` `optional` **name?**: [`Build271MemberSpec`](#build271memberspec)
+> `readonly` `optional` **name?**: [`Build271MemberInput`](#build271memberinput)
 
 Loop 2100C subscriber name (NM1 + DMG + N3/N4).
 
 ##### references?
 
-> `readonly` `optional` **references?**: readonly [`Build271ReferenceSpec`](#build271referencespec)[]
+> `readonly` `optional` **references?**: readonly [`Build271ReferenceInput`](#build271referenceinput)[]
 
 Loop 2100C REF identifiers.
 
 ##### traces?
 
-> `readonly` `optional` **traces?**: readonly [`Build271TraceSpec`](#build271tracespec)[]
+> `readonly` `optional` **traces?**: readonly [`Build271TraceInput`](#build271traceinput)[]
 
 Loop 2000C TRN reassociation traces.
 
 ***
 
-### Build271TraceSpec
+### Build271TraceInput
 
 A reassociation trace (TRN). **The verbatim echo of the requesting 270's
 trace number** - `referenceId` (TRN-02) is the value a provider matches
@@ -3340,8 +3339,8 @@ against the trace it sent. Mirrors "./types.js".X12EligibilityTrace.
 #### Example
 
 ```ts
-import type { Build271TraceSpec } from "@cosyte/x12";
-const t: Build271TraceSpec = { traceTypeCode: "2", referenceId: "ELIG20260627001" };
+import type { Build271TraceInput } from "@cosyte/x12";
+const t: Build271TraceInput = { traceTypeCode: "2", referenceId: "ELIG20260627001" };
 ```
 
 #### Properties
@@ -3372,7 +3371,7 @@ TRN-01 - trace type code (`2` referenced - added by the payer in the 271).
 
 ***
 
-### Build275AttachmentSpec
+### Build275AttachmentInput
 
 One attachment, written as one BDS. `data` is the octets to carry: a
 `Uint8Array` (a `Buffer` is one), or a string holding one character per
@@ -3382,8 +3381,8 @@ encoded; `filterCode` names the filter the caller already applied.
 #### Example
 
 ```ts
-import type { Build275AttachmentSpec } from "@cosyte/x12";
-const a: Build275AttachmentSpec = { filterCode: "B64", data: "U1lOVEhFVElD" };
+import type { Build275AttachmentInput } from "@cosyte/x12";
+const a: Build275AttachmentInput = { filterCode: "B64", data: "U1lOVEhFVElD" };
 ```
 
 #### Properties
@@ -3402,15 +3401,15 @@ BDS-01, exactly three characters.
 
 ***
 
-### Build275BeginningSpec
+### Build275BeginningInput
 
 The BGN, each element written as given.
 
 #### Example
 
 ```ts
-import type { Build275BeginningSpec } from "@cosyte/x12";
-const bgn: Build275BeginningSpec = { transactionSetPurposeCode: "02", referenceId: "ATTACH-0001", date: "20260601" };
+import type { Build275BeginningInput } from "@cosyte/x12";
+const bgn: Build275BeginningInput = { transactionSetPurposeCode: "02", referenceId: "ATTACH-0001", date: "20260601" };
 ```
 
 #### Properties
@@ -3471,15 +3470,15 @@ BGN-07.
 
 ***
 
-### Build275EntitySpec
+### Build275EntityInput
 
 One NM1 of the heading, every element written as given.
 
 #### Example
 
 ```ts
-import type { Build275EntitySpec } from "@cosyte/x12";
-const payer: Build275EntitySpec = { entityIdentifierCode: "PR", entityTypeQualifier: "2", lastOrOrganizationName: "PAYER ONE" };
+import type { Build275EntityInput } from "@cosyte/x12";
+const payer: Build275EntityInput = { entityIdentifierCode: "PR", entityTypeQualifier: "2", lastOrOrganizationName: "PAYER ONE" };
 ```
 
 #### Properties
@@ -3540,7 +3539,7 @@ NM1-07.
 
 ***
 
-### Build275EnvelopeSpec
+### Build275EnvelopeInput
 
 The envelope. `interchangeControlVersion` is ISA-12: the builder writes the
 package's default, `00501`, unless given one, because no carried source
@@ -3549,8 +3548,8 @@ states which ISA-12 a 006020 interchange carries.
 #### Example
 
 ```ts
-import type { Build275EnvelopeSpec } from "@cosyte/x12";
-const envelope: Build275EnvelopeSpec = {
+import type { Build275EnvelopeInput } from "@cosyte/x12";
+const envelope: Build275EnvelopeInput = {
   senderId: "CLINIC", receiverId: "PAYER",
   interchangeDate: "260601", interchangeTime: "1200",
   interchangeControlNumber: "000000001", groupControlNumber: "1",
@@ -3676,15 +3675,66 @@ ISA-15, usage indicator (`P` production, `T` test). Default `"P"`.
 
 ***
 
-### Build275LineSpec
+### Build275Input
+
+The whole build request.
+
+#### Example
+
+```ts
+import type { Build275Input } from "@cosyte/x12";
+const spec: Build275Input = {
+  envelope: {
+    senderId: "CLINIC", receiverId: "PAYER",
+    interchangeDate: "260601", interchangeTime: "1200",
+    interchangeControlNumber: "000000001", groupControlNumber: "1",
+    transactionSetControlNumber: "0001",
+  },
+  beginning: { transactionSetPurposeCode: "02", referenceId: "ATTACH-0001" },
+  lines: [{
+    trace: { traceTypeCode: "2", referenceId: "TRACE-0001" },
+    attachments: [{ filterCode: "B64", data: "U1lOVEhFVElD" }],
+  }],
+};
+```
+
+#### Properties
+
+##### beginning?
+
+> `readonly` `optional` **beginning?**: [`Build275BeginningInput`](#build275beginninginput)
+
+The heading's BGN, written first where given.
+
+##### entities?
+
+> `readonly` `optional` **entities?**: readonly [`Build275EntityInput`](#build275entityinput)[]
+
+The heading's NM1 names, written before the first line.
+
+##### envelope
+
+> `readonly` **envelope**: [`Build275EnvelopeInput`](#build275envelopeinput)
+
+The interchange, group and transaction set envelope.
+
+##### lines
+
+> `readonly` **lines**: readonly [`Build275LineInput`](#build275lineinput)[]
+
+The LX lines, each carrying its attachments. At least one attachment in all.
+
+***
+
+### Build275LineInput
 
 One LX line: its TRN, STC and REF segments, then one BDS per attachment.
 
 #### Example
 
 ```ts
-import type { Build275LineSpec } from "@cosyte/x12";
-const line: Build275LineSpec = {
+import type { Build275LineInput } from "@cosyte/x12";
+const line: Build275LineInput = {
   trace: { traceTypeCode: "2", referenceId: "TRACE-0001" },
   references: [{ qualifier: "1K", value: "PCN0001" }],
   attachments: [{ filterCode: "B64", data: "U1lOVEhFVElD" }],
@@ -3695,39 +3745,39 @@ const line: Build275LineSpec = {
 
 ##### attachments?
 
-> `readonly` `optional` **attachments?**: readonly [`Build275AttachmentSpec`](#build275attachmentspec)[]
+> `readonly` `optional` **attachments?**: readonly [`Build275AttachmentInput`](#build275attachmentinput)[]
 
 The line's attachments, one BDS each, written last.
 
 ##### references?
 
-> `readonly` `optional` **references?**: readonly [`Build275ReferenceSpec`](#build275referencespec)[]
+> `readonly` `optional` **references?**: readonly [`Build275ReferenceInput`](#build275referenceinput)[]
 
 The line's REF segments.
 
 ##### status?
 
-> `readonly` `optional` **status?**: [`Build275StatusSpec`](#build275statusspec)
+> `readonly` `optional` **status?**: [`Build275StatusInput`](#build275statusinput)
 
 The line's STC.
 
 ##### trace?
 
-> `readonly` `optional` **trace?**: [`Build275TraceSpec`](#build275tracespec)
+> `readonly` `optional` **trace?**: [`Build275TraceInput`](#build275traceinput)
 
 The line's TRN.
 
 ***
 
-### Build275ReferenceSpec
+### Build275ReferenceInput
 
 One REF.
 
 #### Example
 
 ```ts
-import type { Build275ReferenceSpec } from "@cosyte/x12";
-const pcn: Build275ReferenceSpec = { qualifier: "1K", value: "PCN0001" };
+import type { Build275ReferenceInput } from "@cosyte/x12";
+const pcn: Build275ReferenceInput = { qualifier: "1K", value: "PCN0001" };
 ```
 
 #### Properties
@@ -3752,66 +3802,15 @@ REF-02.
 
 ***
 
-### Build275Spec
-
-The whole build request.
-
-#### Example
-
-```ts
-import type { Build275Spec } from "@cosyte/x12";
-const spec: Build275Spec = {
-  envelope: {
-    senderId: "CLINIC", receiverId: "PAYER",
-    interchangeDate: "260601", interchangeTime: "1200",
-    interchangeControlNumber: "000000001", groupControlNumber: "1",
-    transactionSetControlNumber: "0001",
-  },
-  beginning: { transactionSetPurposeCode: "02", referenceId: "ATTACH-0001" },
-  lines: [{
-    trace: { traceTypeCode: "2", referenceId: "TRACE-0001" },
-    attachments: [{ filterCode: "B64", data: "U1lOVEhFVElD" }],
-  }],
-};
-```
-
-#### Properties
-
-##### beginning?
-
-> `readonly` `optional` **beginning?**: [`Build275BeginningSpec`](#build275beginningspec)
-
-The heading's BGN, written first where given.
-
-##### entities?
-
-> `readonly` `optional` **entities?**: readonly [`Build275EntitySpec`](#build275entityspec)[]
-
-The heading's NM1 names, written before the first line.
-
-##### envelope
-
-> `readonly` **envelope**: [`Build275EnvelopeSpec`](#build275envelopespec)
-
-The interchange, group and transaction set envelope.
-
-##### lines
-
-> `readonly` **lines**: readonly [`Build275LineSpec`](#build275linespec)[]
-
-The LX lines, each carrying its attachments. At least one attachment in all.
-
-***
-
-### Build275StatusCodeSpec
+### Build275StatusCodeInput
 
 One C043 composite.
 
 #### Example
 
 ```ts
-import type { Build275StatusCodeSpec } from "@cosyte/x12";
-const code: Build275StatusCodeSpec = { categoryCode: "R4", statusCode: "18842-5", codeListQualifier: "LOI" };
+import type { Build275StatusCodeInput } from "@cosyte/x12";
+const code: Build275StatusCodeInput = { categoryCode: "R4", statusCode: "18842-5", codeListQualifier: "LOI" };
 ```
 
 #### Properties
@@ -3842,7 +3841,7 @@ C043-02.
 
 ***
 
-### Build275StatusSpec
+### Build275StatusInput
 
 One STC, its composites written to STC-01, STC-10 and STC-11 in order,
 every component as given.
@@ -3850,8 +3849,8 @@ every component as given.
 #### Example
 
 ```ts
-import type { Build275StatusSpec } from "@cosyte/x12";
-const status: Build275StatusSpec = {
+import type { Build275StatusInput } from "@cosyte/x12";
+const status: Build275StatusInput = {
   codes: [{ categoryCode: "R4", statusCode: "18842-5", codeListQualifier: "LOI" }],
 };
 ```
@@ -3866,7 +3865,7 @@ STC-03.
 
 ##### codes
 
-> `readonly` **codes**: readonly [`Build275StatusCodeSpec`](#build275statuscodespec)[]
+> `readonly` **codes**: readonly [`Build275StatusCodeInput`](#build275statuscodeinput)[]
 
 One to three C043 composites.
 
@@ -3884,15 +3883,15 @@ STC-02.
 
 ***
 
-### Build275TraceSpec
+### Build275TraceInput
 
 One TRN.
 
 #### Example
 
 ```ts
-import type { Build275TraceSpec } from "@cosyte/x12";
-const trace: Build275TraceSpec = { traceTypeCode: "2", referenceId: "TRACE-0001" };
+import type { Build275TraceInput } from "@cosyte/x12";
+const trace: Build275TraceInput = { traceTypeCode: "2", referenceId: "TRACE-0001" };
 ```
 
 #### Properties
@@ -3923,7 +3922,7 @@ TRN-01.
 
 ***
 
-### Build276AmountSpec
+### Build276AmountInput
 
 An AMT amount row on a claim (e.g. `AMT*T3` total submitted charges).
 Mirrors "./status-inquiry-types.js".X12StatusInquiryAmount.
@@ -3931,8 +3930,8 @@ Mirrors "./status-inquiry-types.js".X12StatusInquiryAmount.
 #### Example
 
 ```ts
-import { X12Decimal, type Build276AmountSpec } from "@cosyte/x12";
-const a: Build276AmountSpec = { qualifier: "T3", amount: X12Decimal.fromString("150.00")! };
+import { X12Decimal, type Build276AmountInput } from "@cosyte/x12";
+const a: Build276AmountInput = { qualifier: "T3", amount: X12Decimal.fromString("150.00")! };
 ```
 
 #### Properties
@@ -3951,7 +3950,7 @@ AMT-01 - amount qualifier code.
 
 ***
 
-### Build276ClaimSpec
+### Build276ClaimInput
 
 One claim the submitter is asking about (Loop 2200). The trace is REQUIRED:
 a TRN is what opens the loop on read, so a claim without one would fold its
@@ -3960,8 +3959,8 @@ identifiers, amounts and dates into the claim before it.
 #### Example
 
 ```ts
-import type { Build276ClaimSpec } from "@cosyte/x12";
-const c: Build276ClaimSpec = {
+import type { Build276ClaimInput } from "@cosyte/x12";
+const c: Build276ClaimInput = {
   trace: { traceTypeCode: "1", referenceId: "STATUS0001" },
   references: [{ qualifier: "1K", value: "PCN0001" }],
 };
@@ -3971,37 +3970,37 @@ const c: Build276ClaimSpec = {
 
 ##### amounts?
 
-> `readonly` `optional` **amounts?**: readonly [`Build276AmountSpec`](#build276amountspec)[]
+> `readonly` `optional` **amounts?**: readonly [`Build276AmountInput`](#build276amountinput)[]
 
 Loop 2200 AMT amount rows.
 
 ##### dates?
 
-> `readonly` `optional` **dates?**: readonly [`Build276DateSpec`](#build276datespec)[]
+> `readonly` `optional` **dates?**: readonly [`Build276DateInput`](#build276dateinput)[]
 
 Loop 2200 DTP dates.
 
 ##### references?
 
-> `readonly` `optional` **references?**: readonly [`Build276ReferenceSpec`](#build276referencespec)[]
+> `readonly` `optional` **references?**: readonly [`Build276ReferenceInput`](#build276referenceinput)[]
 
 Loop 2200 REF identifiers.
 
 ##### serviceLines?
 
-> `readonly` `optional` **serviceLines?**: readonly [`Build276ServiceLineSpec`](#build276servicelinespec)[]
+> `readonly` `optional` **serviceLines?**: readonly [`Build276ServiceLineInput`](#build276servicelineinput)[]
 
 Loop 2210 service lines.
 
 ##### trace
 
-> `readonly` **trace**: [`Build276TraceSpec`](#build276tracespec)
+> `readonly` **trace**: [`Build276TraceInput`](#build276traceinput)
 
 Loop 2200 TRN. Required: a claim with no trace is refused.
 
 ***
 
-### Build276DateSpec
+### Build276DateInput
 
 A DTP date or date range. `formatQualifier` (DTP-02) says which: `D8` is a
 single date, `RD8` a range. Mirrors
@@ -4010,8 +4009,8 @@ single date, `RD8` a range. Mirrors
 #### Example
 
 ```ts
-import type { Build276DateSpec } from "@cosyte/x12";
-const d: Build276DateSpec = { qualifier: "472", formatQualifier: "D8", value: "20260520" };
+import type { Build276DateInput } from "@cosyte/x12";
+const d: Build276DateInput = { qualifier: "472", formatQualifier: "D8", value: "20260520" };
 ```
 
 #### Properties
@@ -4036,7 +4035,7 @@ DTP-03 - the date or range.
 
 ***
 
-### Build276DependentSpec
+### Build276DependentInput
 
 One dependent (Loop 2000E / 2100E / 2200E) - a patient who cannot be
 identified as a subscriber in their own right. Carries its OWN name and
@@ -4046,8 +4045,8 @@ claims. Mirrors
 #### Example
 
 ```ts
-import type { Build276DependentSpec } from "@cosyte/x12";
-const d: Build276DependentSpec = {
+import type { Build276DependentInput } from "@cosyte/x12";
+const d: Build276DependentInput = {
   name: { entityIdentifierCode: "QC", entityTypeQualifier: "1", lastNameOrOrganizationName: "DOE", firstName: "BABY" },
   claims: [{ trace: { traceTypeCode: "1", referenceId: "STATUS0002" } }],
 };
@@ -4057,22 +4056,22 @@ const d: Build276DependentSpec = {
 
 ##### claims
 
-> `readonly` **claims**: readonly [`Build276ClaimSpec`](#build276claimspec)[]
+> `readonly` **claims**: readonly [`Build276ClaimInput`](#build276claiminput)[]
 
 Loop 2200E claims. At least one is required.
 
 ##### name
 
-> `readonly` **name**: [`Build276NameSpec`](#build276namespec)
+> `readonly` **name**: [`Build276NameInput`](#build276nameinput)
 
 Loop 2100E dependent name. Required: a level with no name is refused.
 
 ***
 
-### Build276EnvelopeSpec
+### Build276EnvelopeInput
 
 Interchange, group and transaction identity for the built 276. Mirrors
-"./build-277-types.js".Build277EnvelopeSpec; the builder fixes the
+"./build-277-types.js".Build277EnvelopeInput; the builder fixes the
 version and release to `"005010X212"` and takes GS-01 from the cited data
 element 479 table at `src/code-lists/functional-identifier.ts`, so the caller
 never hand-codes either.
@@ -4080,8 +4079,8 @@ never hand-codes either.
 #### Example
 
 ```ts
-import type { Build276EnvelopeSpec } from "@cosyte/x12";
-const env: Build276EnvelopeSpec = {
+import type { Build276EnvelopeInput } from "@cosyte/x12";
+const env: Build276EnvelopeInput = {
   senderId: "ANYTOWNCLINIC", receiverId: "MEDPAY",
   interchangeDate: "260601", interchangeTime: "1200",
   interchangeControlNumber: "000000001",
@@ -4201,7 +4200,7 @@ ISA-15 - usage indicator (`P` production, `T` test). Default `"P"`.
 
 ***
 
-### Build276HeaderSpec
+### Build276HeaderInput
 
 The BHT beginning-of-hierarchical-transaction header. Every field has a
 builder default so a caller that has nothing to say about the header can omit
@@ -4211,8 +4210,8 @@ nothing is invented out of the request's content.
 #### Example
 
 ```ts
-import type { Build276HeaderSpec } from "@cosyte/x12";
-const h: Build276HeaderSpec = { referenceId: "STATUS-0001" };
+import type { Build276HeaderInput } from "@cosyte/x12";
+const h: Build276HeaderInput = { referenceId: "STATUS-0001" };
 ```
 
 #### Properties
@@ -4249,7 +4248,7 @@ BHT-05 - creation time HHMM. Default: the group time.
 
 ***
 
-### Build276InformationReceiverSpec
+### Build276InformationReceiverInput
 
 One information receiver (Loop 2000B / 2100B) - the party the answer goes
 back to.
@@ -4257,8 +4256,8 @@ back to.
 #### Example
 
 ```ts
-import type { Build276InformationReceiverSpec } from "@cosyte/x12";
-const r: Build276InformationReceiverSpec = {
+import type { Build276InformationReceiverInput } from "@cosyte/x12";
+const r: Build276InformationReceiverInput = {
   name: { entityIdentifierCode: "41", entityTypeQualifier: "2", lastNameOrOrganizationName: "ANYTOWN CLINIC" },
   providers: [],
 };
@@ -4268,27 +4267,27 @@ const r: Build276InformationReceiverSpec = {
 
 ##### name
 
-> `readonly` **name**: [`Build276NameSpec`](#build276namespec)
+> `readonly` **name**: [`Build276NameInput`](#build276nameinput)
 
 Loop 2100B information-receiver name.
 
 ##### providers
 
-> `readonly` **providers**: readonly [`Build276ProviderSpec`](#build276providerspec)[]
+> `readonly` **providers**: readonly [`Build276ProviderInput`](#build276providerinput)[]
 
 Loop 2000C service providers (at least one required - a receiver with none is refused).
 
 ***
 
-### Build276InformationSourceSpec
+### Build276InformationSourceInput
 
 One information source (Loop 2000A / 2100A) - the payer being asked.
 
 #### Example
 
 ```ts
-import type { Build276InformationSourceSpec } from "@cosyte/x12";
-const src: Build276InformationSourceSpec = {
+import type { Build276InformationSourceInput } from "@cosyte/x12";
+const src: Build276InformationSourceInput = {
   name: { entityIdentifierCode: "PR", entityTypeQualifier: "2", lastNameOrOrganizationName: "MEDPAY INSURANCE" },
   receivers: [],
 };
@@ -4298,19 +4297,76 @@ const src: Build276InformationSourceSpec = {
 
 ##### name
 
-> `readonly` **name**: [`Build276NameSpec`](#build276namespec)
+> `readonly` **name**: [`Build276NameInput`](#build276nameinput)
 
 Loop 2100A information-source name.
 
 ##### receivers
 
-> `readonly` **receivers**: readonly [`Build276InformationReceiverSpec`](#build276informationreceiverspec)[]
+> `readonly` **receivers**: readonly [`Build276InformationReceiverInput`](#build276informationreceiverinput)[]
 
 Loop 2000B receivers (at least one required - a source with none is refused).
 
 ***
 
-### Build276NameSpec
+### Build276Input
+
+The complete spec for "./build-276.js".build276: the envelope, an
+optional BHT header, and the nested informationSources / receivers /
+providers / subscribers / (dependents) tree the builder walks depth-first to
+compute the HL spine.
+
+#### Example
+
+```ts
+import { build276, type Build276Input } from "@cosyte/x12";
+const spec: Build276Input = {
+  envelope: {
+    senderId: "ANYTOWNCLINIC", receiverId: "MEDPAY",
+    interchangeDate: "260601", interchangeTime: "1200",
+    interchangeControlNumber: "000000001",
+    groupControlNumber: "1", transactionSetControlNumber: "0001",
+  },
+  informationSources: [{
+    name: { entityIdentifierCode: "PR", entityTypeQualifier: "2", lastNameOrOrganizationName: "MEDPAY INSURANCE", idQualifier: "PI", idCode: "PAYER01" },
+    receivers: [{
+      name: { entityIdentifierCode: "41", entityTypeQualifier: "2", lastNameOrOrganizationName: "ANYTOWN CLINIC", idQualifier: "46", idCode: "RECVR01" },
+      providers: [{
+        name: { entityIdentifierCode: "1P", entityTypeQualifier: "2", lastNameOrOrganizationName: "ANYTOWN CLINIC", idQualifier: "XX", idCode: "1234567890" },
+        subscribers: [{
+          name: { entityIdentifierCode: "IL", entityTypeQualifier: "1", lastNameOrOrganizationName: "DOE", firstName: "JANE", idQualifier: "MI", idCode: "MBR0001" },
+          claims: [{ trace: { traceTypeCode: "1", referenceId: "STATUS0001" } }],
+        }],
+      }],
+    }],
+  }],
+};
+const ix = build276(spec);
+```
+
+#### Properties
+
+##### envelope
+
+> `readonly` **envelope**: [`Build276EnvelopeInput`](#build276envelopeinput)
+
+Interchange, group and transaction identity.
+
+##### header?
+
+> `readonly` `optional` **header?**: [`Build276HeaderInput`](#build276headerinput)
+
+The BHT header. Every field defaults; the whole object may be omitted.
+
+##### informationSources
+
+> `readonly` **informationSources**: readonly [`Build276InformationSourceInput`](#build276informationsourceinput)[]
+
+Loop 2000A information sources (at least one required).
+
+***
+
+### Build276NameInput
 
 An NM1 name loop, with the DMG demographics that follow it. Mirrors
 "./status-inquiry-types.js".X12StatusInquiryName. One type for every
@@ -4320,8 +4376,8 @@ organization name" and the same segment carries both.
 #### Example
 
 ```ts
-import type { Build276NameSpec } from "@cosyte/x12";
-const m: Build276NameSpec = {
+import type { Build276NameInput } from "@cosyte/x12";
+const m: Build276NameInput = {
   entityIdentifierCode: "IL", entityTypeQualifier: "1",
   lastNameOrOrganizationName: "DOE", firstName: "JANE",
   idQualifier: "MI", idCode: "MBR0001",
@@ -4392,7 +4448,7 @@ NM1-07 - name suffix.
 
 ***
 
-### Build276ProcedureSpec
+### Build276ProcedureInput
 
 The SVC-01 composite medical procedure identifier, supplied as its separated
 components. The builder joins them with the declared component separator, so
@@ -4402,8 +4458,8 @@ a caller never hand-codes a delimiter. Mirrors
 #### Example
 
 ```ts
-import type { Build276ProcedureSpec } from "@cosyte/x12";
-const p: Build276ProcedureSpec = { qualifier: "HC", code: "99213", modifiers: ["25"] };
+import type { Build276ProcedureInput } from "@cosyte/x12";
+const p: Build276ProcedureInput = { qualifier: "HC", code: "99213", modifiers: ["25"] };
 ```
 
 #### Properties
@@ -4434,7 +4490,7 @@ SVC-01-1 - product or service id qualifier.
 
 ***
 
-### Build276ProviderSpec
+### Build276ProviderInput
 
 One service provider (Loop 2000C / 2100C) - the provider whose claim is being
 asked about. This level is the one the 270's spine does not have.
@@ -4442,8 +4498,8 @@ asked about. This level is the one the 270's spine does not have.
 #### Example
 
 ```ts
-import type { Build276ProviderSpec } from "@cosyte/x12";
-const p: Build276ProviderSpec = {
+import type { Build276ProviderInput } from "@cosyte/x12";
+const p: Build276ProviderInput = {
   name: { entityIdentifierCode: "1P", entityTypeQualifier: "2", lastNameOrOrganizationName: "ANYTOWN CLINIC" },
   subscribers: [],
 };
@@ -4453,19 +4509,19 @@ const p: Build276ProviderSpec = {
 
 ##### name
 
-> `readonly` **name**: [`Build276NameSpec`](#build276namespec)
+> `readonly` **name**: [`Build276NameInput`](#build276nameinput)
 
 Loop 2100C provider name.
 
 ##### subscribers
 
-> `readonly` **subscribers**: readonly [`Build276SubscriberSpec`](#build276subscriberspec)[]
+> `readonly` **subscribers**: readonly [`Build276SubscriberInput`](#build276subscriberinput)[]
 
 Loop 2000D subscribers (at least one required - a provider with none is refused).
 
 ***
 
-### Build276ReferenceSpec
+### Build276ReferenceInput
 
 A REF supplemental identifier. Mirrors
 "./status-inquiry-types.js".X12StatusInquiryReference.
@@ -4473,8 +4529,8 @@ A REF supplemental identifier. Mirrors
 #### Example
 
 ```ts
-import type { Build276ReferenceSpec } from "@cosyte/x12";
-const r: Build276ReferenceSpec = { qualifier: "1K", value: "PCN0001" };
+import type { Build276ReferenceInput } from "@cosyte/x12";
+const r: Build276ReferenceInput = { qualifier: "1K", value: "PCN0001" };
 ```
 
 #### Properties
@@ -4499,7 +4555,7 @@ REF-02 - reference identification.
 
 ***
 
-### Build276ServiceLineSpec
+### Build276ServiceLineInput
 
 One service line the request asks about (Loop 2210). A line that identifies
 nothing - no procedure and no revenue code - is refused rather than emitted:
@@ -4508,8 +4564,8 @@ an SVC that names no service is a question no payer can answer.
 #### Example
 
 ```ts
-import { X12Decimal, type Build276ServiceLineSpec } from "@cosyte/x12";
-const l: Build276ServiceLineSpec = {
+import { X12Decimal, type Build276ServiceLineInput } from "@cosyte/x12";
+const l: Build276ServiceLineInput = {
   procedure: { qualifier: "HC", code: "99213" },
   lineChargeAmount: X12Decimal.fromString("150.00")!,
 };
@@ -4519,7 +4575,7 @@ const l: Build276ServiceLineSpec = {
 
 ##### dates?
 
-> `readonly` `optional` **dates?**: readonly [`Build276DateSpec`](#build276datespec)[]
+> `readonly` `optional` **dates?**: readonly [`Build276DateInput`](#build276dateinput)[]
 
 DTP dates under this service line.
 
@@ -4531,13 +4587,13 @@ SVC-02 - line item charge amount.
 
 ##### procedure?
 
-> `readonly` `optional` **procedure?**: [`Build276ProcedureSpec`](#build276procedurespec)
+> `readonly` `optional` **procedure?**: [`Build276ProcedureInput`](#build276procedureinput)
 
 SVC-01 - the billed procedure, as separated components.
 
 ##### references?
 
-> `readonly` `optional` **references?**: readonly [`Build276ReferenceSpec`](#build276referencespec)[]
+> `readonly` `optional` **references?**: readonly [`Build276ReferenceInput`](#build276referenceinput)[]
 
 REF identifiers under this service line.
 
@@ -4555,64 +4611,7 @@ SVC-07 - units of service count.
 
 ***
 
-### Build276Spec
-
-The complete spec for "./build-276.js".build276: the envelope, an
-optional BHT header, and the nested informationSources / receivers /
-providers / subscribers / (dependents) tree the builder walks depth-first to
-compute the HL spine.
-
-#### Example
-
-```ts
-import { build276, type Build276Spec } from "@cosyte/x12";
-const spec: Build276Spec = {
-  envelope: {
-    senderId: "ANYTOWNCLINIC", receiverId: "MEDPAY",
-    interchangeDate: "260601", interchangeTime: "1200",
-    interchangeControlNumber: "000000001",
-    groupControlNumber: "1", transactionSetControlNumber: "0001",
-  },
-  informationSources: [{
-    name: { entityIdentifierCode: "PR", entityTypeQualifier: "2", lastNameOrOrganizationName: "MEDPAY INSURANCE", idQualifier: "PI", idCode: "PAYER01" },
-    receivers: [{
-      name: { entityIdentifierCode: "41", entityTypeQualifier: "2", lastNameOrOrganizationName: "ANYTOWN CLINIC", idQualifier: "46", idCode: "RECVR01" },
-      providers: [{
-        name: { entityIdentifierCode: "1P", entityTypeQualifier: "2", lastNameOrOrganizationName: "ANYTOWN CLINIC", idQualifier: "XX", idCode: "1234567890" },
-        subscribers: [{
-          name: { entityIdentifierCode: "IL", entityTypeQualifier: "1", lastNameOrOrganizationName: "DOE", firstName: "JANE", idQualifier: "MI", idCode: "MBR0001" },
-          claims: [{ trace: { traceTypeCode: "1", referenceId: "STATUS0001" } }],
-        }],
-      }],
-    }],
-  }],
-};
-const ix = build276(spec);
-```
-
-#### Properties
-
-##### envelope
-
-> `readonly` **envelope**: [`Build276EnvelopeSpec`](#build276envelopespec)
-
-Interchange, group and transaction identity.
-
-##### header?
-
-> `readonly` `optional` **header?**: [`Build276HeaderSpec`](#build276headerspec)
-
-The BHT header. Every field defaults; the whole object may be omitted.
-
-##### informationSources
-
-> `readonly` **informationSources**: readonly [`Build276InformationSourceSpec`](#build276informationsourcespec)[]
-
-Loop 2000A information sources (at least one required).
-
-***
-
-### Build276SubscriberSpec
+### Build276SubscriberInput
 
 One subscriber (Loop 2000D / 2100D / 2200D). Mirrors
 "./status-inquiry-types.js".X12StatusInquirySubscriber.
@@ -4620,8 +4619,8 @@ One subscriber (Loop 2000D / 2100D / 2200D). Mirrors
 #### Example
 
 ```ts
-import type { Build276SubscriberSpec } from "@cosyte/x12";
-const s: Build276SubscriberSpec = {
+import type { Build276SubscriberInput } from "@cosyte/x12";
+const s: Build276SubscriberInput = {
   name: { entityIdentifierCode: "IL", entityTypeQualifier: "1", lastNameOrOrganizationName: "DOE", firstName: "JANE" },
   claims: [{ trace: { traceTypeCode: "1", referenceId: "STATUS0001" } }],
 };
@@ -4631,7 +4630,7 @@ const s: Build276SubscriberSpec = {
 
 ##### claims?
 
-> `readonly` `optional` **claims?**: readonly [`Build276ClaimSpec`](#build276claimspec)[]
+> `readonly` `optional` **claims?**: readonly [`Build276ClaimInput`](#build276claiminput)[]
 
 Loop 2200D claims. At least one is required UNLESS this subscriber carries
 dependents, in which case the claim may sit on the dependent instead and
@@ -4639,19 +4638,19 @@ the subscriber is the identifying level only.
 
 ##### dependents?
 
-> `readonly` `optional` **dependents?**: readonly [`Build276DependentSpec`](#build276dependentspec)[]
+> `readonly` `optional` **dependents?**: readonly [`Build276DependentInput`](#build276dependentinput)[]
 
 Loop 2000E dependents (a non-empty list sets the subscriber HL-04 to `"1"`).
 
 ##### name
 
-> `readonly` **name**: [`Build276NameSpec`](#build276namespec)
+> `readonly` **name**: [`Build276NameInput`](#build276nameinput)
 
 Loop 2100D subscriber name. Required: a level with no name is refused.
 
 ***
 
-### Build276TraceSpec
+### Build276TraceInput
 
 A reassociation trace (TRN). TRN-02 is the value the answering 277 echoes
 back verbatim. Mirrors
@@ -4660,8 +4659,8 @@ back verbatim. Mirrors
 #### Example
 
 ```ts
-import type { Build276TraceSpec } from "@cosyte/x12";
-const t: Build276TraceSpec = { traceTypeCode: "1", referenceId: "STATUS20260601001" };
+import type { Build276TraceInput } from "@cosyte/x12";
+const t: Build276TraceInput = { traceTypeCode: "1", referenceId: "STATUS20260601001" };
 ```
 
 #### Properties
@@ -4692,7 +4691,7 @@ TRN-01 - trace type code.
 
 ***
 
-### Build277ClaimSpec
+### Build277ClaimInput
 
 One claim status-tracking loop (Loop 2200). A claim opens on a TRN
 (claim-level reassociation trace) or - in a 277CA provider-level batch
@@ -4703,8 +4702,8 @@ statuses (Loop 2220). Mirrors "./types.js".X12ClaimStatus.
 #### Example
 
 ```ts
-import type { Build277ClaimSpec } from "@cosyte/x12";
-const c: Build277ClaimSpec = {
+import type { Build277ClaimInput } from "@cosyte/x12";
+const c: Build277ClaimInput = {
   trace: { traceTypeCode: "2", referenceId: "CLAIM001" },
   statuses: [{ statuses: [{ categoryCode: "A2", statusCode: "20" }] }],
 };
@@ -4714,45 +4713,45 @@ const c: Build277ClaimSpec = {
 
 ##### dates?
 
-> `readonly` `optional` **dates?**: readonly [`Build277DateSpec`](#build277datespec)[]
+> `readonly` `optional` **dates?**: readonly [`Build277DateInput`](#build277dateinput)[]
 
 Claim-level DTP dates.
 
 ##### references?
 
-> `readonly` `optional` **references?**: readonly [`Build277ReferenceSpec`](#build277referencespec)[]
+> `readonly` `optional` **references?**: readonly [`Build277ReferenceInput`](#build277referenceinput)[]
 
 Claim-level REF identifiers.
 
 ##### serviceLines?
 
-> `readonly` `optional` **serviceLines?**: readonly [`Build277ServiceLineSpec`](#build277servicelinespec)[]
+> `readonly` `optional` **serviceLines?**: readonly [`Build277ServiceLineInput`](#build277servicelineinput)[]
 
 Loop 2220 service lines.
 
 ##### statuses?
 
-> `readonly` `optional` **statuses?**: readonly [`Build277StatusSpec`](#build277statusspec)[]
+> `readonly` `optional` **statuses?**: readonly [`Build277StatusInput`](#build277statusinput)[]
 
 Claim-level STC statuses.
 
 ##### trace?
 
-> `readonly` `optional` **trace?**: [`Build277TraceSpec`](#build277tracespec)
+> `readonly` `optional` **trace?**: [`Build277TraceInput`](#build277traceinput)
 
 Loop 2200 TRN reassociation trace (opens the claim; at most one).
 
 ***
 
-### Build277DateSpec
+### Build277DateInput
 
 A DTP date / date-range on a claim or service-line status. Mirrors "./types.js".X12StatusDate.
 
 #### Example
 
 ```ts
-import type { Build277DateSpec } from "@cosyte/x12";
-const d: Build277DateSpec = { qualifier: "472", formatQualifier: "RD8", value: "20260601-20260601" };
+import type { Build277DateInput } from "@cosyte/x12";
+const d: Build277DateInput = { qualifier: "472", formatQualifier: "RD8", value: "20260601-20260601" };
 ```
 
 #### Properties
@@ -4777,7 +4776,7 @@ DTP-03 - date/time value.
 
 ***
 
-### Build277DependentSpec
+### Build277DependentInput
 
 One dependent (Loop 2000E / 2100E) - a patient who is not the subscriber.
 Carries the optional member NM1 and the claims tracked for that
@@ -4786,8 +4785,8 @@ dependent.
 #### Example
 
 ```ts
-import type { Build277DependentSpec } from "@cosyte/x12";
-const d: Build277DependentSpec = {
+import type { Build277DependentInput } from "@cosyte/x12";
+const d: Build277DependentInput = {
   member: { entityIdentifierCode: "QC", entityTypeQualifier: "1", lastName: "DOE", firstName: "JUNIOR" },
   claims: [{ trace: { traceTypeCode: "2", referenceId: "CLAIM002" } }],
 };
@@ -4797,19 +4796,19 @@ const d: Build277DependentSpec = {
 
 ##### claims
 
-> `readonly` **claims**: readonly [`Build277ClaimSpec`](#build277claimspec)[]
+> `readonly` **claims**: readonly [`Build277ClaimInput`](#build277claiminput)[]
 
 Loop 2200 claims tracked for the dependent (at least one required).
 
 ##### member?
 
-> `readonly` `optional` **member?**: [`Build277MemberSpec`](#build277memberspec)
+> `readonly` `optional` **member?**: [`Build277MemberInput`](#build277memberinput)
 
 Loop 2100E dependent member (NM1).
 
 ***
 
-### Build277EntitySpec
+### Build277EntityInput
 
 A non-person entity (NM1) - the information-source payer (Loop 2100A),
 information receiver (2100B), or service provider (2100C). Mirrors "./types.js".X12StatusEntity.
@@ -4817,8 +4816,8 @@ information receiver (2100B), or service provider (2100C). Mirrors "./types.js".
 #### Example
 
 ```ts
-import type { Build277EntitySpec } from "@cosyte/x12";
-const payer: Build277EntitySpec = {
+import type { Build277EntityInput } from "@cosyte/x12";
+const payer: Build277EntityInput = {
   entityIdentifierCode: "PR", entityTypeQualifier: "2",
   name: "MEDPAY INSURANCE", idQualifier: "PI", idCode: "00123",
 };
@@ -4858,10 +4857,10 @@ NM1-03 - organization name.
 
 ***
 
-### Build277EnvelopeSpec
+### Build277EnvelopeInput
 
 Interchange + group + transaction identity for the built 277 / 277CA.
-Mirrors the "../remit/build-835-types.js".Build835EnvelopeSpec;
+Mirrors the "../remit/build-835-types.js".Build835EnvelopeInput;
 the builder fixes GS-01 to `"HN"` and ST-01 to `"277"`. ST-03 / GS-08 are
 the version supplied by the builder entry point (`005010X212` for
 "./build-277.js".build277, `005010X214` for
@@ -4870,8 +4869,8 @@ the version supplied by the builder entry point (`005010X212` for
 #### Example
 
 ```ts
-import type { Build277EnvelopeSpec } from "@cosyte/x12";
-const env: Build277EnvelopeSpec = {
+import type { Build277EnvelopeInput } from "@cosyte/x12";
+const env: Build277EnvelopeInput = {
   senderId: "MEDPAY", receiverId: "PROVIDER",
   interchangeDate: "260601", interchangeTime: "1200",
   interchangeControlNumber: "000000001",
@@ -4991,7 +4990,7 @@ ISA-15 - usage indicator (`P` production, `T` test). Default `"P"`.
 
 ***
 
-### Build277InformationReceiverSpec
+### Build277InformationReceiverInput
 
 One information receiver (Loop 2000B / 2100B). Carries the receiver
 entity (NM1) and its service providers.
@@ -4999,8 +4998,8 @@ entity (NM1) and its service providers.
 #### Example
 
 ```ts
-import type { Build277InformationReceiverSpec } from "@cosyte/x12";
-const r: Build277InformationReceiverSpec = {
+import type { Build277InformationReceiverInput } from "@cosyte/x12";
+const r: Build277InformationReceiverInput = {
   entity: { entityIdentifierCode: "41", entityTypeQualifier: "2", name: "CLEARINGHOUSE", idQualifier: "46", idCode: "CH001" },
   providers: [],
 };
@@ -5010,19 +5009,19 @@ const r: Build277InformationReceiverSpec = {
 
 ##### entity
 
-> `readonly` **entity**: [`Build277EntitySpec`](#build277entityspec)
+> `readonly` **entity**: [`Build277EntityInput`](#build277entityinput)
 
 Loop 2100B information-receiver entity (NM1).
 
 ##### providers
 
-> `readonly` **providers**: readonly [`Build277ProviderSpec`](#build277providerspec)[]
+> `readonly` **providers**: readonly [`Build277ProviderInput`](#build277providerinput)[]
 
 Loop 2000C service providers (at least one required - a receiver with none is refused).
 
 ***
 
-### Build277InformationSourceSpec
+### Build277InformationSourceInput
 
 One information source (Loop 2000A / 2100A) - the payer answering the
 claim-status request. Carries the payer entity (NM1) and its receivers.
@@ -5030,8 +5029,8 @@ claim-status request. Carries the payer entity (NM1) and its receivers.
 #### Example
 
 ```ts
-import type { Build277InformationSourceSpec } from "@cosyte/x12";
-const src: Build277InformationSourceSpec = {
+import type { Build277InformationSourceInput } from "@cosyte/x12";
+const src: Build277InformationSourceInput = {
   entity: { entityIdentifierCode: "PR", entityTypeQualifier: "2", name: "MEDPAY INSURANCE", idQualifier: "PI", idCode: "00123" },
   receivers: [],
 };
@@ -5041,19 +5040,72 @@ const src: Build277InformationSourceSpec = {
 
 ##### entity
 
-> `readonly` **entity**: [`Build277EntitySpec`](#build277entityspec)
+> `readonly` **entity**: [`Build277EntityInput`](#build277entityinput)
 
 Loop 2100A information-source payer entity (NM1).
 
 ##### receivers
 
-> `readonly` **receivers**: readonly [`Build277InformationReceiverSpec`](#build277informationreceiverspec)[]
+> `readonly` **receivers**: readonly [`Build277InformationReceiverInput`](#build277informationreceiverinput)[]
 
 Loop 2000B receivers (at least one required - a source with none is refused).
 
 ***
 
-### Build277MemberSpec
+### Build277Input
+
+The complete spec for "./build-277.js".build277 / "./build-277.js".build277CA: the envelope plus the nested
+informationSources → receivers → providers → subscribers → (dependents)
+tree the builder walks depth-first to compute the HL spine.
+
+#### Example
+
+```ts
+import { build277, X12Decimal, type Build277Input } from "@cosyte/x12";
+const spec: Build277Input = {
+  envelope: {
+    senderId: "MEDPAY", receiverId: "PROVIDER",
+    interchangeDate: "260601", interchangeTime: "1200",
+    interchangeControlNumber: "000000001",
+    groupControlNumber: "1", transactionSetControlNumber: "0001",
+  },
+  informationSources: [{
+    entity: { entityIdentifierCode: "PR", entityTypeQualifier: "2", name: "MEDPAY INSURANCE", idQualifier: "PI", idCode: "00123" },
+    receivers: [{
+      entity: { entityIdentifierCode: "41", entityTypeQualifier: "2", name: "CLEARINGHOUSE", idQualifier: "46", idCode: "CH001" },
+      providers: [{
+        entity: { entityIdentifierCode: "1P", entityTypeQualifier: "2", name: "ANYTOWN CLINIC", idQualifier: "XX", idCode: "1234567890" },
+        subscribers: [{
+          member: { entityIdentifierCode: "QC", entityTypeQualifier: "1", lastName: "DOE", firstName: "JANE" },
+          claims: [{
+            trace: { traceTypeCode: "2", referenceId: "CLAIM001" },
+            statuses: [{ statuses: [{ categoryCode: "A2", statusCode: "20" }], totalChargeAmount: X12Decimal.fromString("150.00")! }],
+          }],
+        }],
+      }],
+    }],
+  }],
+};
+const ix = build277(spec);
+```
+
+#### Properties
+
+##### envelope
+
+> `readonly` **envelope**: [`Build277EnvelopeInput`](#build277envelopeinput)
+
+Interchange + group + transaction identity.
+
+##### informationSources
+
+> `readonly` **informationSources**: readonly [`Build277InformationSourceInput`](#build277informationsourceinput)[]
+
+Loop 2000A information sources (at least one required).
+
+***
+
+### Build277MemberInput
 
 A person (subscriber Loop 2100D / dependent Loop 2100E) decoded from an
 NM1. `idCode` is the member identifier (NM1-09) - synthetic-only in
@@ -5062,8 +5114,8 @@ fixtures. Mirrors "./types.js".X12StatusMember.
 #### Example
 
 ```ts
-import type { Build277MemberSpec } from "@cosyte/x12";
-const m: Build277MemberSpec = {
+import type { Build277MemberInput } from "@cosyte/x12";
+const m: Build277MemberInput = {
   entityIdentifierCode: "QC", entityTypeQualifier: "1",
   lastName: "DOE", firstName: "JANE", idQualifier: "MI", idCode: "MBR0001",
 };
@@ -5121,7 +5173,7 @@ NM1-07 - name suffix.
 
 ***
 
-### Build277ProviderSpec
+### Build277ProviderInput
 
 One service provider (Loop 2000C / 2100C - HL level 19). Carries the
 provider entity (NM1) and its subscribers.
@@ -5129,8 +5181,8 @@ provider entity (NM1) and its subscribers.
 #### Example
 
 ```ts
-import type { Build277ProviderSpec } from "@cosyte/x12";
-const p: Build277ProviderSpec = {
+import type { Build277ProviderInput } from "@cosyte/x12";
+const p: Build277ProviderInput = {
   entity: { entityIdentifierCode: "1P", entityTypeQualifier: "2", name: "ANYTOWN CLINIC", idQualifier: "XX", idCode: "1234567890" },
   subscribers: [],
 };
@@ -5140,19 +5192,19 @@ const p: Build277ProviderSpec = {
 
 ##### entity
 
-> `readonly` **entity**: [`Build277EntitySpec`](#build277entityspec)
+> `readonly` **entity**: [`Build277EntityInput`](#build277entityinput)
 
 Loop 2100C service-provider entity (NM1).
 
 ##### subscribers
 
-> `readonly` **subscribers**: readonly [`Build277SubscriberSpec`](#build277subscriberspec)[]
+> `readonly` **subscribers**: readonly [`Build277SubscriberInput`](#build277subscriberinput)[]
 
 Loop 2000D subscribers (at least one required - a provider with none is refused).
 
 ***
 
-### Build277ReferenceSpec
+### Build277ReferenceInput
 
 A REF supplemental identifier on a claim or service-line status. Mirrors
 "./types.js".X12StatusReference.
@@ -5160,8 +5212,8 @@ A REF supplemental identifier on a claim or service-line status. Mirrors
 #### Example
 
 ```ts
-import type { Build277ReferenceSpec } from "@cosyte/x12";
-const r: Build277ReferenceSpec = { qualifier: "1K", value: "PCN0001" };
+import type { Build277ReferenceInput } from "@cosyte/x12";
+const r: Build277ReferenceInput = { qualifier: "1K", value: "PCN0001" };
 ```
 
 #### Properties
@@ -5186,15 +5238,15 @@ REF-02 - reference identification.
 
 ***
 
-### Build277RfaiAmountSpec
+### Build277RfaiAmountInput
 
 One AMT.
 
 #### Example
 
 ```ts
-import { X12Decimal, type Build277RfaiAmountSpec } from "@cosyte/x12";
-const amount: Build277RfaiAmountSpec = { qualifier: "T3", amount: X12Decimal.fromString("150.00")! };
+import { X12Decimal, type Build277RfaiAmountInput } from "@cosyte/x12";
+const amount: Build277RfaiAmountInput = { qualifier: "T3", amount: X12Decimal.fromString("150.00")! };
 ```
 
 #### Properties
@@ -5213,15 +5265,15 @@ AMT-01.
 
 ***
 
-### Build277RfaiDateSpec
+### Build277RfaiDateInput
 
 One DTP, the value written exactly as given.
 
 #### Example
 
 ```ts
-import type { Build277RfaiDateSpec } from "@cosyte/x12";
-const service: Build277RfaiDateSpec = { qualifier: "472", formatQualifier: "D8", value: "20260501" };
+import type { Build277RfaiDateInput } from "@cosyte/x12";
+const service: Build277RfaiDateInput = { qualifier: "472", formatQualifier: "D8", value: "20260501" };
 ```
 
 #### Properties
@@ -5246,15 +5298,15 @@ DTP-03.
 
 ***
 
-### Build277RfaiEntitySpec
+### Build277RfaiEntityInput
 
 One NM1. Every element written as given.
 
 #### Example
 
 ```ts
-import type { Build277RfaiEntitySpec } from "@cosyte/x12";
-const patient: Build277RfaiEntitySpec = {
+import type { Build277RfaiEntityInput } from "@cosyte/x12";
+const patient: Build277RfaiEntityInput = {
   entityIdentifierCode: "QC", entityTypeQualifier: "1",
   lastOrOrganizationName: "DOE", firstName: "JANE", idQualifier: "MI", idCode: "MBR0001",
 };
@@ -5318,7 +5370,7 @@ NM1-07.
 
 ***
 
-### Build277RfaiEnvelopeSpec
+### Build277RfaiEnvelopeInput
 
 The envelope. `interchangeControlVersion` is ISA-12: the builder writes the
 package's default, `00501`, unless given one, because no carried source
@@ -5327,8 +5379,8 @@ states which ISA-12 a 006020 interchange carries.
 #### Example
 
 ```ts
-import type { Build277RfaiEnvelopeSpec } from "@cosyte/x12";
-const envelope: Build277RfaiEnvelopeSpec = {
+import type { Build277RfaiEnvelopeInput } from "@cosyte/x12";
+const envelope: Build277RfaiEnvelopeInput = {
   senderId: "PAYER", receiverId: "CLINIC",
   interchangeDate: "260601", interchangeTime: "1200",
   interchangeControlNumber: "000000001", groupControlNumber: "1",
@@ -5454,15 +5506,15 @@ ISA-15, usage indicator (`P` production, `T` test). Default `"P"`.
 
 ***
 
-### Build277RfaiHeaderSpec
+### Build277RfaiHeaderInput
 
 The BHT, each element written as given; an omitted one is written empty.
 
 #### Example
 
 ```ts
-import type { Build277RfaiHeaderSpec } from "@cosyte/x12";
-const header: Build277RfaiHeaderSpec = {
+import type { Build277RfaiHeaderInput } from "@cosyte/x12";
+const header: Build277RfaiHeaderInput = {
   hierarchicalStructureCode: "0010", transactionSetPurposeCode: "08",
   referenceId: "RFAI-0001", date: "20260601", time: "1200",
 };
@@ -5508,7 +5560,56 @@ BHT-06.
 
 ***
 
-### Build277RfaiLevelSpec
+### Build277RfaiInput
+
+The whole build request.
+
+#### Example
+
+```ts
+import type { Build277RfaiInput } from "@cosyte/x12";
+const spec: Build277RfaiInput = {
+  envelope: {
+    senderId: "PAYER", receiverId: "CLINIC",
+    interchangeDate: "260601", interchangeTime: "1200",
+    interchangeControlNumber: "000000001", groupControlNumber: "1",
+    transactionSetControlNumber: "0001",
+  },
+  header: { hierarchicalStructureCode: "0010", transactionSetPurposeCode: "08" },
+  levels: [{
+    levelCode: "20",
+    entities: [{ entityIdentifierCode: "PR", entityTypeQualifier: "2", lastOrOrganizationName: "PAYER ONE" }],
+    requests: [{
+      trace: { traceTypeCode: "1", referenceId: "TRACE-0001" },
+      statuses: [{ codes: [{ categoryCode: "R4", statusCode: "18842-5", codeListQualifier: "LOI" }] }],
+    }],
+  }],
+};
+```
+
+#### Properties
+
+##### envelope
+
+> `readonly` **envelope**: [`Build277RfaiEnvelopeInput`](#build277rfaienvelopeinput)
+
+The interchange, group and transaction set envelope.
+
+##### header
+
+> `readonly` **header**: [`Build277RfaiHeaderInput`](#build277rfaiheaderinput)
+
+The BHT, every element written as given.
+
+##### levels
+
+> `readonly` **levels**: readonly [`Build277RfaiLevelInput`](#build277rfailevelinput)[]
+
+The top-level hierarchical levels, each with its subordinate levels nested. At least one.
+
+***
+
+### Build277RfaiLevelInput
 
 One hierarchical level. HL-03 and HL-04 are written as given; HL-01 and HL-02
 are computed from where the level sits in `levels`.
@@ -5516,8 +5617,8 @@ are computed from where the level sits in `levels`.
 #### Example
 
 ```ts
-import type { Build277RfaiLevelSpec } from "@cosyte/x12";
-const level: Build277RfaiLevelSpec = { levelCode: "20", childCode: "1", children: [] };
+import type { Build277RfaiLevelInput } from "@cosyte/x12";
+const level: Build277RfaiLevelInput = { levelCode: "20", childCode: "1", children: [] };
 ```
 
 #### Properties
@@ -5530,13 +5631,13 @@ HL-04, the hierarchical child code. Omitted from the HL when absent.
 
 ##### children?
 
-> `readonly` `optional` **children?**: readonly [`Build277RfaiLevelSpec`](#build277rfailevelspec)[]
+> `readonly` `optional` **children?**: readonly [`Build277RfaiLevelInput`](#build277rfailevelinput)[]
 
 The levels subordinate to this one, written after it.
 
 ##### entities?
 
-> `readonly` `optional` **entities?**: readonly [`Build277RfaiEntitySpec`](#build277rfaientityspec)[]
+> `readonly` `optional` **entities?**: readonly [`Build277RfaiEntityInput`](#build277rfaientityinput)[]
 
 The NM1 of each name loop under this level, written before its requests.
 
@@ -5548,21 +5649,21 @@ HL-03, the hierarchical level code.
 
 ##### requests?
 
-> `readonly` `optional` **requests?**: readonly [`Build277RfaiRequestSpec`](#build277rfairequestspec)[]
+> `readonly` `optional` **requests?**: readonly [`Build277RfaiRequestInput`](#build277rfairequestinput)[]
 
 The claim-level requests under this level.
 
 ***
 
-### Build277RfaiQuantitySpec
+### Build277RfaiQuantityInput
 
 One QTY.
 
 #### Example
 
 ```ts
-import { X12Decimal, type Build277RfaiQuantitySpec } from "@cosyte/x12";
-const quantity: Build277RfaiQuantitySpec = { qualifier: "90", quantity: X12Decimal.fromString("1")! };
+import { X12Decimal, type Build277RfaiQuantityInput } from "@cosyte/x12";
+const quantity: Build277RfaiQuantityInput = { qualifier: "90", quantity: X12Decimal.fromString("1")! };
 ```
 
 #### Properties
@@ -5581,15 +5682,15 @@ QTY-02.
 
 ***
 
-### Build277RfaiReferenceSpec
+### Build277RfaiReferenceInput
 
 One REF.
 
 #### Example
 
 ```ts
-import type { Build277RfaiReferenceSpec } from "@cosyte/x12";
-const pcn: Build277RfaiReferenceSpec = { qualifier: "1K", value: "PCN0001" };
+import type { Build277RfaiReferenceInput } from "@cosyte/x12";
+const pcn: Build277RfaiReferenceInput = { qualifier: "1K", value: "PCN0001" };
 ```
 
 #### Properties
@@ -5614,15 +5715,15 @@ REF-02.
 
 ***
 
-### Build277RfaiRequestSpec
+### Build277RfaiRequestInput
 
 One claim-level request: the TRN that opens it and what is sent under it.
 
 #### Example
 
 ```ts
-import type { Build277RfaiRequestSpec } from "@cosyte/x12";
-const request: Build277RfaiRequestSpec = {
+import type { Build277RfaiRequestInput } from "@cosyte/x12";
+const request: Build277RfaiRequestInput = {
   trace: { traceTypeCode: "1", referenceId: "TRACE-0001" },
   references: [{ qualifier: "1K", value: "PCN0001" }],
   statuses: [{ codes: [{ categoryCode: "R4", statusCode: "18842-5", codeListQualifier: "LOI" }] }],
@@ -5633,99 +5734,57 @@ const request: Build277RfaiRequestSpec = {
 
 ##### amounts?
 
-> `readonly` `optional` **amounts?**: readonly [`Build277RfaiAmountSpec`](#build277rfaiamountspec)[]
+> `readonly` `optional` **amounts?**: readonly [`Build277RfaiAmountInput`](#build277rfaiamountinput)[]
 
 Each AMT.
 
 ##### dates?
 
-> `readonly` `optional` **dates?**: readonly [`Build277RfaiDateSpec`](#build277rfaidatespec)[]
+> `readonly` `optional` **dates?**: readonly [`Build277RfaiDateInput`](#build277rfaidateinput)[]
 
 Each DTP.
 
 ##### quantities?
 
-> `readonly` `optional` **quantities?**: readonly [`Build277RfaiQuantitySpec`](#build277rfaiquantityspec)[]
+> `readonly` `optional` **quantities?**: readonly [`Build277RfaiQuantityInput`](#build277rfaiquantityinput)[]
 
 Each QTY.
 
 ##### references?
 
-> `readonly` `optional` **references?**: readonly [`Build277RfaiReferenceSpec`](#build277rfaireferencespec)[]
+> `readonly` `optional` **references?**: readonly [`Build277RfaiReferenceInput`](#build277rfaireferenceinput)[]
 
 Each REF.
 
 ##### serviceLines?
 
-> `readonly` `optional` **serviceLines?**: readonly [`Build277RfaiServiceLineSpec`](#build277rfaiservicelinespec)[]
+> `readonly` `optional` **serviceLines?**: readonly [`Build277RfaiServiceLineInput`](#build277rfaiservicelineinput)[]
 
 Each service line, written after everything above.
 
 ##### statuses?
 
-> `readonly` `optional` **statuses?**: readonly [`Build277RfaiStatusSpec`](#build277rfaistatusspec)[]
+> `readonly` `optional` **statuses?**: readonly [`Build277RfaiStatusInput`](#build277rfaistatusinput)[]
 
 Each STC, written after the TRN.
 
 ##### trace
 
-> `readonly` **trace**: [`Build277RfaiTraceSpec`](#build277rfaitracespec)
+> `readonly` **trace**: [`Build277RfaiTraceInput`](#build277rfaitraceinput)
 
 The TRN. Required: the base 006020 277 opens this loop with one.
 
 ***
 
-### Build277RfaiServiceLineSpec
-
-One service line: its SVC and the STC, REF and DTP segments sent under it.
-
-#### Example
-
-```ts
-import type { Build277RfaiServiceLineSpec } from "@cosyte/x12";
-const line: Build277RfaiServiceLineSpec = {
-  service: { serviceIdQualifier: "HC", procedureCode: "99213" },
-  statuses: [{ codes: [{ categoryCode: "R4", statusCode: "11506-3", codeListQualifier: "LOI" }] }],
-};
-```
-
-#### Properties
-
-##### dates?
-
-> `readonly` `optional` **dates?**: readonly [`Build277RfaiDateSpec`](#build277rfaidatespec)[]
-
-Each DTP under the line.
-
-##### references?
-
-> `readonly` `optional` **references?**: readonly [`Build277RfaiReferenceSpec`](#build277rfaireferencespec)[]
-
-Each REF under the line.
-
-##### service
-
-> `readonly` **service**: [`Build277RfaiServiceSpec`](#build277rfaiservicespec)
-
-The SVC. Required: the base 006020 277 opens this loop with one.
-
-##### statuses?
-
-> `readonly` `optional` **statuses?**: readonly [`Build277RfaiStatusSpec`](#build277rfaistatusspec)[]
-
-Each STC under the line.
-
-***
-
-### Build277RfaiServiceSpec
+### Build277RfaiServiceInput
 
 The SVC elements this builder writes. SVC-06 is not written.
 
 #### Example
 
 ```ts
-import type { Build277RfaiServiceSpec } from "@cosyte/x12";
-const svc: Build277RfaiServiceSpec = { serviceIdQualifier: "HC", procedureCode: "99213", modifiers: ["25"] };
+import type { Build277RfaiServiceInput } from "@cosyte/x12";
+const svc: Build277RfaiServiceInput = { serviceIdQualifier: "HC", procedureCode: "99213", modifiers: ["25"] };
 ```
 
 #### Properties
@@ -5780,64 +5839,57 @@ SVC-07.
 
 ***
 
-### Build277RfaiSpec
+### Build277RfaiServiceLineInput
 
-The whole build request.
+One service line: its SVC and the STC, REF and DTP segments sent under it.
 
 #### Example
 
 ```ts
-import type { Build277RfaiSpec } from "@cosyte/x12";
-const spec: Build277RfaiSpec = {
-  envelope: {
-    senderId: "PAYER", receiverId: "CLINIC",
-    interchangeDate: "260601", interchangeTime: "1200",
-    interchangeControlNumber: "000000001", groupControlNumber: "1",
-    transactionSetControlNumber: "0001",
-  },
-  header: { hierarchicalStructureCode: "0010", transactionSetPurposeCode: "08" },
-  levels: [{
-    levelCode: "20",
-    entities: [{ entityIdentifierCode: "PR", entityTypeQualifier: "2", lastOrOrganizationName: "PAYER ONE" }],
-    requests: [{
-      trace: { traceTypeCode: "1", referenceId: "TRACE-0001" },
-      statuses: [{ codes: [{ categoryCode: "R4", statusCode: "18842-5", codeListQualifier: "LOI" }] }],
-    }],
-  }],
+import type { Build277RfaiServiceLineInput } from "@cosyte/x12";
+const line: Build277RfaiServiceLineInput = {
+  service: { serviceIdQualifier: "HC", procedureCode: "99213" },
+  statuses: [{ codes: [{ categoryCode: "R4", statusCode: "11506-3", codeListQualifier: "LOI" }] }],
 };
 ```
 
 #### Properties
 
-##### envelope
+##### dates?
 
-> `readonly` **envelope**: [`Build277RfaiEnvelopeSpec`](#build277rfaienvelopespec)
+> `readonly` `optional` **dates?**: readonly [`Build277RfaiDateInput`](#build277rfaidateinput)[]
 
-The interchange, group and transaction set envelope.
+Each DTP under the line.
 
-##### header
+##### references?
 
-> `readonly` **header**: [`Build277RfaiHeaderSpec`](#build277rfaiheaderspec)
+> `readonly` `optional` **references?**: readonly [`Build277RfaiReferenceInput`](#build277rfaireferenceinput)[]
 
-The BHT, every element written as given.
+Each REF under the line.
 
-##### levels
+##### service
 
-> `readonly` **levels**: readonly [`Build277RfaiLevelSpec`](#build277rfailevelspec)[]
+> `readonly` **service**: [`Build277RfaiServiceInput`](#build277rfaiserviceinput)
 
-The top-level hierarchical levels, each with its subordinate levels nested. At least one.
+The SVC. Required: the base 006020 277 opens this loop with one.
+
+##### statuses?
+
+> `readonly` `optional` **statuses?**: readonly [`Build277RfaiStatusInput`](#build277rfaistatusinput)[]
+
+Each STC under the line.
 
 ***
 
-### Build277RfaiStatusCodeSpec
+### Build277RfaiStatusCodeInput
 
 One C043 composite, all four components written verbatim.
 
 #### Example
 
 ```ts
-import type { Build277RfaiStatusCodeSpec } from "@cosyte/x12";
-const code: Build277RfaiStatusCodeSpec = {
+import type { Build277RfaiStatusCodeInput } from "@cosyte/x12";
+const code: Build277RfaiStatusCodeInput = {
   categoryCode: "R4", statusCode: "18842-5", codeListQualifier: "LOI",
 };
 ```
@@ -5870,7 +5922,7 @@ C043-02. Refused when empty.
 
 ***
 
-### Build277RfaiStatusSpec
+### Build277RfaiStatusInput
 
 One STC. `codes` are written to STC-01, STC-10 and STC-11 in that order, so
 it holds one to three composites.
@@ -5878,8 +5930,8 @@ it holds one to three composites.
 #### Example
 
 ```ts
-import type { Build277RfaiStatusSpec } from "@cosyte/x12";
-const status: Build277RfaiStatusSpec = {
+import type { Build277RfaiStatusInput } from "@cosyte/x12";
+const status: Build277RfaiStatusInput = {
   codes: [{ categoryCode: "R4", statusCode: "18842-5", codeListQualifier: "LOI" }],
   statusEffectiveDate: "20260601",
 };
@@ -5907,7 +5959,7 @@ STC-09.
 
 ##### codes
 
-> `readonly` **codes**: readonly [`Build277RfaiStatusCodeSpec`](#build277rfaistatuscodespec)[]
+> `readonly` **codes**: readonly [`Build277RfaiStatusCodeInput`](#build277rfaistatuscodeinput)[]
 
 The C043 composites, STC-01 first. At least one.
 
@@ -5949,15 +6001,15 @@ STC-04.
 
 ***
 
-### Build277RfaiTraceSpec
+### Build277RfaiTraceInput
 
 One TRN.
 
 #### Example
 
 ```ts
-import type { Build277RfaiTraceSpec } from "@cosyte/x12";
-const trace: Build277RfaiTraceSpec = { traceTypeCode: "1", referenceId: "TRACE-0001" };
+import type { Build277RfaiTraceInput } from "@cosyte/x12";
+const trace: Build277RfaiTraceInput = { traceTypeCode: "1", referenceId: "TRACE-0001" };
 ```
 
 #### Properties
@@ -5988,7 +6040,7 @@ TRN-01.
 
 ***
 
-### Build277ServiceLineSpec
+### Build277ServiceLineInput
 
 One service-line status (Loop 2220). Triggered by an SVC; carries the
 procedure / revenue identification, line amounts, and its own STC
@@ -5997,9 +6049,9 @@ statuses + REF / DTP. Mirrors "./types.js".X12ServiceLineStatus.
 #### Example
 
 ```ts
-import type { Build277ServiceLineSpec } from "@cosyte/x12";
+import type { Build277ServiceLineInput } from "@cosyte/x12";
 import { X12Decimal } from "@cosyte/x12";
-const l: Build277ServiceLineSpec = {
+const l: Build277ServiceLineInput = {
   serviceIdQualifier: "HC", procedureCode: "99213", modifiers: ["25"],
   lineChargeAmount: X12Decimal.fromString("150.00")!,
   // SVC-07 is required in 005010X212, so `build277` refuses a line without it.
@@ -6012,7 +6064,7 @@ const l: Build277ServiceLineSpec = {
 
 ##### dates?
 
-> `readonly` `optional` **dates?**: readonly [`Build277DateSpec`](#build277datespec)[]
+> `readonly` `optional` **dates?**: readonly [`Build277DateInput`](#build277dateinput)[]
 
 Loop 2220 DTP dates.
 
@@ -6042,7 +6094,7 @@ SVC-01 component 2 - procedure code.
 
 ##### references?
 
-> `readonly` `optional` **references?**: readonly [`Build277ReferenceSpec`](#build277referencespec)[]
+> `readonly` `optional` **references?**: readonly [`Build277ReferenceInput`](#build277referenceinput)[]
 
 Loop 2220 REF identifiers.
 
@@ -6060,7 +6112,7 @@ SVC-01 component 1 - product/service id qualifier (`HC`, `NU`, …).
 
 ##### statuses?
 
-> `readonly` `optional` **statuses?**: readonly [`Build277StatusSpec`](#build277statusspec)[]
+> `readonly` `optional` **statuses?**: readonly [`Build277StatusInput`](#build277statusinput)[]
 
 Loop 2220 STC statuses.
 
@@ -6081,60 +6133,7 @@ wire that no submitter stands behind.
 
 ***
 
-### Build277Spec
-
-The complete spec for "./build-277.js".build277 / "./build-277.js".build277CA: the envelope plus the nested
-informationSources → receivers → providers → subscribers → (dependents)
-tree the builder walks depth-first to compute the HL spine.
-
-#### Example
-
-```ts
-import { build277, X12Decimal, type Build277Spec } from "@cosyte/x12";
-const spec: Build277Spec = {
-  envelope: {
-    senderId: "MEDPAY", receiverId: "PROVIDER",
-    interchangeDate: "260601", interchangeTime: "1200",
-    interchangeControlNumber: "000000001",
-    groupControlNumber: "1", transactionSetControlNumber: "0001",
-  },
-  informationSources: [{
-    entity: { entityIdentifierCode: "PR", entityTypeQualifier: "2", name: "MEDPAY INSURANCE", idQualifier: "PI", idCode: "00123" },
-    receivers: [{
-      entity: { entityIdentifierCode: "41", entityTypeQualifier: "2", name: "CLEARINGHOUSE", idQualifier: "46", idCode: "CH001" },
-      providers: [{
-        entity: { entityIdentifierCode: "1P", entityTypeQualifier: "2", name: "ANYTOWN CLINIC", idQualifier: "XX", idCode: "1234567890" },
-        subscribers: [{
-          member: { entityIdentifierCode: "QC", entityTypeQualifier: "1", lastName: "DOE", firstName: "JANE" },
-          claims: [{
-            trace: { traceTypeCode: "2", referenceId: "CLAIM001" },
-            statuses: [{ statuses: [{ categoryCode: "A2", statusCode: "20" }], totalChargeAmount: X12Decimal.fromString("150.00")! }],
-          }],
-        }],
-      }],
-    }],
-  }],
-};
-const ix = build277(spec);
-```
-
-#### Properties
-
-##### envelope
-
-> `readonly` **envelope**: [`Build277EnvelopeSpec`](#build277envelopespec)
-
-Interchange + group + transaction identity.
-
-##### informationSources
-
-> `readonly` **informationSources**: readonly [`Build277InformationSourceSpec`](#build277informationsourcespec)[]
-
-Loop 2000A information sources (at least one required).
-
-***
-
-### Build277StatusCodeSpec
+### Build277StatusCodeInput
 
 One Health Care Claim Status composite (C043 - STC-01 / STC-10 / STC-11).
 Pairs a CSCC (category, source 507) with a CSC (status, source 508) and
@@ -6145,8 +6144,8 @@ minus the derived descriptions.
 #### Example
 
 ```ts
-import type { Build277StatusCodeSpec } from "@cosyte/x12";
-const c: Build277StatusCodeSpec = { categoryCode: "A2", statusCode: "20", entityCode: "PR" };
+import type { Build277StatusCodeInput } from "@cosyte/x12";
+const c: Build277StatusCodeInput = { categoryCode: "A2", statusCode: "20", entityCode: "PR" };
 ```
 
 #### Properties
@@ -6171,19 +6170,19 @@ C043-02 - Claim Status Code (CSC).
 
 ***
 
-### Build277StatusSpec
+### Build277StatusInput
 
 One decoded STC segment - the headline status fields plus the up-to-three
-[Build277StatusCodeSpec](#build277statuscodespec) composites (STC-01, STC-10, STC-11). The
+[Build277StatusCodeInput](#build277statuscodeinput) composites (STC-01, STC-10, STC-11). The
 first composite (STC-01) is required and must carry a category code.
 Mirrors "./types.js".X12StatusInfo.
 
 #### Example
 
 ```ts
-import type { Build277StatusSpec } from "@cosyte/x12";
+import type { Build277StatusInput } from "@cosyte/x12";
 import { X12Decimal } from "@cosyte/x12";
-const s: Build277StatusSpec = {
+const s: Build277StatusInput = {
   statuses: [{ categoryCode: "A2", statusCode: "20" }],
   statusEffectiveDate: "20260627",
   totalChargeAmount: X12Decimal.fromString("150.00")!,
@@ -6224,7 +6223,7 @@ STC-02 - status information effective date.
 
 ##### statuses
 
-> `readonly` **statuses**: readonly [`Build277StatusCodeSpec`](#build277statuscodespec)[]
+> `readonly` **statuses**: readonly [`Build277StatusCodeInput`](#build277statuscodeinput)[]
 
 STC-01 / STC-10 / STC-11 - 1..3 status composites (first is required).
 
@@ -6236,7 +6235,7 @@ STC-04 - total claim charge amount.
 
 ***
 
-### Build277SubscriberSpec
+### Build277SubscriberInput
 
 One subscriber (Loop 2000D / 2100D). Carries the optional member NM1, the
 subscriber-level claims, and any non-subscriber dependents.
@@ -6244,8 +6243,8 @@ subscriber-level claims, and any non-subscriber dependents.
 #### Example
 
 ```ts
-import type { Build277SubscriberSpec } from "@cosyte/x12";
-const s: Build277SubscriberSpec = {
+import type { Build277SubscriberInput } from "@cosyte/x12";
+const s: Build277SubscriberInput = {
   member: { entityIdentifierCode: "QC", entityTypeQualifier: "1", lastName: "DOE", firstName: "JANE" },
   claims: [{ trace: { traceTypeCode: "2", referenceId: "CLAIM001" } }],
 };
@@ -6255,25 +6254,25 @@ const s: Build277SubscriberSpec = {
 
 ##### claims?
 
-> `readonly` `optional` **claims?**: readonly [`Build277ClaimSpec`](#build277claimspec)[]
+> `readonly` `optional` **claims?**: readonly [`Build277ClaimInput`](#build277claiminput)[]
 
 Loop 2200 subscriber-level claims.
 
 ##### dependents?
 
-> `readonly` `optional` **dependents?**: readonly [`Build277DependentSpec`](#build277dependentspec)[]
+> `readonly` `optional` **dependents?**: readonly [`Build277DependentInput`](#build277dependentinput)[]
 
 Loop 2000E dependents (a non-empty list sets the subscriber HL-04 to `"1"`).
 
 ##### member?
 
-> `readonly` `optional` **member?**: [`Build277MemberSpec`](#build277memberspec)
+> `readonly` `optional` **member?**: [`Build277MemberInput`](#build277memberinput)
 
 Loop 2100D subscriber member (NM1).
 
 ***
 
-### Build277TraceSpec
+### Build277TraceInput
 
 A reassociation trace (TRN). For a 277 claim status, **`referenceId`
 (TRN-02) echoes the requesting 276's trace number verbatim**. A claim
@@ -6282,8 +6281,8 @@ opens on its trace, so a claim carries at most one trace. Mirrors "./types.js".X
 #### Example
 
 ```ts
-import type { Build277TraceSpec } from "@cosyte/x12";
-const t: Build277TraceSpec = { traceTypeCode: "2", referenceId: "CLAIM20260627001" };
+import type { Build277TraceInput } from "@cosyte/x12";
+const t: Build277TraceInput = { traceTypeCode: "2", referenceId: "CLAIM20260627001" };
 ```
 
 #### Properties
@@ -6314,15 +6313,15 @@ TRN-01 - trace type code.
 
 ***
 
-### Build278DateSpec
+### Build278DateInput
 
 A DTP date / date-range on a review. Mirrors "./types.js".X12AuthDate.
 
 #### Example
 
 ```ts
-import type { Build278DateSpec } from "@cosyte/x12";
-const d: Build278DateSpec = { qualifier: "472", formatQualifier: "RD8", value: "20260601-20260605" };
+import type { Build278DateInput } from "@cosyte/x12";
+const d: Build278DateInput = { qualifier: "472", formatQualifier: "RD8", value: "20260601-20260605" };
 ```
 
 #### Properties
@@ -6347,7 +6346,7 @@ DTP-03 - date/time value.
 
 ***
 
-### Build278DecisionSpec
+### Build278DecisionInput
 
 The HCR Health Care Services Review decision (RESPONSE ONLY). **`actionCode`
 (HCR-01) is the certification outcome and is emitted VERBATIM** - the
@@ -6358,8 +6357,8 @@ REFUSED. Mirrors "./types.js".X12ReviewDecision.
 #### Example
 
 ```ts
-import type { Build278DecisionSpec } from "@cosyte/x12";
-const d: Build278DecisionSpec = { actionCode: "A1", reviewIdentificationNumber: "AUTH123456" };
+import type { Build278DecisionInput } from "@cosyte/x12";
+const d: Build278DecisionInput = { actionCode: "A1", reviewIdentificationNumber: "AUTH123456" };
 ```
 
 #### Properties
@@ -6390,7 +6389,7 @@ HCR-04 - second surgical opinion code.
 
 ***
 
-### Build278DependentSpec
+### Build278DependentInput
 
 One dependent (Loop 2000D / 2010D - HL level 23) - a patient who is not the
 subscriber. Carries the optional member NM1 + DMG and the reviews tracked
@@ -6399,8 +6398,8 @@ for that dependent (at least one required).
 #### Example
 
 ```ts
-import type { Build278DependentSpec } from "@cosyte/x12";
-const d: Build278DependentSpec = {
+import type { Build278DependentInput } from "@cosyte/x12";
+const d: Build278DependentInput = {
   member: { entityIdentifierCode: "QC", entityTypeQualifier: "1", lastName: "DOE", firstName: "JUNIOR" },
   reviews: [{ requestCategoryCode: "HS", certificationTypeCode: "I" }],
 };
@@ -6410,19 +6409,19 @@ const d: Build278DependentSpec = {
 
 ##### member?
 
-> `readonly` `optional` **member?**: [`Build278MemberSpec`](#build278memberspec)
+> `readonly` `optional` **member?**: [`Build278MemberInput`](#build278memberinput)
 
 Loop 2010D dependent member (NM1 + DMG).
 
 ##### reviews
 
-> `readonly` **reviews**: readonly [`Build278ReviewSpec`](#build278reviewspec)[]
+> `readonly` **reviews**: readonly [`Build278ReviewInput`](#build278reviewinput)[]
 
 Loop 2000E/2000F reviews tracked for the dependent (at least one required).
 
 ***
 
-### Build278DiagnosisSpec
+### Build278DiagnosisInput
 
 One diagnosis composite emitted into the review's HI segment. Only the
 verbatim `qualifier` (HI-0x-01) + `code` (HI-0x-02) are supplied - the read
@@ -6431,8 +6430,8 @@ side resolves the `codeSystem`. Mirrors "./types.js".X12AuthDiagnosis minus the 
 #### Example
 
 ```ts
-import type { Build278DiagnosisSpec } from "@cosyte/x12";
-const dx: Build278DiagnosisSpec = { qualifier: "ABK", code: "E1165" };
+import type { Build278DiagnosisInput } from "@cosyte/x12";
+const dx: Build278DiagnosisInput = { qualifier: "ABK", code: "E1165" };
 ```
 
 #### Properties
@@ -6451,7 +6450,7 @@ HI-0x-01 - diagnosis code-source qualifier (`ABK` ICD-10-CM principal).
 
 ***
 
-### Build278EntitySpec
+### Build278EntityInput
 
 A non-person entity (NM1) - the UMO (Loop 2010A), the requester (Loop
 2010B), or a provider attached to a review. Mirrors "./types.js".X12AuthEntity.
@@ -6459,8 +6458,8 @@ A non-person entity (NM1) - the UMO (Loop 2010A), the requester (Loop
 #### Example
 
 ```ts
-import type { Build278EntitySpec } from "@cosyte/x12";
-const umo: Build278EntitySpec = {
+import type { Build278EntityInput } from "@cosyte/x12";
+const umo: Build278EntityInput = {
   entityIdentifierCode: "X3", entityTypeQualifier: "2",
   name: "UTILIZATION REVIEW CO", idQualifier: "PI", idCode: "UMO001",
 };
@@ -6500,7 +6499,7 @@ NM1-03 - name (organization or last name).
 
 ***
 
-### Build278EnvelopeSpec
+### Build278EnvelopeInput
 
 Interchange + group + transaction identity for the built 278. The builder
 fixes GS-01 to `"HI"` and ST-01 to `"278"`; ST-03 / GS-08 is `005010X217`,
@@ -6510,8 +6509,8 @@ them.
 #### Example
 
 ```ts
-import type { Build278EnvelopeSpec } from "@cosyte/x12";
-const env: Build278EnvelopeSpec = {
+import type { Build278EnvelopeInput } from "@cosyte/x12";
+const env: Build278EnvelopeInput = {
   senderId: "SUBMITTER", receiverId: "UMOPAYER",
   interchangeDate: "260601", interchangeTime: "1200",
   interchangeControlNumber: "000000001",
@@ -6631,7 +6630,7 @@ ISA-15 - usage indicator (`P` production, `T` test). Default `"P"`.
 
 ***
 
-### Build278HeaderSpec
+### Build278HeaderInput
 
 The BHT beginning-of-hierarchical-transaction header. Mirrors "./types.js".X12AuthHeader; `structurePurposeCode` (BHT-01, `"0078"` for
 a 278) is required.
@@ -6639,8 +6638,8 @@ a 278) is required.
 #### Example
 
 ```ts
-import type { Build278HeaderSpec } from "@cosyte/x12";
-const h: Build278HeaderSpec = {
+import type { Build278HeaderInput } from "@cosyte/x12";
+const h: Build278HeaderInput = {
   structurePurposeCode: "0078", purposeCode: "13",
   referenceId: "AUTHREQ-202606", date: "20260601", time: "1200",
 };
@@ -6686,7 +6685,73 @@ BHT-06 - transaction type code.
 
 ***
 
-### Build278MemberSpec
+### Build278Input
+
+The complete spec for "./build-278.js".build278Request / "./build-278.js".build278Response: the envelope + BHT header plus the
+UMO → requester → subscriber → (dependent) → reviews tree the builder
+walks depth-first to compute the HL spine.
+
+#### Example
+
+```ts
+import { build278Request, type Build278Input } from "@cosyte/x12";
+const spec: Build278Input = {
+  envelope: {
+    senderId: "SUBMITTER", receiverId: "UMOPAYER",
+    interchangeDate: "260601", interchangeTime: "1200",
+    interchangeControlNumber: "000000001",
+    groupControlNumber: "1", transactionSetControlNumber: "0001",
+  },
+  header: { structurePurposeCode: "0078", purposeCode: "13", referenceId: "AUTHREQ-202606" },
+  utilizationManagementOrganization: { entityIdentifierCode: "X3", entityTypeQualifier: "2", name: "UTILIZATION REVIEW CO", idQualifier: "PI", idCode: "UMO001" },
+  requester: { entityIdentifierCode: "1P", entityTypeQualifier: "2", name: "RENDERING CLINIC", idQualifier: "XX", idCode: "1234567893" },
+  subscriber: {
+    member: { entityIdentifierCode: "IL", entityTypeQualifier: "1", lastName: "DOE", firstName: "JANE", idQualifier: "MI", idCode: "MBR0001" },
+    reviews: [{
+      requestCategoryCode: "HS", certificationTypeCode: "I", serviceTypeCode: "1",
+      traces: [{ traceTypeCode: "1", referenceId: "AUTHREQ-202606-0001" }],
+      diagnoses: [{ qualifier: "ABK", code: "E1165" }],
+    }],
+  },
+};
+const ix = build278Request(spec);
+```
+
+#### Properties
+
+##### envelope
+
+> `readonly` **envelope**: [`Build278EnvelopeInput`](#build278envelopeinput)
+
+Interchange + group + transaction identity.
+
+##### header
+
+> `readonly` **header**: [`Build278HeaderInput`](#build278headerinput)
+
+BHT header.
+
+##### requester
+
+> `readonly` **requester**: [`Build278EntityInput`](#build278entityinput)
+
+Loop 2010B requester (HL level 21).
+
+##### subscriber
+
+> `readonly` **subscriber**: [`Build278SubscriberInput`](#build278subscriberinput)
+
+Loop 2000C subscriber (HL level 22).
+
+##### utilizationManagementOrganization
+
+> `readonly` **utilizationManagementOrganization**: [`Build278EntityInput`](#build278entityinput)
+
+Loop 2010A utilization management organization (HL level 20).
+
+***
+
+### Build278MemberInput
 
 A person (subscriber Loop 2010C / dependent Loop 2010D) - NM1 plus the
 optional DMG demographics. `idCode` (NM1-09) is the member identifier -
@@ -6695,8 +6760,8 @@ synthetic-only in fixtures. Mirrors "./types.js".X12AuthMember.
 #### Example
 
 ```ts
-import type { Build278MemberSpec } from "@cosyte/x12";
-const m: Build278MemberSpec = {
+import type { Build278MemberInput } from "@cosyte/x12";
+const m: Build278MemberInput = {
   entityIdentifierCode: "IL", entityTypeQualifier: "1",
   lastName: "DOE", firstName: "JANE", idQualifier: "MI", idCode: "MBR0001",
   dateOfBirth: "19850515", genderCode: "F",
@@ -6767,15 +6832,15 @@ NM1-07 - name suffix.
 
 ***
 
-### Build278ReferenceSpec
+### Build278ReferenceInput
 
 A REF supplemental identifier on a review. Mirrors "./types.js".X12AuthReference.
 
 #### Example
 
 ```ts
-import type { Build278ReferenceSpec } from "@cosyte/x12";
-const r: Build278ReferenceSpec = { qualifier: "BB", value: "PRIORAUTH-1" };
+import type { Build278ReferenceInput } from "@cosyte/x12";
+const r: Build278ReferenceInput = { qualifier: "BB", value: "PRIORAUTH-1" };
 ```
 
 #### Properties
@@ -6800,7 +6865,7 @@ REF-02 - reference identification.
 
 ***
 
-### Build278ReviewSpec
+### Build278ReviewInput
 
 One services-review item - a patient-event (`EV`, Loop 2000E) or service
 (`SS`, Loop 2000F) HL. Carries the UM review information, the optional HCR
@@ -6812,8 +6877,8 @@ Mirrors "./types.js".X12ServiceReview.
 #### Example
 
 ```ts
-import type { Build278ReviewSpec } from "@cosyte/x12";
-const r: Build278ReviewSpec = {
+import type { Build278ReviewInput } from "@cosyte/x12";
+const r: Build278ReviewInput = {
   levelCode: "EV", requestCategoryCode: "HS", certificationTypeCode: "I", serviceTypeCode: "1",
   traces: [{ traceTypeCode: "1", referenceId: "AUTHREQ-202606-0001" }],
   diagnoses: [{ qualifier: "ABK", code: "E1165" }],
@@ -6831,19 +6896,19 @@ UM-02 - certification type code (`I` initial / `R` renewal).
 
 ##### dates?
 
-> `readonly` `optional` **dates?**: readonly [`Build278DateSpec`](#build278datespec)[]
+> `readonly` `optional` **dates?**: readonly [`Build278DateInput`](#build278dateinput)[]
 
 Supplemental DTP dates.
 
 ##### decision?
 
-> `readonly` `optional` **decision?**: [`Build278DecisionSpec`](#build278decisionspec)
+> `readonly` `optional` **decision?**: [`Build278DecisionInput`](#build278decisioninput)
 
 HCR decision - RESPONSE ONLY (a request review carrying one is refused).
 
 ##### diagnoses?
 
-> `readonly` `optional` **diagnoses?**: readonly [`Build278DiagnosisSpec`](#build278diagnosisspec)[]
+> `readonly` `optional` **diagnoses?**: readonly [`Build278DiagnosisInput`](#build278diagnosisinput)[]
 
 HI diagnosis composites (emitted as one HI segment).
 
@@ -6875,13 +6940,13 @@ MSG free-form messages.
 
 ##### providers?
 
-> `readonly` `optional` **providers?**: readonly [`Build278EntitySpec`](#build278entityspec)[]
+> `readonly` `optional` **providers?**: readonly [`Build278EntityInput`](#build278entityinput)[]
 
 Attached provider NM1s (rendering / attending / operating).
 
 ##### references?
 
-> `readonly` `optional` **references?**: readonly [`Build278ReferenceSpec`](#build278referencespec)[]
+> `readonly` `optional` **references?**: readonly [`Build278ReferenceInput`](#build278referenceinput)[]
 
 Supplemental REF identifiers.
 
@@ -6893,7 +6958,7 @@ UM-01 - request category code (required; a review with none is refused).
 
 ##### reviews?
 
-> `readonly` `optional` **reviews?**: readonly [`Build278ReviewSpec`](#build278reviewspec)[]
+> `readonly` `optional` **reviews?**: readonly [`Build278ReviewInput`](#build278reviewinput)[]
 
 Nested service (`SS`) reviews parented to this review.
 
@@ -6905,79 +6970,13 @@ UM-03 - service type code.
 
 ##### traces?
 
-> `readonly` `optional` **traces?**: readonly [`Build278TraceSpec`](#build278tracespec)[]
+> `readonly` `optional` **traces?**: readonly [`Build278TraceInput`](#build278traceinput)[]
 
 Loop 2000E/2000F TRN traces.
 
 ***
 
-### Build278Spec
-
-The complete spec for "./build-278.js".build278Request / "./build-278.js".build278Response: the envelope + BHT header plus the
-UMO → requester → subscriber → (dependent) → reviews tree the builder
-walks depth-first to compute the HL spine.
-
-#### Example
-
-```ts
-import { build278Request, type Build278Spec } from "@cosyte/x12";
-const spec: Build278Spec = {
-  envelope: {
-    senderId: "SUBMITTER", receiverId: "UMOPAYER",
-    interchangeDate: "260601", interchangeTime: "1200",
-    interchangeControlNumber: "000000001",
-    groupControlNumber: "1", transactionSetControlNumber: "0001",
-  },
-  header: { structurePurposeCode: "0078", purposeCode: "13", referenceId: "AUTHREQ-202606" },
-  utilizationManagementOrganization: { entityIdentifierCode: "X3", entityTypeQualifier: "2", name: "UTILIZATION REVIEW CO", idQualifier: "PI", idCode: "UMO001" },
-  requester: { entityIdentifierCode: "1P", entityTypeQualifier: "2", name: "RENDERING CLINIC", idQualifier: "XX", idCode: "1234567893" },
-  subscriber: {
-    member: { entityIdentifierCode: "IL", entityTypeQualifier: "1", lastName: "DOE", firstName: "JANE", idQualifier: "MI", idCode: "MBR0001" },
-    reviews: [{
-      requestCategoryCode: "HS", certificationTypeCode: "I", serviceTypeCode: "1",
-      traces: [{ traceTypeCode: "1", referenceId: "AUTHREQ-202606-0001" }],
-      diagnoses: [{ qualifier: "ABK", code: "E1165" }],
-    }],
-  },
-};
-const ix = build278Request(spec);
-```
-
-#### Properties
-
-##### envelope
-
-> `readonly` **envelope**: [`Build278EnvelopeSpec`](#build278envelopespec)
-
-Interchange + group + transaction identity.
-
-##### header
-
-> `readonly` **header**: [`Build278HeaderSpec`](#build278headerspec)
-
-BHT header.
-
-##### requester
-
-> `readonly` **requester**: [`Build278EntitySpec`](#build278entityspec)
-
-Loop 2010B requester (HL level 21).
-
-##### subscriber
-
-> `readonly` **subscriber**: [`Build278SubscriberSpec`](#build278subscriberspec)
-
-Loop 2000C subscriber (HL level 22).
-
-##### utilizationManagementOrganization
-
-> `readonly` **utilizationManagementOrganization**: [`Build278EntitySpec`](#build278entityspec)
-
-Loop 2010A utilization management organization (HL level 20).
-
-***
-
-### Build278SubscriberSpec
+### Build278SubscriberInput
 
 One subscriber (Loop 2000C / 2010C - HL level 22). Carries the optional
 member NM1 + DMG, the subscriber-level reviews, and an optional dependent.
@@ -6986,8 +6985,8 @@ A subscriber with neither a review nor a dependent is REFUSED.
 #### Example
 
 ```ts
-import type { Build278SubscriberSpec } from "@cosyte/x12";
-const s: Build278SubscriberSpec = {
+import type { Build278SubscriberInput } from "@cosyte/x12";
+const s: Build278SubscriberInput = {
   member: { entityIdentifierCode: "IL", entityTypeQualifier: "1", lastName: "DOE", firstName: "JANE" },
   reviews: [{ requestCategoryCode: "HS", certificationTypeCode: "I", serviceTypeCode: "1" }],
 };
@@ -6997,25 +6996,25 @@ const s: Build278SubscriberSpec = {
 
 ##### dependent?
 
-> `readonly` `optional` **dependent?**: [`Build278DependentSpec`](#build278dependentspec)
+> `readonly` `optional` **dependent?**: [`Build278DependentInput`](#build278dependentinput)
 
 Loop 2000D dependent (sets the subscriber HL-04 to `"1"`).
 
 ##### member?
 
-> `readonly` `optional` **member?**: [`Build278MemberSpec`](#build278memberspec)
+> `readonly` `optional` **member?**: [`Build278MemberInput`](#build278memberinput)
 
 Loop 2010C subscriber member (NM1 + DMG).
 
 ##### reviews?
 
-> `readonly` `optional` **reviews?**: readonly [`Build278ReviewSpec`](#build278reviewspec)[]
+> `readonly` `optional` **reviews?**: readonly [`Build278ReviewInput`](#build278reviewinput)[]
 
 Loop 2000E/2000F subscriber-level reviews.
 
 ***
 
-### Build278TraceSpec
+### Build278TraceInput
 
 A reassociation trace (TRN) on a review. A 278 request carries a trace the
 response echoes VERBATIM so the requester can re-associate the
@@ -7024,8 +7023,8 @@ certification outcome. Mirrors "./types.js".X12AuthTrace.
 #### Example
 
 ```ts
-import type { Build278TraceSpec } from "@cosyte/x12";
-const t: Build278TraceSpec = { traceTypeCode: "1", referenceId: "AUTHREQ-202606-0001" };
+import type { Build278TraceInput } from "@cosyte/x12";
+const t: Build278TraceInput = { traceTypeCode: "1", referenceId: "AUTHREQ-202606-0001" };
 ```
 
 #### Properties
@@ -7056,15 +7055,15 @@ TRN-01 - trace type code.
 
 ***
 
-### Build820AddressSpec
+### Build820AddressInput
 
 N3 + N4 address block on a party. Mirrors "./types.js".X12PremiumAddress.
 
 #### Example
 
 ```ts
-import type { Build820AddressSpec } from "@cosyte/x12";
-const a: Build820AddressSpec = {
+import type { Build820AddressInput } from "@cosyte/x12";
+const a: Build820AddressInput = {
   lines: ["500 CORPORATE BLVD"], city: "COLUMBUS", state: "OH", postalCode: "43004",
 };
 ```
@@ -7103,16 +7102,16 @@ N4-02 - state / province.
 
 ***
 
-### Build820AdjustmentSpec
+### Build820AdjustmentInput
 
 ADX adjustment to a premium remittance. Mirrors "./types.js".X12PremiumAdjustment.
 
 #### Example
 
 ```ts
-import type { Build820AdjustmentSpec } from "@cosyte/x12";
+import type { Build820AdjustmentInput } from "@cosyte/x12";
 import { X12Decimal } from "@cosyte/x12";
-const a: Build820AdjustmentSpec = {
+const a: Build820AdjustmentInput = {
   amount: X12Decimal.fromString("-25.00")!, reasonCode: "53",
 };
 ```
@@ -7145,7 +7144,7 @@ ADX-03 - reference qualifier (situational).
 
 ***
 
-### Build820DateSpec
+### Build820DateInput
 
 DTM date attached to a remittance loop. Mirrors "./types.js".X12PremiumDate. The 820 carries dates only inside a
 remittance loop - a header-level DTM is not part of the typed surface.
@@ -7153,8 +7152,8 @@ remittance loop - a header-level DTM is not part of the typed surface.
 #### Example
 
 ```ts
-import type { Build820DateSpec } from "@cosyte/x12";
-const d: Build820DateSpec = { qualifier: "582", value: "20260601" };
+import type { Build820DateInput } from "@cosyte/x12";
+const d: Build820DateInput = { qualifier: "582", value: "20260601" };
 ```
 
 #### Properties
@@ -7173,7 +7172,7 @@ DTM-02 - verbatim CCYYMMDD date.
 
 ***
 
-### Build820EntitySpec
+### Build820EntityInput
 
 ENT entity - opens an organization-summary remittance loop (Loop 2000A).
 Mirrors "./types.js".X12PremiumEntity. All elements optional; the
@@ -7182,8 +7181,8 @@ ENT's role is to open the loop.
 #### Example
 
 ```ts
-import type { Build820EntitySpec } from "@cosyte/x12";
-const e: Build820EntitySpec = {
+import type { Build820EntityInput } from "@cosyte/x12";
+const e: Build820EntityInput = {
   assignedNumber: "1", entityIdentifierCode: "2J", idQualifier: "94", idCode: "GRP-0001",
 };
 ```
@@ -7216,7 +7215,7 @@ ENT-03 - identification code qualifier.
 
 ***
 
-### Build820EnvelopeSpec
+### Build820EnvelopeInput
 
 Interchange + group + transaction identity for the built 820. The builder
 fixes GS-01 to `"RA"` (Payment Order / Remittance Advice) and the
@@ -7226,8 +7225,8 @@ caller never hand-codes them.
 #### Example
 
 ```ts
-import type { Build820EnvelopeSpec } from "@cosyte/x12";
-const env: Build820EnvelopeSpec = {
+import type { Build820EnvelopeInput } from "@cosyte/x12";
+const env: Build820EnvelopeInput = {
   senderId: "EMPLOYERCO", receiverId: "MEDPAY",
   interchangeDate: "260601", interchangeTime: "1200",
   interchangeControlNumber: "000000001",
@@ -7347,7 +7346,83 @@ ISA-15 - usage indicator (`P` production, `T` test). Default `"P"`.
 
 ***
 
-### Build820OpenItemSpec
+### Build820Input
+
+The full input to "./build-820.js".build820: the envelope, the
+payment header, ≥ 1 trace, optional receiver / remitter parties, and ≥ 1
+remittance loop. A well-formed spec round-trips through `get820Payments`
+field-for-field; a structurally impossible one is REFUSED with a "./build-errors.js".Premium820BuildError.
+
+#### Example
+
+```ts
+import { build820, X12Decimal, type Build820Input } from "@cosyte/x12";
+const spec: Build820Input = {
+  envelope: {
+    senderId: "EMPLOYERCO", receiverId: "MEDPAY",
+    interchangeDate: "260601", interchangeTime: "1200",
+    interchangeControlNumber: "000000001",
+    groupControlNumber: "1", transactionSetControlNumber: "0001",
+  },
+  payment: {
+    transactionHandlingCode: "I",
+    totalPremiumAmount: X12Decimal.fromString("250.00")!,
+    creditDebitFlag: "C", method: "ACH", paymentDate: "20260601",
+  },
+  traces: [{ traceTypeCode: "1", referenceId: "PREM-202606" }],
+  remitter: { entityIdentifierCode: "PR", name: "EMPLOYER CO" },
+  receiver: { entityIdentifierCode: "PE", name: "MEDPAY INSURANCE" },
+  remittances: [
+    {
+      individual: { entityIdentifierCode: "IL", lastName: "DOE", idQualifier: "34", idCode: "MBR0001" },
+      openItems: [{ qualifier: "AZ", referenceId: "POL-0001", amountPaid: X12Decimal.fromString("250.00")! }],
+    },
+  ],
+};
+const ix = build820(spec);
+```
+
+#### Properties
+
+##### envelope
+
+> `readonly` **envelope**: [`Build820EnvelopeInput`](#build820envelopeinput)
+
+Interchange / group / transaction identity.
+
+##### payment
+
+> `readonly` **payment**: [`Build820PaymentInput`](#build820paymentinput)
+
+BPR payment header.
+
+##### receiver?
+
+> `readonly` `optional` **receiver?**: [`Build820PartyInput`](#build820partyinput)
+
+Loop 1000A premium receiver (N1*PE).
+
+##### remittances
+
+> `readonly` **remittances**: readonly [`Build820RemittanceInput`](#build820remittanceinput)[]
+
+Loop 2000 remittance detail (≥ 1 required).
+
+##### remitter?
+
+> `readonly` `optional` **remitter?**: [`Build820PartyInput`](#build820partyinput)
+
+Loop 1000B premium payer / remitter (N1*PR / N1*RM).
+
+##### traces
+
+> `readonly` **traces**: readonly [`Build820TraceInput`](#build820traceinput)[]
+
+TRN traces (≥ 1 required).
+
+***
+
+### Build820OpenItemInput
 
 RMR open item - the premium line unit: a policy / invoice reference plus
 the amount paid and (optionally) the amount due. Mirrors "./types.js".X12PremiumOpenItem. At least one of `qualifier` /
@@ -7357,9 +7432,9 @@ read side, so the builder refuses it).
 #### Example
 
 ```ts
-import type { Build820OpenItemSpec } from "@cosyte/x12";
+import type { Build820OpenItemInput } from "@cosyte/x12";
 import { X12Decimal } from "@cosyte/x12";
-const o: Build820OpenItemSpec = {
+const o: Build820OpenItemInput = {
   qualifier: "AZ", referenceId: "POL-0001", amountPaid: X12Decimal.fromString("250.00")!,
 };
 ```
@@ -7398,7 +7473,7 @@ RMR-02 - reference id (policy / invoice number).
 
 ***
 
-### Build820PartySpec
+### Build820PartyInput
 
 Loop 1000A premium receiver (`N1*PE`) or Loop 1000B premium payer /
 remitter (`N1*PR` / `N1*RM`). Mirrors "./types.js".X12PremiumParty.
@@ -7406,8 +7481,8 @@ remitter (`N1*PR` / `N1*RM`). Mirrors "./types.js".X12PremiumParty.
 #### Example
 
 ```ts
-import type { Build820PartySpec } from "@cosyte/x12";
-const remitter: Build820PartySpec = {
+import type { Build820PartyInput } from "@cosyte/x12";
+const remitter: Build820PartyInput = {
   entityIdentifierCode: "PR", name: "EMPLOYER CO", idQualifier: "FI", idCode: "FEIN123",
 };
 ```
@@ -7416,7 +7491,7 @@ const remitter: Build820PartySpec = {
 
 ##### address?
 
-> `readonly` `optional` **address?**: [`Build820AddressSpec`](#build820addressspec)
+> `readonly` `optional` **address?**: [`Build820AddressInput`](#build820addressinput)
 
 N3 + N4 address block.
 
@@ -7446,13 +7521,13 @@ N1-02 - party name.
 
 ##### references?
 
-> `readonly` `optional` **references?**: readonly [`Build820ReferenceSpec`](#build820referencespec)[]
+> `readonly` `optional` **references?**: readonly [`Build820ReferenceInput`](#build820referenceinput)[]
 
 REF supplemental identifiers.
 
 ***
 
-### Build820PaymentSpec
+### Build820PaymentInput
 
 BPR financial-information / payment header. `totalPremiumAmount` is the
 aggregate premium the bank moved (BPR-02). Identical segment shape to the
@@ -7462,9 +7537,9 @@ verbatim, never reconciled against the remittance open items.
 #### Example
 
 ```ts
-import type { Build820PaymentSpec } from "@cosyte/x12";
+import type { Build820PaymentInput } from "@cosyte/x12";
 import { X12Decimal } from "@cosyte/x12";
-const bpr: Build820PaymentSpec = {
+const bpr: Build820PaymentInput = {
   transactionHandlingCode: "I",
   totalPremiumAmount: X12Decimal.fromString("12500.00")!,
   creditDebitFlag: "C", method: "ACH", paymentDate: "20260601",
@@ -7511,7 +7586,7 @@ BPR-01 - transaction handling code (`I` remittance + payment, `H` notification, 
 
 ***
 
-### Build820PersonSpec
+### Build820PersonInput
 
 NM1 individual (member) inside a remittance loop. Mirrors "./types.js".X12PremiumPerson. PHI surface: every field carries PHI. The
 builder emits NM1-02 (entity type qualifier) as `"1"` (person); the read
@@ -7520,8 +7595,8 @@ side does not interpret it.
 #### Example
 
 ```ts
-import type { Build820PersonSpec } from "@cosyte/x12";
-const p: Build820PersonSpec = {
+import type { Build820PersonInput } from "@cosyte/x12";
+const p: Build820PersonInput = {
   entityIdentifierCode: "IL", lastName: "DOE", firstName: "JANE",
   idQualifier: "34", idCode: "MBR0001",
 };
@@ -7573,7 +7648,7 @@ NM1-07 - name suffix.
 
 ***
 
-### Build820ReferenceSpec
+### Build820ReferenceInput
 
 REF supplemental identifier on a party or remittance loop. Mirrors "./types.js".X12PremiumReference. `description` (REF-03) is emitted only
 when supplied.
@@ -7581,8 +7656,8 @@ when supplied.
 #### Example
 
 ```ts
-import type { Build820ReferenceSpec } from "@cosyte/x12";
-const ref: Build820ReferenceSpec = { qualifier: "38", value: "POL-0001" };
+import type { Build820ReferenceInput } from "@cosyte/x12";
+const ref: Build820ReferenceInput = { qualifier: "38", value: "POL-0001" };
 ```
 
 #### Properties
@@ -7607,7 +7682,7 @@ REF-02 - reference identification value.
 
 ***
 
-### Build820RemittanceSpec
+### Build820RemittanceInput
 
 One Loop 2000 remittance - an organization summary (`entity`), an
 individual (`individual`), or both. Mirrors "./types.js".X12PremiumRemittance. Structural preconditions the builder
@@ -7621,9 +7696,9 @@ enforces so the loop round-trips through `get820Payments`:
 #### Example
 
 ```ts
-import type { Build820RemittanceSpec } from "@cosyte/x12";
+import type { Build820RemittanceInput } from "@cosyte/x12";
 import { X12Decimal } from "@cosyte/x12";
-const r: Build820RemittanceSpec = {
+const r: Build820RemittanceInput = {
   individual: { entityIdentifierCode: "IL", lastName: "DOE", idQualifier: "34", idCode: "MBR0001" },
   openItems: [{ qualifier: "AZ", referenceId: "POL-0001", amountPaid: X12Decimal.fromString("250.00")! }],
 };
@@ -7633,119 +7708,43 @@ const r: Build820RemittanceSpec = {
 
 ##### adjustments?
 
-> `readonly` `optional` **adjustments?**: readonly [`Build820AdjustmentSpec`](#build820adjustmentspec)[]
+> `readonly` `optional` **adjustments?**: readonly [`Build820AdjustmentInput`](#build820adjustmentinput)[]
 
 ADX adjustments for the loop.
 
 ##### dates?
 
-> `readonly` `optional` **dates?**: readonly [`Build820DateSpec`](#build820datespec)[]
+> `readonly` `optional` **dates?**: readonly [`Build820DateInput`](#build820dateinput)[]
 
 DTM dates for the loop.
 
 ##### entity?
 
-> `readonly` `optional` **entity?**: [`Build820EntitySpec`](#build820entityspec)
+> `readonly` `optional` **entity?**: [`Build820EntityInput`](#build820entityinput)
 
 ENT entity (Loop 2000A organization summary).
 
 ##### individual?
 
-> `readonly` `optional` **individual?**: [`Build820PersonSpec`](#build820personspec)
+> `readonly` `optional` **individual?**: [`Build820PersonInput`](#build820personinput)
 
 NM1 individual (member).
 
 ##### openItems
 
-> `readonly` **openItems**: readonly [`Build820OpenItemSpec`](#build820openitemspec)[]
+> `readonly` **openItems**: readonly [`Build820OpenItemInput`](#build820openiteminput)[]
 
 RMR open items (≥ 1 required).
 
 ##### references?
 
-> `readonly` `optional` **references?**: readonly [`Build820ReferenceSpec`](#build820referencespec)[]
+> `readonly` `optional` **references?**: readonly [`Build820ReferenceInput`](#build820referenceinput)[]
 
 REF supplemental identifiers for the loop.
 
 ***
 
-### Build820Spec
-
-The full input to "./build-820.js".build820: the envelope, the
-payment header, ≥ 1 trace, optional receiver / remitter parties, and ≥ 1
-remittance loop. A well-formed spec round-trips through `get820Payments`
-field-for-field; a structurally impossible one is REFUSED with a "./build-errors.js".Premium820BuildError.
-
-#### Example
-
-```ts
-import { build820, X12Decimal, type Build820Spec } from "@cosyte/x12";
-const spec: Build820Spec = {
-  envelope: {
-    senderId: "EMPLOYERCO", receiverId: "MEDPAY",
-    interchangeDate: "260601", interchangeTime: "1200",
-    interchangeControlNumber: "000000001",
-    groupControlNumber: "1", transactionSetControlNumber: "0001",
-  },
-  payment: {
-    transactionHandlingCode: "I",
-    totalPremiumAmount: X12Decimal.fromString("250.00")!,
-    creditDebitFlag: "C", method: "ACH", paymentDate: "20260601",
-  },
-  traces: [{ traceTypeCode: "1", referenceId: "PREM-202606" }],
-  remitter: { entityIdentifierCode: "PR", name: "EMPLOYER CO" },
-  receiver: { entityIdentifierCode: "PE", name: "MEDPAY INSURANCE" },
-  remittances: [
-    {
-      individual: { entityIdentifierCode: "IL", lastName: "DOE", idQualifier: "34", idCode: "MBR0001" },
-      openItems: [{ qualifier: "AZ", referenceId: "POL-0001", amountPaid: X12Decimal.fromString("250.00")! }],
-    },
-  ],
-};
-const ix = build820(spec);
-```
-
-#### Properties
-
-##### envelope
-
-> `readonly` **envelope**: [`Build820EnvelopeSpec`](#build820envelopespec)
-
-Interchange / group / transaction identity.
-
-##### payment
-
-> `readonly` **payment**: [`Build820PaymentSpec`](#build820paymentspec)
-
-BPR payment header.
-
-##### receiver?
-
-> `readonly` `optional` **receiver?**: [`Build820PartySpec`](#build820partyspec)
-
-Loop 1000A premium receiver (N1*PE).
-
-##### remittances
-
-> `readonly` **remittances**: readonly [`Build820RemittanceSpec`](#build820remittancespec)[]
-
-Loop 2000 remittance detail (≥ 1 required).
-
-##### remitter?
-
-> `readonly` `optional` **remitter?**: [`Build820PartySpec`](#build820partyspec)
-
-Loop 1000B premium payer / remitter (N1*PR / N1*RM).
-
-##### traces
-
-> `readonly` **traces**: readonly [`Build820TraceSpec`](#build820tracespec)[]
-
-TRN traces (≥ 1 required).
-
-***
-
-### Build820TraceSpec
+### Build820TraceInput
 
 TRN reassociation trace - pairs the 820 to the originating ACH / check so
 the receiver can reconcile the premium deposit. At least one is required
@@ -7754,8 +7753,8 @@ the receiver can reconcile the premium deposit. At least one is required
 #### Example
 
 ```ts
-import type { Build820TraceSpec } from "@cosyte/x12";
-const trn: Build820TraceSpec = {
+import type { Build820TraceInput } from "@cosyte/x12";
+const trn: Build820TraceInput = {
   traceTypeCode: "1", referenceId: "PREM-202606", originatingCompanyId: "1512345678",
 };
 ```
@@ -7788,15 +7787,15 @@ TRN-01 - trace type code (`1` current transaction trace numbers).
 
 ***
 
-### Build834AddressSpec
+### Build834AddressInput
 
 N3 + N4 address block on a member. Mirrors "./types.js".X12EnrollmentAddress.
 
 #### Example
 
 ```ts
-import type { Build834AddressSpec } from "@cosyte/x12";
-const a: Build834AddressSpec = {
+import type { Build834AddressInput } from "@cosyte/x12";
+const a: Build834AddressInput = {
   lines: ["100 MAIN ST"], city: "COLUMBUS", state: "OH", postalCode: "43004",
 };
 ```
@@ -7835,16 +7834,16 @@ N4-02 - state / province.
 
 ***
 
-### Build834AmountSpec
+### Build834AmountInput
 
 AMT amount on a health-coverage loop. Mirrors "./types.js".X12EnrollmentAmount.
 
 #### Example
 
 ```ts
-import type { Build834AmountSpec } from "@cosyte/x12";
+import type { Build834AmountInput } from "@cosyte/x12";
 import { X12Decimal } from "@cosyte/x12";
-const a: Build834AmountSpec = { qualifier: "P3", amount: X12Decimal.fromString("125.00")! };
+const a: Build834AmountInput = { qualifier: "P3", amount: X12Decimal.fromString("125.00")! };
 ```
 
 #### Properties
@@ -7863,15 +7862,15 @@ AMT-01 - amount qualifier code (`P3` premium, `B9` co-insurance, …).
 
 ***
 
-### Build834CoordinationOfBenefitsSpec
+### Build834CoordinationOfBenefitsInput
 
 Loop 2320 coordination of benefits (`COB`). Mirrors "./types.js".X12CoordinationOfBenefits.
 
 #### Example
 
 ```ts
-import type { Build834CoordinationOfBenefitsSpec } from "@cosyte/x12";
-const c: Build834CoordinationOfBenefitsSpec = {
+import type { Build834CoordinationOfBenefitsInput } from "@cosyte/x12";
+const c: Build834CoordinationOfBenefitsInput = {
   payerResponsibility: "P", referenceId: "OTHERGRP-1", coordinationOfBenefitsCode: "1",
 };
 ```
@@ -7898,7 +7897,7 @@ COB-02 - the other payer's group / policy number.
 
 ***
 
-### Build834CoverageSpec
+### Build834CoverageInput
 
 Loop 2300 health coverage (`HD`) plus its dates (`DTP`) and amounts
 (`AMT`). Mirrors "./types.js".X12HealthCoverage.
@@ -7908,8 +7907,8 @@ unknown code is REFUSED.
 #### Example
 
 ```ts
-import type { Build834CoverageSpec } from "@cosyte/x12";
-const c: Build834CoverageSpec = {
+import type { Build834CoverageInput } from "@cosyte/x12";
+const c: Build834CoverageInput = {
   maintenanceTypeCode: "021", insuranceLineCode: "HLT",
   planCoverageDescription: "GOLD PPO", coverageLevelCode: "FAM",
   dates: [{ qualifier: "348", value: "20260101" }],
@@ -7920,7 +7919,7 @@ const c: Build834CoverageSpec = {
 
 ##### amounts?
 
-> `readonly` `optional` **amounts?**: readonly [`Build834AmountSpec`](#build834amountspec)[]
+> `readonly` `optional` **amounts?**: readonly [`Build834AmountInput`](#build834amountinput)[]
 
 AMT coverage amounts.
 
@@ -7932,7 +7931,7 @@ HD-05 - coverage level code (`IND`, `FAM`, `EMP`, …).
 
 ##### dates?
 
-> `readonly` `optional` **dates?**: readonly [`Build834DateSpec`](#build834datespec)[]
+> `readonly` `optional` **dates?**: readonly [`Build834DateInput`](#build834dateinput)[]
 
 DTP coverage dates.
 
@@ -7956,7 +7955,7 @@ HD-04 - plan coverage description.
 
 ***
 
-### Build834DateSpec
+### Build834DateInput
 
 DTP date on a member or a health-coverage loop. Mirrors "./types.js".X12EnrollmentDate. `value` (DTP-03) is the verbatim
 CCYYMMDD or range; `formatQualifier` (DTP-02) defaults to `"D8"` (single
@@ -7966,8 +7965,8 @@ qualifier + value, so the format qualifier does not affect a round-trip.
 #### Example
 
 ```ts
-import type { Build834DateSpec } from "@cosyte/x12";
-const d: Build834DateSpec = { qualifier: "356", value: "20260101" };
+import type { Build834DateInput } from "@cosyte/x12";
+const d: Build834DateInput = { qualifier: "356", value: "20260101" };
 ```
 
 #### Properties
@@ -7992,7 +7991,7 @@ DTP-03 - verbatim CCYYMMDD or range.
 
 ***
 
-### Build834EnvelopeSpec
+### Build834EnvelopeInput
 
 Interchange + group + transaction identity for the built 834. The builder
 fixes GS-01 to `"BE"` (Benefit Enrollment and Maintenance) and the
@@ -8002,8 +8001,8 @@ the caller never hand-codes them.
 #### Example
 
 ```ts
-import type { Build834EnvelopeSpec } from "@cosyte/x12";
-const env: Build834EnvelopeSpec = {
+import type { Build834EnvelopeInput } from "@cosyte/x12";
+const env: Build834EnvelopeInput = {
   senderId: "EMPLOYERCO", receiverId: "MEDPAY",
   interchangeDate: "260601", interchangeTime: "1200",
   interchangeControlNumber: "000000001",
@@ -8123,7 +8122,7 @@ ISA-15 - usage indicator (`P` production, `T` test). Default `"P"`.
 
 ***
 
-### Build834HeaderSpec
+### Build834HeaderInput
 
 The 834 header - BGN beginning segment + sponsor (`N1*P5`) + payer
 (`N1*IN`) + header REF / DTP. Mirrors "./types.js".X12EnrollmentHeader minus the read-only `warnings`.
@@ -8131,8 +8130,8 @@ The 834 header - BGN beginning segment + sponsor (`N1*P5`) + payer
 #### Example
 
 ```ts
-import type { Build834HeaderSpec } from "@cosyte/x12";
-const header: Build834HeaderSpec = {
+import type { Build834HeaderInput } from "@cosyte/x12";
+const header: Build834HeaderInput = {
   transactionSetPurposeCode: "00", referenceId: "FILE-202606", date: "20260601",
   sponsor: { entityIdentifierCode: "P5", name: "EMPLOYER CO" },
   payer: { entityIdentifierCode: "IN", name: "MEDPAY INSURANCE" },
@@ -8155,13 +8154,13 @@ BGN-03 - transaction set creation date (CCYYMMDD).
 
 ##### dates?
 
-> `readonly` `optional` **dates?**: readonly [`Build834DateSpec`](#build834datespec)[]
+> `readonly` `optional` **dates?**: readonly [`Build834DateInput`](#build834dateinput)[]
 
 Header DTP dates.
 
 ##### payer?
 
-> `readonly` `optional` **payer?**: [`Build834PartySpec`](#build834partyspec)
+> `readonly` `optional` **payer?**: [`Build834PartyInput`](#build834partyinput)
 
 Loop 1000B payer (N1*IN).
 
@@ -8173,13 +8172,13 @@ BGN-02 - reference identification (the file / batch id).
 
 ##### references?
 
-> `readonly` `optional` **references?**: readonly [`Build834ReferenceSpec`](#build834referencespec)[]
+> `readonly` `optional` **references?**: readonly [`Build834ReferenceInput`](#build834referenceinput)[]
 
 Header REF identifiers.
 
 ##### sponsor?
 
-> `readonly` `optional` **sponsor?**: [`Build834PartySpec`](#build834partyspec)
+> `readonly` `optional` **sponsor?**: [`Build834PartyInput`](#build834partyinput)
 
 Loop 1000A sponsor (N1*P5).
 
@@ -8197,7 +8196,153 @@ BGN-01 - transaction set purpose code (`00` original, `15` re-submission, …).
 
 ***
 
-### Build834MemberNameSpec
+### Build834Input
+
+The full input to "./build-834.js".build834: the envelope, the
+header, and ≥ 1 member loop. A well-formed spec round-trips through
+`get834Header` / `get834Enrollments` field-for-field; a spec with an
+unknown maintenance type or a missing member loop is REFUSED with an
+"./build-errors.js".Enrollment834BuildError.
+
+#### Example
+
+```ts
+import { build834, type Build834Input } from "@cosyte/x12";
+const spec: Build834Input = {
+  envelope: {
+    senderId: "EMPLOYERCO", receiverId: "MEDPAY",
+    interchangeDate: "260601", interchangeTime: "1200",
+    interchangeControlNumber: "000000001",
+    groupControlNumber: "1", transactionSetControlNumber: "0001",
+  },
+  header: {
+    transactionSetPurposeCode: "00", referenceId: "FILE-202606", date: "20260601",
+    sponsor: { entityIdentifierCode: "P5", name: "EMPLOYER CO" },
+    payer: { entityIdentifierCode: "IN", name: "MEDPAY INSURANCE" },
+  },
+  members: [
+    {
+      subscriberIndicator: "Y", relationshipCode: "18", maintenanceTypeCode: "021",
+      member: { lastName: "DOE", firstName: "JANE", idQualifier: "34", idCode: "MBR0001" },
+      healthCoverages: [{ maintenanceTypeCode: "021", insuranceLineCode: "HLT" }],
+    },
+  ],
+};
+const ix = build834(spec);
+```
+
+#### Properties
+
+##### envelope
+
+> `readonly` **envelope**: [`Build834EnvelopeInput`](#build834envelopeinput)
+
+Interchange / group / transaction identity.
+
+##### header
+
+> `readonly` **header**: [`Build834HeaderInput`](#build834headerinput)
+
+BGN header + sponsor / payer parties.
+
+##### members
+
+> `readonly` **members**: readonly [`Build834MemberInput`](#build834memberinput)[]
+
+Loop 2000 member-level detail (≥ 1 required).
+
+***
+
+### Build834MemberInput
+
+One Loop 2000 member-level detail (`INS`) - a single member's enrollment
+action. Mirrors "./types.js".X12Enrollment minus the looked-up
+`maintenanceTypeDescription`. `maintenanceTypeCode` (INS-03, X12 875) is
+REQUIRED and safety-critical - it is emitted verbatim and an unknown code
+is REFUSED.
+
+#### Example
+
+```ts
+import type { Build834MemberInput } from "@cosyte/x12";
+const member: Build834MemberInput = {
+  subscriberIndicator: "Y", relationshipCode: "18", maintenanceTypeCode: "021",
+  member: { lastName: "DOE", firstName: "JANE", idQualifier: "34", idCode: "MBR0001" },
+  healthCoverages: [{ maintenanceTypeCode: "021", insuranceLineCode: "HLT" }],
+};
+```
+
+#### Properties
+
+##### benefitStatusCode?
+
+> `readonly` `optional` **benefitStatusCode?**: `string`
+
+INS-05 - benefit status code (`A` active, `C` COBRA, …).
+
+##### coordinationOfBenefits?
+
+> `readonly` `optional` **coordinationOfBenefits?**: readonly [`Build834CoordinationOfBenefitsInput`](#build834coordinationofbenefitsinput)[]
+
+Loop 2320 coordination of benefits.
+
+##### dates?
+
+> `readonly` `optional` **dates?**: readonly [`Build834DateInput`](#build834dateinput)[]
+
+DTP member-level dates (eligibility begin / end).
+
+##### employmentStatusCode?
+
+> `readonly` `optional` **employmentStatusCode?**: `string`
+
+INS-08 - employment status code (`FT`, `PT`, …).
+
+##### healthCoverages?
+
+> `readonly` `optional` **healthCoverages?**: readonly [`Build834CoverageInput`](#build834coverageinput)[]
+
+Loop 2300 health coverages.
+
+##### maintenanceReasonCode?
+
+> `readonly` `optional` **maintenanceReasonCode?**: `string`
+
+INS-04 - maintenance reason code.
+
+##### maintenanceTypeCode
+
+> `readonly` **maintenanceTypeCode**: `string`
+
+INS-03 - maintenance type code (X12 875; required, validated).
+
+##### member?
+
+> `readonly` `optional` **member?**: [`Build834MemberNameInput`](#build834membernameinput)
+
+Loop 2100A member name + DMG + address.
+
+##### references?
+
+> `readonly` `optional` **references?**: readonly [`Build834ReferenceInput`](#build834referenceinput)[]
+
+REF supplemental identifiers (subscriber id, group/policy).
+
+##### relationshipCode?
+
+> `readonly` `optional` **relationshipCode?**: `string`
+
+INS-02 - relationship code (`18` self, `01` spouse, `19` child, …).
+
+##### subscriberIndicator?
+
+> `readonly` `optional` **subscriberIndicator?**: `string`
+
+INS-01 - subscriber indicator (`Y` subscriber / `N` dependent).
+
+***
+
+### Build834MemberNameInput
 
 Loop 2100A member name (`NM1*IL`) + demographics (`DMG`) + address
 (`N3`/`N4`). Mirrors "./types.js".X12EnrollmentMember. PHI
@@ -8208,8 +8353,8 @@ different qualifier would not round-trip.
 #### Example
 
 ```ts
-import type { Build834MemberNameSpec } from "@cosyte/x12";
-const m: Build834MemberNameSpec = {
+import type { Build834MemberNameInput } from "@cosyte/x12";
+const m: Build834MemberNameInput = {
   lastName: "DOE", firstName: "JANE", idQualifier: "34", idCode: "MBR0001",
   dateOfBirth: "19850515", genderCode: "F",
 };
@@ -8219,7 +8364,7 @@ const m: Build834MemberNameSpec = {
 
 ##### address?
 
-> `readonly` `optional` **address?**: [`Build834AddressSpec`](#build834addressspec)
+> `readonly` `optional` **address?**: [`Build834AddressInput`](#build834addressinput)
 
 N3 + N4 address block.
 
@@ -8279,96 +8424,7 @@ NM1-07 - name suffix.
 
 ***
 
-### Build834MemberSpec
-
-One Loop 2000 member-level detail (`INS`) - a single member's enrollment
-action. Mirrors "./types.js".X12Enrollment minus the looked-up
-`maintenanceTypeDescription`. `maintenanceTypeCode` (INS-03, X12 875) is
-REQUIRED and safety-critical - it is emitted verbatim and an unknown code
-is REFUSED.
-
-#### Example
-
-```ts
-import type { Build834MemberSpec } from "@cosyte/x12";
-const member: Build834MemberSpec = {
-  subscriberIndicator: "Y", relationshipCode: "18", maintenanceTypeCode: "021",
-  member: { lastName: "DOE", firstName: "JANE", idQualifier: "34", idCode: "MBR0001" },
-  healthCoverages: [{ maintenanceTypeCode: "021", insuranceLineCode: "HLT" }],
-};
-```
-
-#### Properties
-
-##### benefitStatusCode?
-
-> `readonly` `optional` **benefitStatusCode?**: `string`
-
-INS-05 - benefit status code (`A` active, `C` COBRA, …).
-
-##### coordinationOfBenefits?
-
-> `readonly` `optional` **coordinationOfBenefits?**: readonly [`Build834CoordinationOfBenefitsSpec`](#build834coordinationofbenefitsspec)[]
-
-Loop 2320 coordination of benefits.
-
-##### dates?
-
-> `readonly` `optional` **dates?**: readonly [`Build834DateSpec`](#build834datespec)[]
-
-DTP member-level dates (eligibility begin / end).
-
-##### employmentStatusCode?
-
-> `readonly` `optional` **employmentStatusCode?**: `string`
-
-INS-08 - employment status code (`FT`, `PT`, …).
-
-##### healthCoverages?
-
-> `readonly` `optional` **healthCoverages?**: readonly [`Build834CoverageSpec`](#build834coveragespec)[]
-
-Loop 2300 health coverages.
-
-##### maintenanceReasonCode?
-
-> `readonly` `optional` **maintenanceReasonCode?**: `string`
-
-INS-04 - maintenance reason code.
-
-##### maintenanceTypeCode
-
-> `readonly` **maintenanceTypeCode**: `string`
-
-INS-03 - maintenance type code (X12 875; required, validated).
-
-##### member?
-
-> `readonly` `optional` **member?**: [`Build834MemberNameSpec`](#build834membernamespec)
-
-Loop 2100A member name + DMG + address.
-
-##### references?
-
-> `readonly` `optional` **references?**: readonly [`Build834ReferenceSpec`](#build834referencespec)[]
-
-REF supplemental identifiers (subscriber id, group/policy).
-
-##### relationshipCode?
-
-> `readonly` `optional` **relationshipCode?**: `string`
-
-INS-02 - relationship code (`18` self, `01` spouse, `19` child, …).
-
-##### subscriberIndicator?
-
-> `readonly` `optional` **subscriberIndicator?**: `string`
-
-INS-01 - subscriber indicator (`Y` subscriber / `N` dependent).
-
-***
-
-### Build834PartySpec
+### Build834PartyInput
 
 N1 party - sponsor (Loop 1000A, `N1*P5`) or payer (Loop 1000B, `N1*IN`).
 Mirrors "./types.js".X12EnrollmentParty.
@@ -8376,8 +8432,8 @@ Mirrors "./types.js".X12EnrollmentParty.
 #### Example
 
 ```ts
-import type { Build834PartySpec } from "@cosyte/x12";
-const sponsor: Build834PartySpec = {
+import type { Build834PartyInput } from "@cosyte/x12";
+const sponsor: Build834PartyInput = {
   entityIdentifierCode: "P5", name: "EMPLOYER CO", idQualifier: "FI", idCode: "FEIN123",
 };
 ```
@@ -8410,7 +8466,7 @@ N1-02 - party name.
 
 ***
 
-### Build834ReferenceSpec
+### Build834ReferenceInput
 
 REF supplemental identifier on the header or a member. Mirrors "./types.js".X12EnrollmentReference. `description` (REF-03) is emitted
 only when supplied.
@@ -8418,8 +8474,8 @@ only when supplied.
 #### Example
 
 ```ts
-import type { Build834ReferenceSpec } from "@cosyte/x12";
-const ref: Build834ReferenceSpec = { qualifier: "0F", value: "MBR0001" };
+import type { Build834ReferenceInput } from "@cosyte/x12";
+const ref: Build834ReferenceInput = { qualifier: "0F", value: "MBR0001" };
 ```
 
 #### Properties
@@ -8444,72 +8500,15 @@ REF-02 - reference identification value.
 
 ***
 
-### Build834Spec
-
-The full input to "./build-834.js".build834: the envelope, the
-header, and ≥ 1 member loop. A well-formed spec round-trips through
-`get834Header` / `get834Enrollments` field-for-field; a spec with an
-unknown maintenance type or a missing member loop is REFUSED with an
-"./build-errors.js".Enrollment834BuildError.
-
-#### Example
-
-```ts
-import { build834, type Build834Spec } from "@cosyte/x12";
-const spec: Build834Spec = {
-  envelope: {
-    senderId: "EMPLOYERCO", receiverId: "MEDPAY",
-    interchangeDate: "260601", interchangeTime: "1200",
-    interchangeControlNumber: "000000001",
-    groupControlNumber: "1", transactionSetControlNumber: "0001",
-  },
-  header: {
-    transactionSetPurposeCode: "00", referenceId: "FILE-202606", date: "20260601",
-    sponsor: { entityIdentifierCode: "P5", name: "EMPLOYER CO" },
-    payer: { entityIdentifierCode: "IN", name: "MEDPAY INSURANCE" },
-  },
-  members: [
-    {
-      subscriberIndicator: "Y", relationshipCode: "18", maintenanceTypeCode: "021",
-      member: { lastName: "DOE", firstName: "JANE", idQualifier: "34", idCode: "MBR0001" },
-      healthCoverages: [{ maintenanceTypeCode: "021", insuranceLineCode: "HLT" }],
-    },
-  ],
-};
-const ix = build834(spec);
-```
-
-#### Properties
-
-##### envelope
-
-> `readonly` **envelope**: [`Build834EnvelopeSpec`](#build834envelopespec)
-
-Interchange / group / transaction identity.
-
-##### header
-
-> `readonly` **header**: [`Build834HeaderSpec`](#build834headerspec)
-
-BGN header + sponsor / payer parties.
-
-##### members
-
-> `readonly` **members**: readonly [`Build834MemberSpec`](#build834memberspec)[]
-
-Loop 2000 member-level detail (≥ 1 required).
-
-***
-
-### Build835AddressSpec
+### Build835AddressInput
 
 N3 + N4 address block on a party. Mirrors "./types.js".X12RemitAddress.
 
 #### Example
 
 ```ts
-import type { Build835AddressSpec } from "@cosyte/x12";
-const a: Build835AddressSpec = {
+import type { Build835AddressInput } from "@cosyte/x12";
+const a: Build835AddressInput = {
   lines: ["123 PAYER WAY"], city: "BALTIMORE", state: "MD", postalCode: "21244",
 };
 ```
@@ -8548,7 +8547,7 @@ N4-02 - state / province.
 
 ***
 
-### Build835AdjustmentSpec
+### Build835AdjustmentInput
 
 One CAS adjustment (one reason / amount / quantity triple under a group
 code). Mirrors "./types.js".X12RemitAdjustment minus the
@@ -8558,9 +8557,9 @@ share a `groupCode` into CAS segments (≤ 6 triples each).
 #### Example
 
 ```ts
-import type { Build835AdjustmentSpec } from "@cosyte/x12";
+import type { Build835AdjustmentInput } from "@cosyte/x12";
 import { X12Decimal } from "@cosyte/x12";
-const cas: Build835AdjustmentSpec = {
+const cas: Build835AdjustmentInput = {
   groupCode: "PR", reasonCode: "1", amount: X12Decimal.fromString("50.00")!,
 };
 ```
@@ -8593,16 +8592,16 @@ Adjustment reason code (CARC).
 
 ***
 
-### Build835AmountSpec
+### Build835AmountInput
 
 AMT supplemental amount on a claim / service line. Mirrors "./types.js".X12RemitAmount.
 
 #### Example
 
 ```ts
-import type { Build835AmountSpec } from "@cosyte/x12";
+import type { Build835AmountInput } from "@cosyte/x12";
 import { X12Decimal } from "@cosyte/x12";
-const amt: Build835AmountSpec = { qualifier: "B6", amount: X12Decimal.fromString("450.00")! };
+const amt: Build835AmountInput = { qualifier: "B6", amount: X12Decimal.fromString("450.00")! };
 ```
 
 #### Properties
@@ -8621,7 +8620,7 @@ AMT-01 - amount qualifier code (`AU`, `B6`, …).
 
 ***
 
-### Build835ClaimSpec
+### Build835ClaimInput
 
 Loop 2100 claim-payment spec. Subject to the claim balance invariant
 `CLP-03 == CLP-04 + Σ(claim CAS + line CAS)` - the builder REFUSES an
@@ -8631,9 +8630,9 @@ the looked-up `claimStatusDescription`.
 #### Example
 
 ```ts
-import type { Build835ClaimSpec } from "@cosyte/x12";
+import type { Build835ClaimInput } from "@cosyte/x12";
 import { X12Decimal } from "@cosyte/x12";
-const claim: Build835ClaimSpec = {
+const claim: Build835ClaimInput = {
   patientControlNumber: "PT-ACCT-001", claimStatusCode: "1",
   totalChargeAmount: X12Decimal.fromString("500.00")!,
   totalPaymentAmount: X12Decimal.fromString("450.00")!,
@@ -8645,13 +8644,13 @@ const claim: Build835ClaimSpec = {
 
 ##### adjustments?
 
-> `readonly` `optional` **adjustments?**: readonly [`Build835AdjustmentSpec`](#build835adjustmentspec)[]
+> `readonly` `optional` **adjustments?**: readonly [`Build835AdjustmentInput`](#build835adjustmentinput)[]
 
 Claim-level CAS adjustments.
 
 ##### amounts?
 
-> `readonly` `optional` **amounts?**: readonly [`Build835AmountSpec`](#build835amountspec)[]
+> `readonly` `optional` **amounts?**: readonly [`Build835AmountInput`](#build835amountinput)[]
 
 Claim-level AMT amounts.
 
@@ -8675,7 +8674,7 @@ CLP-02 - claim status code.
 
 ##### correctedPatient?
 
-> `readonly` `optional` **correctedPatient?**: [`Build835PersonSpec`](#build835personspec)
+> `readonly` `optional` **correctedPatient?**: [`Build835PersonInput`](#build835personinput)
 
 NM1*74 corrected patient.
 
@@ -8687,7 +8686,7 @@ CLP-08-1 - facility type code.
 
 ##### patient?
 
-> `readonly` `optional` **patient?**: [`Build835PersonSpec`](#build835personspec)
+> `readonly` `optional` **patient?**: [`Build835PersonInput`](#build835personinput)
 
 NM1*QC patient.
 
@@ -8711,25 +8710,25 @@ CLP-07 - payer claim control number.
 
 ##### references?
 
-> `readonly` `optional` **references?**: readonly [`Build835ReferenceSpec`](#build835referencespec)[]
+> `readonly` `optional` **references?**: readonly [`Build835ReferenceInput`](#build835referenceinput)[]
 
 Claim-level REF identifiers.
 
 ##### remarks?
 
-> `readonly` `optional` **remarks?**: readonly [`Build835RemarkSpec`](#build835remarkspec)[]
+> `readonly` `optional` **remarks?**: readonly [`Build835RemarkInput`](#build835remarkinput)[]
 
 Claim-level LQ remarks.
 
 ##### renderingProvider?
 
-> `readonly` `optional` **renderingProvider?**: [`Build835ProviderSpec`](#build835providerspec)
+> `readonly` `optional` **renderingProvider?**: [`Build835ProviderInput`](#build835providerinput)
 
 A second NM1*82 (rendering provider).
 
 ##### serviceLines?
 
-> `readonly` `optional` **serviceLines?**: readonly [`Build835ServiceLineSpec`](#build835servicelinespec)[]
+> `readonly` `optional` **serviceLines?**: readonly [`Build835ServiceLineInput`](#build835servicelineinput)[]
 
 Loop 2110 service lines.
 
@@ -8747,13 +8746,13 @@ DTM*232 statement-from date.
 
 ##### serviceProvider?
 
-> `readonly` `optional` **serviceProvider?**: [`Build835ProviderSpec`](#build835providerspec)
+> `readonly` `optional` **serviceProvider?**: [`Build835ProviderInput`](#build835providerinput)
 
 NM1*82 service provider.
 
 ##### subscriber?
 
-> `readonly` `optional` **subscriber?**: [`Build835PersonSpec`](#build835personspec)
+> `readonly` `optional` **subscriber?**: [`Build835PersonInput`](#build835personinput)
 
 NM1*IL subscriber.
 
@@ -8771,7 +8770,7 @@ CLP-04 - total claim payment amount.
 
 ***
 
-### Build835ContactSpec
+### Build835ContactInput
 
 PER contact on a party (Loop 1000A/1000B). Each contact may carry up to
 three communication channels. Mirrors "./types.js".X12RemitContact.
@@ -8779,8 +8778,8 @@ three communication channels. Mirrors "./types.js".X12RemitContact.
 #### Example
 
 ```ts
-import type { Build835ContactSpec } from "@cosyte/x12";
-const per: Build835ContactSpec = {
+import type { Build835ContactInput } from "@cosyte/x12";
+const per: Build835ContactInput = {
   contactFunctionCode: "BL",
   name: "JANE COORDINATOR",
   communications: [{ qualifier: "TE", value: "5555550101" }],
@@ -8809,7 +8808,7 @@ PER-02 - contact name.
 
 ***
 
-### Build835EnvelopeSpec
+### Build835EnvelopeInput
 
 Interchange + group + transaction identity for the built 835. Mirrors
 the `build999` envelope spec; the builder fixes GS-01 to `"HP"` and the
@@ -8819,8 +8818,8 @@ the caller never hand-codes them.
 #### Example
 
 ```ts
-import type { Build835EnvelopeSpec } from "@cosyte/x12";
-const env: Build835EnvelopeSpec = {
+import type { Build835EnvelopeInput } from "@cosyte/x12";
+const env: Build835EnvelopeInput = {
   senderId: "MEDICARE", receiverId: "SUBMITTER",
   interchangeDate: "260601", interchangeTime: "1200",
   interchangeControlNumber: "000000001",
@@ -8940,7 +8939,90 @@ ISA-15 - usage indicator (`P` production, `T` test). Default `"P"`.
 
 ***
 
-### Build835PartySpec
+### Build835Input
+
+The full input to "./build-835.js".build835: the envelope, the
+payment header, ≥ 1 trace, optional payer/payee parties, the claims, and
+optional provider-level adjustments. A balanced spec round-trips through
+`get835` field-for-field; an imbalanced one is REFUSED with a "./build-errors.js".Remit835BuildError.
+
+#### Example
+
+```ts
+import { build835, X12Decimal, type Build835Input } from "@cosyte/x12";
+const spec: Build835Input = {
+  envelope: {
+    senderId: "MEDICARE", receiverId: "SUBMITTER",
+    interchangeDate: "260601", interchangeTime: "1200",
+    interchangeControlNumber: "000000001",
+    groupControlNumber: "1", transactionSetControlNumber: "0001",
+  },
+  payment: {
+    transactionHandlingCode: "I",
+    totalActualPayment: X12Decimal.fromString("450.00")!,
+    creditDebitFlag: "C", method: "ACH", paymentDate: "20260601",
+  },
+  traces: [{ traceTypeCode: "1", referenceId: "0012345", originatingCompanyId: "1512345678" }],
+  claims: [
+    {
+      patientControlNumber: "PT-ACCT-001", claimStatusCode: "1",
+      totalChargeAmount: X12Decimal.fromString("500.00")!,
+      totalPaymentAmount: X12Decimal.fromString("450.00")!,
+      patientResponsibilityAmount: X12Decimal.fromString("50.00")!,
+      adjustments: [{ groupCode: "PR", reasonCode: "1", amount: X12Decimal.fromString("50.00")! }],
+    },
+  ],
+};
+const ix = build835(spec);
+```
+
+#### Properties
+
+##### claims
+
+> `readonly` **claims**: readonly [`Build835ClaimInput`](#build835claiminput)[]
+
+Loop 2100 claim payments.
+
+##### envelope
+
+> `readonly` **envelope**: [`Build835EnvelopeInput`](#build835envelopeinput)
+
+Interchange / group / transaction identity.
+
+##### payee?
+
+> `readonly` `optional` **payee?**: [`Build835PartyInput`](#build835partyinput)
+
+Loop 1000B payee party (N1*PE).
+
+##### payer?
+
+> `readonly` `optional` **payer?**: [`Build835PartyInput`](#build835partyinput)
+
+Loop 1000A payer party (N1*PR).
+
+##### payment
+
+> `readonly` **payment**: [`Build835PaymentInput`](#build835paymentinput)
+
+BPR payment header.
+
+##### providerAdjustments?
+
+> `readonly` `optional` **providerAdjustments?**: readonly [`Build835ProviderAdjustmentInput`](#build835provideradjustmentinput)[]
+
+PLB provider-level adjustments.
+
+##### traces
+
+> `readonly` **traces**: readonly [`Build835TraceInput`](#build835traceinput)[]
+
+TRN traces (≥ 1 required).
+
+***
+
+### Build835PartyInput
 
 N1 party - payer (Loop 1000A, `entityIdentifierCode: "PR"`) or payee
 (Loop 1000B, `"PE"`). Mirrors "./types.js".X12RemitParty.
@@ -8948,8 +9030,8 @@ N1 party - payer (Loop 1000A, `entityIdentifierCode: "PR"`) or payee
 #### Example
 
 ```ts
-import type { Build835PartySpec } from "@cosyte/x12";
-const payer: Build835PartySpec = {
+import type { Build835PartyInput } from "@cosyte/x12";
+const payer: Build835PartyInput = {
   entityIdentifierCode: "PR", name: "MEDICARE PART A",
   address: { lines: ["123 PAYER WAY"], city: "BALTIMORE", state: "MD", postalCode: "21244" },
 };
@@ -8959,19 +9041,19 @@ const payer: Build835PartySpec = {
 
 ##### additionalIdentifiers?
 
-> `readonly` `optional` **additionalIdentifiers?**: readonly [`Build835ReferenceSpec`](#build835referencespec)[]
+> `readonly` `optional` **additionalIdentifiers?**: readonly [`Build835ReferenceInput`](#build835referenceinput)[]
 
 REF additional identifiers.
 
 ##### address?
 
-> `readonly` `optional` **address?**: [`Build835AddressSpec`](#build835addressspec)
+> `readonly` `optional` **address?**: [`Build835AddressInput`](#build835addressinput)
 
 N3 + N4 address block.
 
 ##### contacts?
 
-> `readonly` `optional` **contacts?**: readonly [`Build835ContactSpec`](#build835contactspec)[]
+> `readonly` `optional` **contacts?**: readonly [`Build835ContactInput`](#build835contactinput)[]
 
 PER contacts.
 
@@ -9001,7 +9083,7 @@ N1-02 - party name.
 
 ***
 
-### Build835PaymentSpec
+### Build835PaymentInput
 
 BPR financial-information / payment header. `totalActualPayment` is the
 sum the bank moved - it is the right-hand side of the top-of-remit
@@ -9010,9 +9092,9 @@ balance invariant `BPR-02 == Σ(CLP-04) − Σ(PLB)` the builder enforces.
 #### Example
 
 ```ts
-import type { Build835PaymentSpec } from "@cosyte/x12";
+import type { Build835PaymentInput } from "@cosyte/x12";
 import { X12Decimal } from "@cosyte/x12";
-const bpr: Build835PaymentSpec = {
+const bpr: Build835PaymentInput = {
   transactionHandlingCode: "I",
   totalActualPayment: X12Decimal.fromString("450.00")!,
   creditDebitFlag: "C",
@@ -9061,7 +9143,7 @@ BPR-01 - transaction handling code (`I` remittance + payment, `H` notification, 
 
 ***
 
-### Build835PersonSpec
+### Build835PersonInput
 
 NM1 person on a claim - patient (`QC`), subscriber (`IL`), or corrected
 patient (`74`). Mirrors "./types.js".X12RemitPerson. NM1-02
@@ -9070,8 +9152,8 @@ patient (`74`). Mirrors "./types.js".X12RemitPerson. NM1-02
 #### Example
 
 ```ts
-import type { Build835PersonSpec } from "@cosyte/x12";
-const patient: Build835PersonSpec = {
+import type { Build835PersonInput } from "@cosyte/x12";
+const patient: Build835PersonInput = {
   entityIdentifierCode: "QC", lastName: "PATIENT", firstName: "TEST",
   idQualifier: "MI", idCode: "MEMBER001",
 };
@@ -9123,7 +9205,7 @@ NM1-07 - name suffix.
 
 ***
 
-### Build835ProviderAdjustmentSpec
+### Build835ProviderAdjustmentInput
 
 PLB provider-level adjustment. **Sign convention (raw EDI):** a POSITIVE
 amount REDUCES the provider payment (take-back / recoupment); a NEGATIVE
@@ -9133,9 +9215,9 @@ amount ADDS to it (interest / advance). The top-of-remit invariant
 #### Example
 
 ```ts
-import type { Build835ProviderAdjustmentSpec } from "@cosyte/x12";
+import type { Build835ProviderAdjustmentInput } from "@cosyte/x12";
 import { X12Decimal } from "@cosyte/x12";
-const plb: Build835ProviderAdjustmentSpec = {
+const plb: Build835ProviderAdjustmentInput = {
   providerId: "1234567890", fiscalPeriodDate: "20261231",
   reasonCode: "WO", subCode: "PRIOR-CLAIM-X", amount: X12Decimal.fromString("50.00")!,
 };
@@ -9175,7 +9257,7 @@ Adjustment reference / sub code (PLB composite component 2).
 
 ***
 
-### Build835ProviderSpec
+### Build835ProviderInput
 
 NM1 provider on a claim - service provider (`82`). Mirrors "./types.js".X12RemitProvider. NM1-02 is emitted as `"2"`
 (non-person / organization).
@@ -9183,8 +9265,8 @@ NM1 provider on a claim - service provider (`82`). Mirrors "./types.js".X12Remit
 #### Example
 
 ```ts
-import type { Build835ProviderSpec } from "@cosyte/x12";
-const prov: Build835ProviderSpec = {
+import type { Build835ProviderInput } from "@cosyte/x12";
+const prov: Build835ProviderInput = {
   entityIdentifierCode: "82", name: "RENDERING PROVIDER INC",
   idQualifier: "XX", idCode: "1234567890",
 };
@@ -9218,7 +9300,7 @@ NM1-03 - organization name.
 
 ***
 
-### Build835ReferenceSpec
+### Build835ReferenceInput
 
 REF additional identifier on a party / claim / service line. Mirrors
 "./types.js".X12RemitReference. `description` (REF-03) is
@@ -9227,8 +9309,8 @@ emitted only when supplied.
 #### Example
 
 ```ts
-import type { Build835ReferenceSpec } from "@cosyte/x12";
-const ref: Build835ReferenceSpec = { qualifier: "TJ", value: "123456789" };
+import type { Build835ReferenceInput } from "@cosyte/x12";
+const ref: Build835ReferenceInput = { qualifier: "TJ", value: "123456789" };
 ```
 
 #### Properties
@@ -9253,7 +9335,7 @@ REF-02 - reference identification value.
 
 ***
 
-### Build835RemarkSpec
+### Build835RemarkInput
 
 One remark (LQ). Mirrors "./types.js".X12RemitRemark minus the
 looked-up `description`. Emitted as `LQ*{system}*{code}`. Note: the read
@@ -9265,8 +9347,8 @@ MIA/MOA segment.
 #### Example
 
 ```ts
-import type { Build835RemarkSpec } from "@cosyte/x12";
-const lq: Build835RemarkSpec = { system: "HE", code: "N4" };
+import type { Build835RemarkInput } from "@cosyte/x12";
+const lq: Build835RemarkInput = { system: "HE", code: "N4" };
 ```
 
 #### Properties
@@ -9285,7 +9367,7 @@ LQ-01 - code list qualifier code (`HE` healthcare remark / RARC, …).
 
 ***
 
-### Build835ServiceLineSpec
+### Build835ServiceLineInput
 
 Loop 2110 service-line spec. Subject to the per-line balance invariant
 `SVC-02 == SVC-03 + Σ(line CAS)` - the builder REFUSES an out-of-balance
@@ -9294,9 +9376,9 @@ line. Mirrors "./types.js".X12RemitServiceLine.
 #### Example
 
 ```ts
-import type { Build835ServiceLineSpec } from "@cosyte/x12";
+import type { Build835ServiceLineInput } from "@cosyte/x12";
 import { X12Decimal } from "@cosyte/x12";
-const line: Build835ServiceLineSpec = {
+const line: Build835ServiceLineInput = {
   productServiceIdQualifier: "HC", productServiceId: "99213",
   chargeAmount: X12Decimal.fromString("500.00")!,
   paymentAmount: X12Decimal.fromString("450.00")!,
@@ -9308,13 +9390,13 @@ const line: Build835ServiceLineSpec = {
 
 ##### adjustments?
 
-> `readonly` `optional` **adjustments?**: readonly [`Build835AdjustmentSpec`](#build835adjustmentspec)[]
+> `readonly` `optional` **adjustments?**: readonly [`Build835AdjustmentInput`](#build835adjustmentinput)[]
 
 Line-level CAS adjustments.
 
 ##### amounts?
 
-> `readonly` `optional` **amounts?**: readonly [`Build835AmountSpec`](#build835amountspec)[]
+> `readonly` `optional` **amounts?**: readonly [`Build835AmountInput`](#build835amountinput)[]
 
 Line-level AMT amounts.
 
@@ -9354,7 +9436,7 @@ only when they differ from the paid count in SVC-05.
 > `readonly` `optional` **paidUnitsOfService?**: [`X12Decimal`](#x12decimal)
 
 SVC-05 - Units of Service Paid Count. The count the payer actually
-adjudicated. Distinct from [Build835ServiceLineSpec.originalUnitsOfService](#originalunitsofservice),
+adjudicated. Distinct from [Build835ServiceLineInput.originalUnitsOfService](#originalunitsofservice),
 which is what was submitted.
 
 ##### paymentAmount
@@ -9377,13 +9459,13 @@ SVC-01-1 - product/service ID qualifier (`HC`, `AD`, `N4`, `WK`, `IV`).
 
 ##### references?
 
-> `readonly` `optional` **references?**: readonly [`Build835ReferenceSpec`](#build835referencespec)[]
+> `readonly` `optional` **references?**: readonly [`Build835ReferenceInput`](#build835referenceinput)[]
 
 Line-level REF identifiers.
 
 ##### remarks?
 
-> `readonly` `optional` **remarks?**: readonly [`Build835RemarkSpec`](#build835remarkspec)[]
+> `readonly` `optional` **remarks?**: readonly [`Build835RemarkInput`](#build835remarkinput)[]
 
 Line-level LQ remarks.
 
@@ -9407,90 +9489,7 @@ Service date start (DTM*150, or single DTM*472 when start == end).
 
 ***
 
-### Build835Spec
-
-The full input to "./build-835.js".build835: the envelope, the
-payment header, ≥ 1 trace, optional payer/payee parties, the claims, and
-optional provider-level adjustments. A balanced spec round-trips through
-`get835` field-for-field; an imbalanced one is REFUSED with a "./build-errors.js".Remit835BuildError.
-
-#### Example
-
-```ts
-import { build835, X12Decimal, type Build835Spec } from "@cosyte/x12";
-const spec: Build835Spec = {
-  envelope: {
-    senderId: "MEDICARE", receiverId: "SUBMITTER",
-    interchangeDate: "260601", interchangeTime: "1200",
-    interchangeControlNumber: "000000001",
-    groupControlNumber: "1", transactionSetControlNumber: "0001",
-  },
-  payment: {
-    transactionHandlingCode: "I",
-    totalActualPayment: X12Decimal.fromString("450.00")!,
-    creditDebitFlag: "C", method: "ACH", paymentDate: "20260601",
-  },
-  traces: [{ traceTypeCode: "1", referenceId: "0012345", originatingCompanyId: "1512345678" }],
-  claims: [
-    {
-      patientControlNumber: "PT-ACCT-001", claimStatusCode: "1",
-      totalChargeAmount: X12Decimal.fromString("500.00")!,
-      totalPaymentAmount: X12Decimal.fromString("450.00")!,
-      patientResponsibilityAmount: X12Decimal.fromString("50.00")!,
-      adjustments: [{ groupCode: "PR", reasonCode: "1", amount: X12Decimal.fromString("50.00")! }],
-    },
-  ],
-};
-const ix = build835(spec);
-```
-
-#### Properties
-
-##### claims
-
-> `readonly` **claims**: readonly [`Build835ClaimSpec`](#build835claimspec)[]
-
-Loop 2100 claim payments.
-
-##### envelope
-
-> `readonly` **envelope**: [`Build835EnvelopeSpec`](#build835envelopespec)
-
-Interchange / group / transaction identity.
-
-##### payee?
-
-> `readonly` `optional` **payee?**: [`Build835PartySpec`](#build835partyspec)
-
-Loop 1000B payee party (N1*PE).
-
-##### payer?
-
-> `readonly` `optional` **payer?**: [`Build835PartySpec`](#build835partyspec)
-
-Loop 1000A payer party (N1*PR).
-
-##### payment
-
-> `readonly` **payment**: [`Build835PaymentSpec`](#build835paymentspec)
-
-BPR payment header.
-
-##### providerAdjustments?
-
-> `readonly` `optional` **providerAdjustments?**: readonly [`Build835ProviderAdjustmentSpec`](#build835provideradjustmentspec)[]
-
-PLB provider-level adjustments.
-
-##### traces
-
-> `readonly` **traces**: readonly [`Build835TraceSpec`](#build835tracespec)[]
-
-TRN traces (≥ 1 required).
-
-***
-
-### Build835TraceSpec
+### Build835TraceInput
 
 TRN reassociation trace. At least one is required by the TR3 (it pairs
 the 835 to the payment artifact a cash-poster reconciles against).
@@ -9498,8 +9497,8 @@ the 835 to the payment artifact a cash-poster reconciles against).
 #### Example
 
 ```ts
-import type { Build835TraceSpec } from "@cosyte/x12";
-const trn: Build835TraceSpec = {
+import type { Build835TraceInput } from "@cosyte/x12";
+const trn: Build835TraceInput = {
   traceTypeCode: "1", referenceId: "0012345", originatingCompanyId: "1512345678",
 };
 ```
@@ -9532,15 +9531,15 @@ TRN-01 - trace type code (`1` current transaction trace numbers).
 
 ***
 
-### Build837AddressSpec
+### Build837AddressInput
 
 N3 + N4 address block on an entity. Mirrors "./types.js".X12ClaimAddress.
 
 #### Example
 
 ```ts
-import type { Build837AddressSpec } from "@cosyte/x12";
-const a: Build837AddressSpec = {
+import type { Build837AddressInput } from "@cosyte/x12";
+const a: Build837AddressInput = {
   lines: ["123 BILLING WAY"], city: "CLEVELAND", state: "OH", postalCode: "44113",
 };
 ```
@@ -9579,7 +9578,7 @@ N4-02 - state / province.
 
 ***
 
-### Build837AdjudicationSpec
+### Build837AdjudicationInput
 
 SVD + adjacent CAS / DTP - Loop 2430 Line Adjudication Information (a prior
 payer's adjudication of this line, for COB). Mirrors "./types.js".X12LineAdjudication.
@@ -9587,9 +9586,9 @@ payer's adjudication of this line, for COB). Mirrors "./types.js".X12LineAdjudic
 #### Example
 
 ```ts
-import type { Build837AdjudicationSpec } from "@cosyte/x12";
+import type { Build837AdjudicationInput } from "@cosyte/x12";
 import { X12Decimal } from "@cosyte/x12";
-const svd: Build837AdjudicationSpec = {
+const svd: Build837AdjudicationInput = {
   otherPayerId: "PAYER02", amountPaid: X12Decimal.fromString("50.00")!,
   procedureQualifier: "HC", procedureCode: "99213",
   adjustments: [{ groupCode: "CO", reasonCode: "45", amount: X12Decimal.fromString("20.00")! }],
@@ -9601,7 +9600,7 @@ const svd: Build837AdjudicationSpec = {
 
 ##### adjustments?
 
-> `readonly` `optional` **adjustments?**: readonly [`Build837AdjustmentSpec`](#build837adjustmentspec)[]
+> `readonly` `optional` **adjustments?**: readonly [`Build837AdjustmentInput`](#build837adjustmentinput)[]
 
 CAS adjustments under this adjudication.
 
@@ -9643,7 +9642,7 @@ SVD-03-1 - adjudicated procedure qualifier.
 
 ***
 
-### Build837AdjustmentSpec
+### Build837AdjustmentInput
 
 One CAS adjustment triple inside a Loop 2430 line adjudication. Mirrors
 the remit `X12RemitAdjustment` shape (CAS semantics are identical).
@@ -9651,9 +9650,9 @@ the remit `X12RemitAdjustment` shape (CAS semantics are identical).
 #### Example
 
 ```ts
-import type { Build837AdjustmentSpec } from "@cosyte/x12";
+import type { Build837AdjustmentInput } from "@cosyte/x12";
 import { X12Decimal } from "@cosyte/x12";
-const cas: Build837AdjustmentSpec = { groupCode: "CO", reasonCode: "45", amount: X12Decimal.fromString("20.00")! };
+const cas: Build837AdjustmentInput = { groupCode: "CO", reasonCode: "45", amount: X12Decimal.fromString("20.00")! };
 ```
 
 #### Properties
@@ -9684,16 +9683,16 @@ Adjustment reason code (CARC).
 
 ***
 
-### Build837AmountSpec
+### Build837AmountInput
 
 AMT supplemental amount on a claim / service line. Mirrors "./types.js".X12ClaimAmount.
 
 #### Example
 
 ```ts
-import type { Build837AmountSpec } from "@cosyte/x12";
+import type { Build837AmountInput } from "@cosyte/x12";
 import { X12Decimal } from "@cosyte/x12";
-const amt: Build837AmountSpec = { qualifier: "F5", amount: X12Decimal.fromString("25.00")! };
+const amt: Build837AmountInput = { qualifier: "F5", amount: X12Decimal.fromString("25.00")! };
 ```
 
 #### Properties
@@ -9712,7 +9711,7 @@ AMT-01 - amount qualifier code.
 
 ***
 
-### Build837BillingProviderSpec
+### Build837BillingProviderInput
 
 Loop 2000A billing provider. Emits an HL level-20 top-of-tree node,
 computed by the builder. Requires ≥ 1 subscriber.
@@ -9720,9 +9719,9 @@ computed by the builder. Requires ≥ 1 subscriber.
 #### Example
 
 ```ts
-import type { Build837BillingProviderSpec } from "@cosyte/x12";
-declare const sub: import("@cosyte/x12").Build837SubscriberSpec;
-const bp: Build837BillingProviderSpec = {
+import type { Build837BillingProviderInput } from "@cosyte/x12";
+declare const sub: import("@cosyte/x12").Build837SubscriberInput;
+const bp: Build837BillingProviderInput = {
   provider: {
     entityIdentifierCode: "85", entityTypeQualifier: "2", name: "BILLING CLINIC INC",
     idQualifier: "XX", idCode: "1234567890",
@@ -9737,31 +9736,31 @@ const bp: Build837BillingProviderSpec = {
 
 ##### payToAddress?
 
-> `readonly` `optional` **payToAddress?**: [`Build837AddressSpec`](#build837addressspec)
+> `readonly` `optional` **payToAddress?**: [`Build837AddressInput`](#build837addressinput)
 
 NM1*87 - pay-to address (N3/N4 round-trip; the name is not re-surfaced).
 
 ##### payToPlan?
 
-> `readonly` `optional` **payToPlan?**: [`Build837EntitySpec`](#build837entityspec)
+> `readonly` `optional` **payToPlan?**: [`Build837EntityInput`](#build837entityinput)
 
 NM1*PE - pay-to plan (837I only).
 
 ##### provider
 
-> `readonly` **provider**: [`Build837EntitySpec`](#build837entityspec)
+> `readonly` **provider**: [`Build837EntityInput`](#build837entityinput)
 
 NM1*85 - the billing provider.
 
 ##### subscribers
 
-> `readonly` **subscribers**: readonly [`Build837SubscriberSpec`](#build837subscriberspec)[]
+> `readonly` **subscribers**: readonly [`Build837SubscriberInput`](#build837subscriberinput)[]
 
 Loop 2000B subscribers (≥ 1 required).
 
 ***
 
-### Build837ClaimSpec
+### Build837ClaimInput
 
 Loop 2300 claim. The builder REFUSES a claim with an empty `claimId` or no
 service lines (a CLM requires ≥ 1 LX/SVx loop). Mirrors "./types.js".X12Claim minus the HL-resolved context the spine supplies.
@@ -9769,9 +9768,9 @@ service lines (a CLM requires ≥ 1 LX/SVx loop). Mirrors "./types.js".X12Claim 
 #### Example
 
 ```ts
-import type { Build837ClaimSpec } from "@cosyte/x12";
+import type { Build837ClaimInput } from "@cosyte/x12";
 import { X12Decimal } from "@cosyte/x12";
-const claim: Build837ClaimSpec = {
+const claim: Build837ClaimInput = {
   claimId: "PT-ACCT-001", totalCharge: X12Decimal.fromString("150.00")!,
   placeOfServiceCode: "11", facilityCodeQualifier: "B", claimFrequencyCode: "1",
   providerSignatureOnFile: "Y", providerAcceptAssignment: "A",
@@ -9789,7 +9788,7 @@ const claim: Build837ClaimSpec = {
 
 ##### amounts?
 
-> `readonly` `optional` **amounts?**: readonly [`Build837AmountSpec`](#build837amountspec)[]
+> `readonly` `optional` **amounts?**: readonly [`Build837AmountInput`](#build837amountinput)[]
 
 AMT claim-level amounts.
 
@@ -9813,13 +9812,13 @@ CLM-01 - patient account / claim id.
 
 ##### dates?
 
-> `readonly` `optional` **dates?**: readonly [`Build837DateSpec`](#build837datespec)[]
+> `readonly` `optional` **dates?**: readonly [`Build837DateInput`](#build837dateinput)[]
 
 DTP claim-level dates.
 
 ##### diagnoses?
 
-> `readonly` `optional` **diagnoses?**: readonly [`Build837HiCodeSpec`](#build837hicodespec)[]
+> `readonly` `optional` **diagnoses?**: readonly [`Build837HiCodeInput`](#build837hicodeinput)[]
 
 HI diagnoses.
 
@@ -9831,19 +9830,19 @@ CLM-05-2 - facility code qualifier.
 
 ##### notes?
 
-> `readonly` `optional` **notes?**: readonly [`Build837NoteSpec`](#build837notespec)[]
+> `readonly` `optional` **notes?**: readonly [`Build837NoteInput`](#build837noteinput)[]
 
 NTE claim-level notes.
 
 ##### otherHi?
 
-> `readonly` `optional` **otherHi?**: readonly [`Build837HiCodeSpec`](#build837hicodespec)[]
+> `readonly` `optional` **otherHi?**: readonly [`Build837HiCodeInput`](#build837hicodeinput)[]
 
 HI other code-set entries (value information, condition, occurrence, …).
 
 ##### otherSubscribers?
 
-> `readonly` `optional` **otherSubscribers?**: readonly [`Build837OtherSubscriberSpec`](#build837othersubscriberspec)[]
+> `readonly` `optional` **otherSubscribers?**: readonly [`Build837OtherSubscriberInput`](#build837othersubscriberinput)[]
 
 Loop 2320 other subscribers.
 
@@ -9855,7 +9854,7 @@ CLM-05-1 - place of service code.
 
 ##### procedures?
 
-> `readonly` `optional` **procedures?**: readonly [`Build837HiCodeSpec`](#build837hicodespec)[]
+> `readonly` `optional` **procedures?**: readonly [`Build837HiCodeInput`](#build837hicodeinput)[]
 
 HI procedures.
 
@@ -9867,7 +9866,7 @@ CLM-07 - provider accept assignment code.
 
 ##### providers?
 
-> `readonly` `optional` **providers?**: readonly [`Build837EntitySpec`](#build837entityspec)[]
+> `readonly` `optional` **providers?**: readonly [`Build837EntityInput`](#build837entityinput)[]
 
 Loop 2310x claim provider names (NM1 fields round-trip).
 
@@ -9879,7 +9878,7 @@ CLM-06 - provider/supplier signature on file.
 
 ##### references?
 
-> `readonly` `optional` **references?**: readonly [`Build837ReferenceSpec`](#build837referencespec)[]
+> `readonly` `optional` **references?**: readonly [`Build837ReferenceInput`](#build837referenceinput)[]
 
 REF claim-level identifiers.
 
@@ -9891,7 +9890,7 @@ CLM-09 - release of information code.
 
 ##### serviceLines
 
-> `readonly` **serviceLines**: readonly [`Build837ServiceLineSpec`](#build837servicelinespec)[]
+> `readonly` **serviceLines**: readonly [`Build837ServiceLineInput`](#build837servicelineinput)[]
 
 Loop 2400 service lines (≥ 1 required).
 
@@ -9903,7 +9902,7 @@ CLM-02 - total claim charge amount.
 
 ***
 
-### Build837ContactSpec
+### Build837ContactInput
 
 PER contact on an entity (Loop 1000A submitter, etc.). Each contact may
 carry up to three communication channels. Mirrors "./types.js".X12ClaimContact.
@@ -9911,8 +9910,8 @@ carry up to three communication channels. Mirrors "./types.js".X12ClaimContact.
 #### Example
 
 ```ts
-import type { Build837ContactSpec } from "@cosyte/x12";
-const per: Build837ContactSpec = {
+import type { Build837ContactInput } from "@cosyte/x12";
+const per: Build837ContactInput = {
   contactFunctionCode: "IC",
   name: "JANE SUBMITTER",
   communications: [{ qualifier: "TE", value: "5555550101" }],
@@ -9941,15 +9940,15 @@ PER-02 - contact name.
 
 ***
 
-### Build837DateSpec
+### Build837DateInput
 
 DTP date - claim-level or service-line-level. Mirrors "./types.js".X12ClaimDate.
 
 #### Example
 
 ```ts
-import type { Build837DateSpec } from "@cosyte/x12";
-const d: Build837DateSpec = { qualifier: "472", formatQualifier: "D8", value: "20260601" };
+import type { Build837DateInput } from "@cosyte/x12";
+const d: Build837DateInput = { qualifier: "472", formatQualifier: "D8", value: "20260601" };
 ```
 
 #### Properties
@@ -9974,16 +9973,16 @@ DTP-03 - the date value verbatim.
 
 ***
 
-### Build837DrugSpec
+### Build837DrugInput
 
 LIN + CTP - Loop 2410 Drug Identification (837P). Mirrors "./types.js".X12LineDrug.
 
 #### Example
 
 ```ts
-import type { Build837DrugSpec } from "@cosyte/x12";
+import type { Build837DrugInput } from "@cosyte/x12";
 import { X12Decimal } from "@cosyte/x12";
-const drug: Build837DrugSpec = {
+const drug: Build837DrugInput = {
   qualifier: "N4", code: "00093721410",
   quantity: X12Decimal.fromString("1.5")!, unitOfMeasure: "ML",
 };
@@ -10017,7 +10016,7 @@ CTP-05-1 - UCUM unit of measure (situational).
 
 ***
 
-### Build837EntitySpec
+### Build837EntityInput
 
 NM1 entity used throughout the 837 - submitter (`41`), receiver (`40`),
 billing provider (`85`), subscriber (`IL`), payer (`PR`), patient (`QC`),
@@ -10031,8 +10030,8 @@ not re-surface it on the provider (a documented read limitation).
 #### Example
 
 ```ts
-import type { Build837EntitySpec } from "@cosyte/x12";
-const billing: Build837EntitySpec = {
+import type { Build837EntityInput } from "@cosyte/x12";
+const billing: Build837EntityInput = {
   entityIdentifierCode: "85", entityTypeQualifier: "2",
   name: "BILLING CLINIC INC", idQualifier: "XX", idCode: "1234567890",
   address: { lines: ["123 BILLING WAY"], city: "CLEVELAND", state: "OH", postalCode: "44113" },
@@ -10044,13 +10043,13 @@ const billing: Build837EntitySpec = {
 
 ##### address?
 
-> `readonly` `optional` **address?**: [`Build837AddressSpec`](#build837addressspec)
+> `readonly` `optional` **address?**: [`Build837AddressInput`](#build837addressinput)
 
 N3 + N4 address block.
 
 ##### contacts?
 
-> `readonly` `optional` **contacts?**: readonly [`Build837ContactSpec`](#build837contactspec)[]
+> `readonly` `optional` **contacts?**: readonly [`Build837ContactInput`](#build837contactinput)[]
 
 PER contacts.
 
@@ -10098,7 +10097,7 @@ NM1-03 - last name / organization name.
 
 ##### references?
 
-> `readonly` `optional` **references?**: readonly [`Build837ReferenceSpec`](#build837referencespec)[]
+> `readonly` `optional` **references?**: readonly [`Build837ReferenceInput`](#build837referenceinput)[]
 
 REF additional identifiers.
 
@@ -10110,7 +10109,7 @@ NM1-07 - name suffix (person).
 
 ***
 
-### Build837EnvelopeSpec
+### Build837EnvelopeInput
 
 Interchange + group + transaction identity for the built 837. The builder
 fixes GS-01 to `"HC"`, and defaults the ST-03 / GS-08 reference to the
@@ -10118,7 +10117,7 @@ variant's TR3 (`005010X222A2` / `X223A3` / `X224A2`) so the caller never
 has to hand-code it.
 
 **🩺 That default is not what every trading partner accepts, so
-[Build837EnvelopeSpec.implementationConventionReference](#implementationconventionreference) overrides
+[Build837EnvelopeInput.implementationConventionReference](#implementationconventionreference) overrides
 it.** The three defaults are published errata guides, but they are
 neither the identifiers HIPAA adopts at 45 CFR 162.1102 nor the ones
 payer companion guides commonly require in ST-03 / GS-08 (CMS and several
@@ -10135,8 +10134,8 @@ these references.
 #### Example
 
 ```ts
-import type { Build837EnvelopeSpec } from "@cosyte/x12";
-const env: Build837EnvelopeSpec = {
+import type { Build837EnvelopeInput } from "@cosyte/x12";
+const env: Build837EnvelopeInput = {
   senderId: "SUBMITTER", receiverId: "RECEIVER",
   interchangeDate: "260601", interchangeTime: "1200",
   interchangeControlNumber: "000000001",
@@ -10320,7 +10319,7 @@ ISA-15 - usage indicator (`P` production, `T` test). Default `"P"`.
 
 ***
 
-### Build837HiCodeSpec
+### Build837HiCodeInput
 
 One HI diagnosis / procedure composite. Mirrors "./types.js".X12ClaimHiCode minus the looked-up `codeSystem` / `category`
 (the builder emits the qualifier; the read side resolves the system).
@@ -10328,8 +10327,8 @@ One HI diagnosis / procedure composite. Mirrors "./types.js".X12ClaimHiCode minu
 #### Example
 
 ```ts
-import type { Build837HiCodeSpec } from "@cosyte/x12";
-const dx: Build837HiCodeSpec = { qualifier: "ABK", code: "J20.9" };
+import type { Build837HiCodeInput } from "@cosyte/x12";
+const dx: Build837HiCodeInput = { qualifier: "ABK", code: "J20.9" };
 ```
 
 #### Properties
@@ -10384,7 +10383,74 @@ Composite component 7 - version id (situational).
 
 ***
 
-### Build837NoteSpec
+### Build837Input
+
+The full input to "./build-837.js".build837P / `build837I` /
+`build837D`: the envelope, the submitter (Loop 1000A) + receiver (Loop
+1000B), and the nested billing-provider → subscriber → (claims | patient)
+tree from which the builder COMPUTES the HL spine. A well-formed spec
+round-trips through `get837Claims` field-for-field; a structurally
+impossible tree is REFUSED with a "./build-errors.js".Claim837BuildError.
+
+#### Example
+
+```ts
+import { build837P, X12Decimal, type Build837Input } from "@cosyte/x12";
+const spec: Build837Input = {
+  envelope: {
+    senderId: "SUBMITTER", receiverId: "RECEIVER",
+    interchangeDate: "260601", interchangeTime: "1200",
+    interchangeControlNumber: "000000001",
+    groupControlNumber: "1", transactionSetControlNumber: "0001",
+  },
+  submitter: { entityIdentifierCode: "41", entityTypeQualifier: "2", name: "SUBMITTER ONE", idQualifier: "46", idCode: "SUB001" },
+  receiver: { entityIdentifierCode: "40", entityTypeQualifier: "2", name: "RECEIVER ONE", idQualifier: "46", idCode: "REC001" },
+  billingProviders: [{
+    provider: { entityIdentifierCode: "85", entityTypeQualifier: "2", name: "BILLING CLINIC INC", idQualifier: "XX", idCode: "1234567890" },
+    subscribers: [{
+      info: { payerResponsibilityCode: "P", individualRelationshipCode: "18", claimFilingIndicator: "MB" },
+      subscriber: { entityIdentifierCode: "IL", entityTypeQualifier: "1", name: "PATIENT", firstName: "TEST", idQualifier: "MI", idCode: "MEMBER001" },
+      payer: { entityIdentifierCode: "PR", entityTypeQualifier: "2", name: "PAYER ONE", idQualifier: "PI", idCode: "PAYER01" },
+      claims: [{
+        claimId: "PT-ACCT-001", totalCharge: X12Decimal.fromString("150.00")!,
+        diagnoses: [{ qualifier: "ABK", code: "J20.9" }],
+        serviceLines: [{ variant: "P", procedureQualifier: "HC", procedureCode: "99213", charge: X12Decimal.fromString("150.00")!, unitOfMeasure: "UN", units: X12Decimal.fromString("1")!, diagnosisPointers: ["1"] }],
+      }],
+    }],
+  }],
+};
+const ix = build837P(spec);
+```
+
+#### Properties
+
+##### billingProviders
+
+> `readonly` **billingProviders**: readonly [`Build837BillingProviderInput`](#build837billingproviderinput)[]
+
+Loop 2000A billing providers (≥ 1 required).
+
+##### envelope
+
+> `readonly` **envelope**: [`Build837EnvelopeInput`](#build837envelopeinput)
+
+Interchange / group / transaction identity.
+
+##### receiver
+
+> `readonly` **receiver**: [`Build837EntityInput`](#build837entityinput)
+
+Loop 1000B receiver (NM1*40).
+
+##### submitter
+
+> `readonly` **submitter**: [`Build837EntityInput`](#build837entityinput)
+
+Loop 1000A submitter (NM1*41).
+
+***
+
+### Build837NoteInput
 
 NTE free-text note. Mirrors "./types.js".X12ClaimNote. NTE-02 may
 carry incidental PHI - synthetic-only fixtures.
@@ -10392,8 +10458,8 @@ carry incidental PHI - synthetic-only fixtures.
 #### Example
 
 ```ts
-import type { Build837NoteSpec } from "@cosyte/x12";
-const n: Build837NoteSpec = { noteReferenceCode: "ADD", description: "SUPPLEMENTAL INFO" };
+import type { Build837NoteInput } from "@cosyte/x12";
+const n: Build837NoteInput = { noteReferenceCode: "ADD", description: "SUPPLEMENTAL INFO" };
 ```
 
 #### Properties
@@ -10412,15 +10478,15 @@ NTE-01 - note reference code (`ADD`, `CER`, …).
 
 ***
 
-### Build837OtherSubscriberSpec
+### Build837OtherSubscriberInput
 
 Loop 2320 Other Subscriber Information (COB surface). Mirrors "./types.js".X12OtherSubscriber.
 
 #### Example
 
 ```ts
-import type { Build837OtherSubscriberSpec } from "@cosyte/x12";
-const oth: Build837OtherSubscriberSpec = {
+import type { Build837OtherSubscriberInput } from "@cosyte/x12";
+const oth: Build837OtherSubscriberInput = {
   payerResponsibilityCode: "S", individualRelationshipCode: "01",
   otherSubscriber: { entityIdentifierCode: "IL", entityTypeQualifier: "1", name: "SPOUSE" },
   otherPayer: { entityIdentifierCode: "PR", entityTypeQualifier: "2", name: "SECONDARY PLAN" },
@@ -10443,13 +10509,13 @@ SBR-02 - individual relationship code.
 
 ##### otherPayer?
 
-> `readonly` `optional` **otherPayer?**: [`Build837EntitySpec`](#build837entityspec)
+> `readonly` `optional` **otherPayer?**: [`Build837EntityInput`](#build837entityinput)
 
 NM1*PR - the other payer.
 
 ##### otherSubscriber?
 
-> `readonly` `optional` **otherSubscriber?**: [`Build837EntitySpec`](#build837entityspec)
+> `readonly` `optional` **otherSubscriber?**: [`Build837EntityInput`](#build837entityinput)
 
 NM1*IL / NM1*QC - the other subscriber.
 
@@ -10461,7 +10527,7 @@ SBR-01 - payer responsibility code (`P`/`S`/`T`).
 
 ***
 
-### Build837PatientSpec
+### Build837PatientInput
 
 Loop 2000C dependent patient (patient ≠ subscriber). Emits an HL level-23
 child of the enclosing subscriber HL, computed by the builder. Requires
@@ -10470,9 +10536,9 @@ child of the enclosing subscriber HL, computed by the builder. Requires
 #### Example
 
 ```ts
-import type { Build837PatientSpec } from "@cosyte/x12";
-declare const claim: import("@cosyte/x12").Build837ClaimSpec;
-const pat: Build837PatientSpec = {
+import type { Build837PatientInput } from "@cosyte/x12";
+declare const claim: import("@cosyte/x12").Build837ClaimInput;
+const pat: Build837PatientInput = {
   individualRelationshipCode: "19",
   patient: { entityIdentifierCode: "QC", entityTypeQualifier: "1", name: "CHILD", firstName: "TEST" },
   claims: [claim],
@@ -10483,7 +10549,7 @@ const pat: Build837PatientSpec = {
 
 ##### claims
 
-> `readonly` **claims**: readonly [`Build837ClaimSpec`](#build837claimspec)[]
+> `readonly` **claims**: readonly [`Build837ClaimInput`](#build837claiminput)[]
 
 Loop 2300 claims under this patient.
 
@@ -10495,13 +10561,13 @@ PAT-01 - individual relationship code (`19` child, …).
 
 ##### patient
 
-> `readonly` **patient**: [`Build837EntitySpec`](#build837entityspec)
+> `readonly` **patient**: [`Build837EntityInput`](#build837entityinput)
 
 NM1*QC - the patient.
 
 ***
 
-### Build837ReferenceSpec
+### Build837ReferenceInput
 
 REF additional identifier on an entity / claim / service line. Mirrors
 "./types.js".X12ClaimReference. `description` (REF-03) is emitted
@@ -10510,8 +10576,8 @@ only when supplied.
 #### Example
 
 ```ts
-import type { Build837ReferenceSpec } from "@cosyte/x12";
-const ref: Build837ReferenceSpec = { qualifier: "EI", value: "987654321" };
+import type { Build837ReferenceInput } from "@cosyte/x12";
+const ref: Build837ReferenceInput = { qualifier: "EI", value: "987654321" };
 ```
 
 #### Properties
@@ -10536,27 +10602,27 @@ REF-02 - reference identification value.
 
 ***
 
-### Build837ServiceLineBaseSpec
+### Build837ServiceLineBaseInput
 
 Fields shared across every service-line variant spec.
 
 #### Extended by
 
-- [`Build837ServiceLineDentalSpec`](#build837servicelinedentalspec)
-- [`Build837ServiceLineInstitutionalSpec`](#build837servicelineinstitutionalspec)
-- [`Build837ServiceLineProfessionalSpec`](#build837servicelineprofessionalspec)
+- [`Build837ServiceLineDentalInput`](#build837servicelinedentalinput)
+- [`Build837ServiceLineInstitutionalInput`](#build837servicelineinstitutionalinput)
+- [`Build837ServiceLineProfessionalInput`](#build837servicelineprofessionalinput)
 
 #### Properties
 
 ##### adjudications?
 
-> `readonly` `optional` **adjudications?**: readonly [`Build837AdjudicationSpec`](#build837adjudicationspec)[]
+> `readonly` `optional` **adjudications?**: readonly [`Build837AdjudicationInput`](#build837adjudicationinput)[]
 
 Loop 2430 line adjudications.
 
 ##### amounts?
 
-> `readonly` `optional` **amounts?**: readonly [`Build837AmountSpec`](#build837amountspec)[]
+> `readonly` `optional` **amounts?**: readonly [`Build837AmountInput`](#build837amountinput)[]
 
 Line-level AMT amounts.
 
@@ -10568,7 +10634,7 @@ SVx charge amount - SV1-02 (P), SV2-03 (I) or SV3-02 (D).
 
 ##### dates?
 
-> `readonly` `optional` **dates?**: readonly [`Build837DateSpec`](#build837datespec)[]
+> `readonly` `optional` **dates?**: readonly [`Build837DateInput`](#build837dateinput)[]
 
 DTP service-line dates.
 
@@ -10580,19 +10646,19 @@ LX-01 - line number. Default: the 1-based index within the claim.
 
 ##### notes?
 
-> `readonly` `optional` **notes?**: readonly [`Build837NoteSpec`](#build837notespec)[]
+> `readonly` `optional` **notes?**: readonly [`Build837NoteInput`](#build837noteinput)[]
 
 Line-level NTE notes.
 
 ##### providers?
 
-> `readonly` `optional` **providers?**: readonly [`Build837EntitySpec`](#build837entityspec)[]
+> `readonly` `optional` **providers?**: readonly [`Build837EntityInput`](#build837entityinput)[]
 
 Loop 2420 service-line provider names (NM1 fields round-trip).
 
 ##### references?
 
-> `readonly` `optional` **references?**: readonly [`Build837ReferenceSpec`](#build837referencespec)[]
+> `readonly` `optional` **references?**: readonly [`Build837ReferenceInput`](#build837referenceinput)[]
 
 Line-level REF identifiers.
 
@@ -10617,16 +10683,16 @@ element empty for the receiver to guess at either.
 
 ***
 
-### Build837ServiceLineDentalSpec
+### Build837ServiceLineDentalInput
 
 837D service line (SV3). Mirrors "./types.js".X12\_837ServiceLineDental.
 
 #### Example
 
 ```ts
-import type { Build837ServiceLineDentalSpec } from "@cosyte/x12";
+import type { Build837ServiceLineDentalInput } from "@cosyte/x12";
 import { X12Decimal } from "@cosyte/x12";
-const sl: Build837ServiceLineDentalSpec = {
+const sl: Build837ServiceLineDentalInput = {
   variant: "D", procedureQualifier: "AD", procedureCode: "D2391",
   charge: X12Decimal.fromString("180.00")!, units: X12Decimal.fromString("1")!,
   placeOfServiceCode: "11", toothInformation: [{ qualifier: "JP", toothCode: "14", surfaces: ["O"] }],
@@ -10635,29 +10701,29 @@ const sl: Build837ServiceLineDentalSpec = {
 
 #### Extends
 
-- [`Build837ServiceLineBaseSpec`](#build837servicelinebasespec)
+- [`Build837ServiceLineBaseInput`](#build837servicelinebaseinput)
 
 #### Properties
 
 ##### adjudications?
 
-> `readonly` `optional` **adjudications?**: readonly [`Build837AdjudicationSpec`](#build837adjudicationspec)[]
+> `readonly` `optional` **adjudications?**: readonly [`Build837AdjudicationInput`](#build837adjudicationinput)[]
 
 Loop 2430 line adjudications.
 
 ###### Inherited from
 
-[`Build837ServiceLineBaseSpec`](#build837servicelinebasespec).[`adjudications`](#adjudications)
+[`Build837ServiceLineBaseInput`](#build837servicelinebaseinput).[`adjudications`](#adjudications)
 
 ##### amounts?
 
-> `readonly` `optional` **amounts?**: readonly [`Build837AmountSpec`](#build837amountspec)[]
+> `readonly` `optional` **amounts?**: readonly [`Build837AmountInput`](#build837amountinput)[]
 
 Line-level AMT amounts.
 
 ###### Inherited from
 
-[`Build837ServiceLineBaseSpec`](#build837servicelinebasespec).[`amounts`](#amounts-6)
+[`Build837ServiceLineBaseInput`](#build837servicelinebaseinput).[`amounts`](#amounts-6)
 
 ##### charge
 
@@ -10667,17 +10733,17 @@ SVx charge amount - SV1-02 (P), SV2-03 (I) or SV3-02 (D).
 
 ###### Inherited from
 
-[`Build837ServiceLineBaseSpec`](#build837servicelinebasespec).[`charge`](#charge)
+[`Build837ServiceLineBaseInput`](#build837servicelinebaseinput).[`charge`](#charge)
 
 ##### dates?
 
-> `readonly` `optional` **dates?**: readonly [`Build837DateSpec`](#build837datespec)[]
+> `readonly` `optional` **dates?**: readonly [`Build837DateInput`](#build837dateinput)[]
 
 DTP service-line dates.
 
 ###### Inherited from
 
-[`Build837ServiceLineBaseSpec`](#build837servicelinebasespec).[`dates`](#dates-18)
+[`Build837ServiceLineBaseInput`](#build837servicelinebaseinput).[`dates`](#dates-18)
 
 ##### lineNumber?
 
@@ -10687,7 +10753,7 @@ LX-01 - line number. Default: the 1-based index within the claim.
 
 ###### Inherited from
 
-[`Build837ServiceLineBaseSpec`](#build837servicelinebasespec).[`lineNumber`](#linenumber)
+[`Build837ServiceLineBaseInput`](#build837servicelinebaseinput).[`lineNumber`](#linenumber)
 
 ##### modifiers?
 
@@ -10697,13 +10763,13 @@ SV3-01-3..6 - procedure modifiers.
 
 ##### notes?
 
-> `readonly` `optional` **notes?**: readonly [`Build837NoteSpec`](#build837notespec)[]
+> `readonly` `optional` **notes?**: readonly [`Build837NoteInput`](#build837noteinput)[]
 
 Line-level NTE notes.
 
 ###### Inherited from
 
-[`Build837ServiceLineBaseSpec`](#build837servicelinebasespec).[`notes`](#notes-1)
+[`Build837ServiceLineBaseInput`](#build837servicelinebaseinput).[`notes`](#notes-1)
 
 ##### oralCavityArea?
 
@@ -10737,27 +10803,27 @@ SV3-05 - prosthesis / crown / inlay code.
 
 ##### providers?
 
-> `readonly` `optional` **providers?**: readonly [`Build837EntitySpec`](#build837entityspec)[]
+> `readonly` `optional` **providers?**: readonly [`Build837EntityInput`](#build837entityinput)[]
 
 Loop 2420 service-line provider names (NM1 fields round-trip).
 
 ###### Inherited from
 
-[`Build837ServiceLineBaseSpec`](#build837servicelinebasespec).[`providers`](#providers-4)
+[`Build837ServiceLineBaseInput`](#build837servicelinebaseinput).[`providers`](#providers-4)
 
 ##### references?
 
-> `readonly` `optional` **references?**: readonly [`Build837ReferenceSpec`](#build837referencespec)[]
+> `readonly` `optional` **references?**: readonly [`Build837ReferenceInput`](#build837referenceinput)[]
 
 Line-level REF identifiers.
 
 ###### Inherited from
 
-[`Build837ServiceLineBaseSpec`](#build837servicelinebasespec).[`references`](#references-24)
+[`Build837ServiceLineBaseInput`](#build837servicelinebaseinput).[`references`](#references-24)
 
 ##### toothInformation?
 
-> `readonly` `optional` **toothInformation?**: readonly [`Build837ToothSpec`](#build837toothspec)[]
+> `readonly` `optional` **toothInformation?**: readonly [`Build837ToothInput`](#build837toothinput)[]
 
 Loop 2400 TOO tooth information.
 
@@ -10769,7 +10835,7 @@ SVx unit/basis-of-measurement code (`UN`, `MJ`, …).
 
 ###### Inherited from
 
-[`Build837ServiceLineBaseSpec`](#build837servicelinebasespec).[`unitOfMeasure`](#unitofmeasure-1)
+[`Build837ServiceLineBaseInput`](#build837servicelinebaseinput).[`unitOfMeasure`](#unitofmeasure-1)
 
 ##### units
 
@@ -10786,7 +10852,7 @@ element empty for the receiver to guess at either.
 
 ###### Inherited from
 
-[`Build837ServiceLineBaseSpec`](#build837servicelinebasespec).[`units`](#units)
+[`Build837ServiceLineBaseInput`](#build837servicelinebaseinput).[`units`](#units)
 
 ##### variant
 
@@ -10794,16 +10860,16 @@ element empty for the receiver to guess at either.
 
 ***
 
-### Build837ServiceLineInstitutionalSpec
+### Build837ServiceLineInstitutionalInput
 
 837I service line (SV2). Mirrors "./types.js".X12\_837ServiceLineInstitutional.
 
 #### Example
 
 ```ts
-import type { Build837ServiceLineInstitutionalSpec } from "@cosyte/x12";
+import type { Build837ServiceLineInstitutionalInput } from "@cosyte/x12";
 import { X12Decimal } from "@cosyte/x12";
-const sl: Build837ServiceLineInstitutionalSpec = {
+const sl: Build837ServiceLineInstitutionalInput = {
   variant: "I", revenueCode: "0120", procedureQualifier: "HC", procedureCode: "99221",
   charge: X12Decimal.fromString("1500.00")!, unitOfMeasure: "UN", units: X12Decimal.fromString("1")!,
 };
@@ -10811,29 +10877,29 @@ const sl: Build837ServiceLineInstitutionalSpec = {
 
 #### Extends
 
-- [`Build837ServiceLineBaseSpec`](#build837servicelinebasespec)
+- [`Build837ServiceLineBaseInput`](#build837servicelinebaseinput)
 
 #### Properties
 
 ##### adjudications?
 
-> `readonly` `optional` **adjudications?**: readonly [`Build837AdjudicationSpec`](#build837adjudicationspec)[]
+> `readonly` `optional` **adjudications?**: readonly [`Build837AdjudicationInput`](#build837adjudicationinput)[]
 
 Loop 2430 line adjudications.
 
 ###### Inherited from
 
-[`Build837ServiceLineBaseSpec`](#build837servicelinebasespec).[`adjudications`](#adjudications)
+[`Build837ServiceLineBaseInput`](#build837servicelinebaseinput).[`adjudications`](#adjudications)
 
 ##### amounts?
 
-> `readonly` `optional` **amounts?**: readonly [`Build837AmountSpec`](#build837amountspec)[]
+> `readonly` `optional` **amounts?**: readonly [`Build837AmountInput`](#build837amountinput)[]
 
 Line-level AMT amounts.
 
 ###### Inherited from
 
-[`Build837ServiceLineBaseSpec`](#build837servicelinebasespec).[`amounts`](#amounts-6)
+[`Build837ServiceLineBaseInput`](#build837servicelinebaseinput).[`amounts`](#amounts-6)
 
 ##### charge
 
@@ -10843,17 +10909,17 @@ SVx charge amount - SV1-02 (P), SV2-03 (I) or SV3-02 (D).
 
 ###### Inherited from
 
-[`Build837ServiceLineBaseSpec`](#build837servicelinebasespec).[`charge`](#charge)
+[`Build837ServiceLineBaseInput`](#build837servicelinebaseinput).[`charge`](#charge)
 
 ##### dates?
 
-> `readonly` `optional` **dates?**: readonly [`Build837DateSpec`](#build837datespec)[]
+> `readonly` `optional` **dates?**: readonly [`Build837DateInput`](#build837dateinput)[]
 
 DTP service-line dates.
 
 ###### Inherited from
 
-[`Build837ServiceLineBaseSpec`](#build837servicelinebasespec).[`dates`](#dates-18)
+[`Build837ServiceLineBaseInput`](#build837servicelinebaseinput).[`dates`](#dates-18)
 
 ##### lineNumber?
 
@@ -10863,7 +10929,7 @@ LX-01 - line number. Default: the 1-based index within the claim.
 
 ###### Inherited from
 
-[`Build837ServiceLineBaseSpec`](#build837servicelinebasespec).[`lineNumber`](#linenumber)
+[`Build837ServiceLineBaseInput`](#build837servicelinebaseinput).[`lineNumber`](#linenumber)
 
 ##### modifiers?
 
@@ -10879,13 +10945,13 @@ SV2-07 - non-covered charge amount.
 
 ##### notes?
 
-> `readonly` `optional` **notes?**: readonly [`Build837NoteSpec`](#build837notespec)[]
+> `readonly` `optional` **notes?**: readonly [`Build837NoteInput`](#build837noteinput)[]
 
 Line-level NTE notes.
 
 ###### Inherited from
 
-[`Build837ServiceLineBaseSpec`](#build837servicelinebasespec).[`notes`](#notes-1)
+[`Build837ServiceLineBaseInput`](#build837servicelinebaseinput).[`notes`](#notes-1)
 
 ##### procedureCode?
 
@@ -10901,23 +10967,23 @@ SV2-02-1 - procedure qualifier (situational).
 
 ##### providers?
 
-> `readonly` `optional` **providers?**: readonly [`Build837EntitySpec`](#build837entityspec)[]
+> `readonly` `optional` **providers?**: readonly [`Build837EntityInput`](#build837entityinput)[]
 
 Loop 2420 service-line provider names (NM1 fields round-trip).
 
 ###### Inherited from
 
-[`Build837ServiceLineBaseSpec`](#build837servicelinebasespec).[`providers`](#providers-4)
+[`Build837ServiceLineBaseInput`](#build837servicelinebaseinput).[`providers`](#providers-4)
 
 ##### references?
 
-> `readonly` `optional` **references?**: readonly [`Build837ReferenceSpec`](#build837referencespec)[]
+> `readonly` `optional` **references?**: readonly [`Build837ReferenceInput`](#build837referenceinput)[]
 
 Line-level REF identifiers.
 
 ###### Inherited from
 
-[`Build837ServiceLineBaseSpec`](#build837servicelinebasespec).[`references`](#references-24)
+[`Build837ServiceLineBaseInput`](#build837servicelinebaseinput).[`references`](#references-24)
 
 ##### revenueCode
 
@@ -10939,7 +11005,7 @@ SVx unit/basis-of-measurement code (`UN`, `MJ`, …).
 
 ###### Inherited from
 
-[`Build837ServiceLineBaseSpec`](#build837servicelinebasespec).[`unitOfMeasure`](#unitofmeasure-1)
+[`Build837ServiceLineBaseInput`](#build837servicelinebaseinput).[`unitOfMeasure`](#unitofmeasure-1)
 
 ##### units
 
@@ -10956,7 +11022,7 @@ element empty for the receiver to guess at either.
 
 ###### Inherited from
 
-[`Build837ServiceLineBaseSpec`](#build837servicelinebasespec).[`units`](#units)
+[`Build837ServiceLineBaseInput`](#build837servicelinebaseinput).[`units`](#units)
 
 ##### variant
 
@@ -10964,16 +11030,16 @@ element empty for the receiver to guess at either.
 
 ***
 
-### Build837ServiceLineProfessionalSpec
+### Build837ServiceLineProfessionalInput
 
 837P service line (SV1). Mirrors "./types.js".X12\_837ServiceLineProfessional.
 
 #### Example
 
 ```ts
-import type { Build837ServiceLineProfessionalSpec } from "@cosyte/x12";
+import type { Build837ServiceLineProfessionalInput } from "@cosyte/x12";
 import { X12Decimal } from "@cosyte/x12";
-const sl: Build837ServiceLineProfessionalSpec = {
+const sl: Build837ServiceLineProfessionalInput = {
   variant: "P", procedureQualifier: "HC", procedureCode: "99213",
   modifiers: ["25"], charge: X12Decimal.fromString("150.00")!,
   unitOfMeasure: "UN", units: X12Decimal.fromString("1")!,
@@ -10983,29 +11049,29 @@ const sl: Build837ServiceLineProfessionalSpec = {
 
 #### Extends
 
-- [`Build837ServiceLineBaseSpec`](#build837servicelinebasespec)
+- [`Build837ServiceLineBaseInput`](#build837servicelinebaseinput)
 
 #### Properties
 
 ##### adjudications?
 
-> `readonly` `optional` **adjudications?**: readonly [`Build837AdjudicationSpec`](#build837adjudicationspec)[]
+> `readonly` `optional` **adjudications?**: readonly [`Build837AdjudicationInput`](#build837adjudicationinput)[]
 
 Loop 2430 line adjudications.
 
 ###### Inherited from
 
-[`Build837ServiceLineBaseSpec`](#build837servicelinebasespec).[`adjudications`](#adjudications)
+[`Build837ServiceLineBaseInput`](#build837servicelinebaseinput).[`adjudications`](#adjudications)
 
 ##### amounts?
 
-> `readonly` `optional` **amounts?**: readonly [`Build837AmountSpec`](#build837amountspec)[]
+> `readonly` `optional` **amounts?**: readonly [`Build837AmountInput`](#build837amountinput)[]
 
 Line-level AMT amounts.
 
 ###### Inherited from
 
-[`Build837ServiceLineBaseSpec`](#build837servicelinebasespec).[`amounts`](#amounts-6)
+[`Build837ServiceLineBaseInput`](#build837servicelinebaseinput).[`amounts`](#amounts-6)
 
 ##### charge
 
@@ -11015,17 +11081,17 @@ SVx charge amount - SV1-02 (P), SV2-03 (I) or SV3-02 (D).
 
 ###### Inherited from
 
-[`Build837ServiceLineBaseSpec`](#build837servicelinebasespec).[`charge`](#charge)
+[`Build837ServiceLineBaseInput`](#build837servicelinebaseinput).[`charge`](#charge)
 
 ##### dates?
 
-> `readonly` `optional` **dates?**: readonly [`Build837DateSpec`](#build837datespec)[]
+> `readonly` `optional` **dates?**: readonly [`Build837DateInput`](#build837dateinput)[]
 
 DTP service-line dates.
 
 ###### Inherited from
 
-[`Build837ServiceLineBaseSpec`](#build837servicelinebasespec).[`dates`](#dates-18)
+[`Build837ServiceLineBaseInput`](#build837servicelinebaseinput).[`dates`](#dates-18)
 
 ##### diagnosisPointers?
 
@@ -11035,7 +11101,7 @@ SV1-07 - diagnosis code pointers (1-4).
 
 ##### drug?
 
-> `readonly` `optional` **drug?**: [`Build837DrugSpec`](#build837drugspec)
+> `readonly` `optional` **drug?**: [`Build837DrugInput`](#build837druginput)
 
 Loop 2410 drug identification.
 
@@ -11065,7 +11131,7 @@ LX-01 - line number. Default: the 1-based index within the claim.
 
 ###### Inherited from
 
-[`Build837ServiceLineBaseSpec`](#build837servicelinebasespec).[`lineNumber`](#linenumber)
+[`Build837ServiceLineBaseInput`](#build837servicelinebaseinput).[`lineNumber`](#linenumber)
 
 ##### modifiers?
 
@@ -11075,13 +11141,13 @@ SV1-01-3..6 - procedure modifiers.
 
 ##### notes?
 
-> `readonly` `optional` **notes?**: readonly [`Build837NoteSpec`](#build837notespec)[]
+> `readonly` `optional` **notes?**: readonly [`Build837NoteInput`](#build837noteinput)[]
 
 Line-level NTE notes.
 
 ###### Inherited from
 
-[`Build837ServiceLineBaseSpec`](#build837servicelinebasespec).[`notes`](#notes-1)
+[`Build837ServiceLineBaseInput`](#build837servicelinebaseinput).[`notes`](#notes-1)
 
 ##### placeOfServiceCode?
 
@@ -11103,23 +11169,23 @@ SV1-01-1 - procedure qualifier (`HC` HCPCS/CPT, …).
 
 ##### providers?
 
-> `readonly` `optional` **providers?**: readonly [`Build837EntitySpec`](#build837entityspec)[]
+> `readonly` `optional` **providers?**: readonly [`Build837EntityInput`](#build837entityinput)[]
 
 Loop 2420 service-line provider names (NM1 fields round-trip).
 
 ###### Inherited from
 
-[`Build837ServiceLineBaseSpec`](#build837servicelinebasespec).[`providers`](#providers-4)
+[`Build837ServiceLineBaseInput`](#build837servicelinebaseinput).[`providers`](#providers-4)
 
 ##### references?
 
-> `readonly` `optional` **references?**: readonly [`Build837ReferenceSpec`](#build837referencespec)[]
+> `readonly` `optional` **references?**: readonly [`Build837ReferenceInput`](#build837referenceinput)[]
 
 Line-level REF identifiers.
 
 ###### Inherited from
 
-[`Build837ServiceLineBaseSpec`](#build837servicelinebasespec).[`references`](#references-24)
+[`Build837ServiceLineBaseInput`](#build837servicelinebaseinput).[`references`](#references-24)
 
 ##### unitOfMeasure?
 
@@ -11129,7 +11195,7 @@ SVx unit/basis-of-measurement code (`UN`, `MJ`, …).
 
 ###### Inherited from
 
-[`Build837ServiceLineBaseSpec`](#build837servicelinebasespec).[`unitOfMeasure`](#unitofmeasure-1)
+[`Build837ServiceLineBaseInput`](#build837servicelinebaseinput).[`unitOfMeasure`](#unitofmeasure-1)
 
 ##### units
 
@@ -11146,7 +11212,7 @@ element empty for the receiver to guess at either.
 
 ###### Inherited from
 
-[`Build837ServiceLineBaseSpec`](#build837servicelinebasespec).[`units`](#units)
+[`Build837ServiceLineBaseInput`](#build837servicelinebaseinput).[`units`](#units)
 
 ##### variant
 
@@ -11154,82 +11220,15 @@ element empty for the receiver to guess at either.
 
 ***
 
-### Build837Spec
-
-The full input to "./build-837.js".build837P / `build837I` /
-`build837D`: the envelope, the submitter (Loop 1000A) + receiver (Loop
-1000B), and the nested billing-provider → subscriber → (claims | patient)
-tree from which the builder COMPUTES the HL spine. A well-formed spec
-round-trips through `get837Claims` field-for-field; a structurally
-impossible tree is REFUSED with a "./build-errors.js".Claim837BuildError.
-
-#### Example
-
-```ts
-import { build837P, X12Decimal, type Build837Spec } from "@cosyte/x12";
-const spec: Build837Spec = {
-  envelope: {
-    senderId: "SUBMITTER", receiverId: "RECEIVER",
-    interchangeDate: "260601", interchangeTime: "1200",
-    interchangeControlNumber: "000000001",
-    groupControlNumber: "1", transactionSetControlNumber: "0001",
-  },
-  submitter: { entityIdentifierCode: "41", entityTypeQualifier: "2", name: "SUBMITTER ONE", idQualifier: "46", idCode: "SUB001" },
-  receiver: { entityIdentifierCode: "40", entityTypeQualifier: "2", name: "RECEIVER ONE", idQualifier: "46", idCode: "REC001" },
-  billingProviders: [{
-    provider: { entityIdentifierCode: "85", entityTypeQualifier: "2", name: "BILLING CLINIC INC", idQualifier: "XX", idCode: "1234567890" },
-    subscribers: [{
-      info: { payerResponsibilityCode: "P", individualRelationshipCode: "18", claimFilingIndicator: "MB" },
-      subscriber: { entityIdentifierCode: "IL", entityTypeQualifier: "1", name: "PATIENT", firstName: "TEST", idQualifier: "MI", idCode: "MEMBER001" },
-      payer: { entityIdentifierCode: "PR", entityTypeQualifier: "2", name: "PAYER ONE", idQualifier: "PI", idCode: "PAYER01" },
-      claims: [{
-        claimId: "PT-ACCT-001", totalCharge: X12Decimal.fromString("150.00")!,
-        diagnoses: [{ qualifier: "ABK", code: "J20.9" }],
-        serviceLines: [{ variant: "P", procedureQualifier: "HC", procedureCode: "99213", charge: X12Decimal.fromString("150.00")!, unitOfMeasure: "UN", units: X12Decimal.fromString("1")!, diagnosisPointers: ["1"] }],
-      }],
-    }],
-  }],
-};
-const ix = build837P(spec);
-```
-
-#### Properties
-
-##### billingProviders
-
-> `readonly` **billingProviders**: readonly [`Build837BillingProviderSpec`](#build837billingproviderspec)[]
-
-Loop 2000A billing providers (≥ 1 required).
-
-##### envelope
-
-> `readonly` **envelope**: [`Build837EnvelopeSpec`](#build837envelopespec)
-
-Interchange / group / transaction identity.
-
-##### receiver
-
-> `readonly` **receiver**: [`Build837EntitySpec`](#build837entityspec)
-
-Loop 1000B receiver (NM1*40).
-
-##### submitter
-
-> `readonly` **submitter**: [`Build837EntitySpec`](#build837entityspec)
-
-Loop 1000A submitter (NM1*41).
-
-***
-
-### Build837SubscriberInfoSpec
+### Build837SubscriberInfoInput
 
 SBR - Subscriber Information for a Loop 2000B subscriber. Mirrors "./types.js".X12SubscriberInfo.
 
 #### Example
 
 ```ts
-import type { Build837SubscriberInfoSpec } from "@cosyte/x12";
-const info: Build837SubscriberInfoSpec = {
+import type { Build837SubscriberInfoInput } from "@cosyte/x12";
+const info: Build837SubscriberInfoInput = {
   payerResponsibilityCode: "P", individualRelationshipCode: "18",
   groupNumber: "GROUP123", claimFilingIndicator: "MB",
 };
@@ -11269,7 +11268,7 @@ SBR-01 - payer responsibility code (`P`/`S`/`T`).
 
 ***
 
-### Build837SubscriberSpec
+### Build837SubscriberInput
 
 Loop 2000B subscriber. Emits an HL level-22 child of the enclosing billing
 provider HL, computed by the builder. Carries either direct `claims`
@@ -11278,9 +11277,9 @@ provider HL, computed by the builder. Carries either direct `claims`
 #### Example
 
 ```ts
-import type { Build837SubscriberSpec } from "@cosyte/x12";
-declare const claim: import("@cosyte/x12").Build837ClaimSpec;
-const sub: Build837SubscriberSpec = {
+import type { Build837SubscriberInput } from "@cosyte/x12";
+declare const claim: import("@cosyte/x12").Build837ClaimInput;
+const sub: Build837SubscriberInput = {
   info: { payerResponsibilityCode: "P", individualRelationshipCode: "18", claimFilingIndicator: "MB" },
   subscriber: { entityIdentifierCode: "IL", entityTypeQualifier: "1", name: "PATIENT", firstName: "TEST", idQualifier: "MI", idCode: "MEMBER001" },
   payer: { entityIdentifierCode: "PR", entityTypeQualifier: "2", name: "PAYER ONE", idQualifier: "PI", idCode: "PAYER01" },
@@ -11292,45 +11291,45 @@ const sub: Build837SubscriberSpec = {
 
 ##### claims?
 
-> `readonly` `optional` **claims?**: readonly [`Build837ClaimSpec`](#build837claimspec)[]
+> `readonly` `optional` **claims?**: readonly [`Build837ClaimInput`](#build837claiminput)[]
 
 Loop 2300 claims directly under the subscriber (patient = subscriber).
 
 ##### info
 
-> `readonly` **info**: [`Build837SubscriberInfoSpec`](#build837subscriberinfospec)
+> `readonly` **info**: [`Build837SubscriberInfoInput`](#build837subscriberinfoinput)
 
 SBR subscriber information.
 
 ##### patients?
 
-> `readonly` `optional` **patients?**: readonly [`Build837PatientSpec`](#build837patientspec)[]
+> `readonly` `optional` **patients?**: readonly [`Build837PatientInput`](#build837patientinput)[]
 
 Loop 2000C dependent patients.
 
 ##### payer
 
-> `readonly` **payer**: [`Build837EntitySpec`](#build837entityspec)
+> `readonly` **payer**: [`Build837EntityInput`](#build837entityinput)
 
 NM1*PR - the payer.
 
 ##### subscriber
 
-> `readonly` **subscriber**: [`Build837EntitySpec`](#build837entityspec)
+> `readonly` **subscriber**: [`Build837EntityInput`](#build837entityinput)
 
 NM1*IL - the subscriber.
 
 ***
 
-### Build837ToothSpec
+### Build837ToothInput
 
 TOO - Tooth Information (837D Loop 2400). Mirrors "./types.js".X12ToothInformation.
 
 #### Example
 
 ```ts
-import type { Build837ToothSpec } from "@cosyte/x12";
-const too: Build837ToothSpec = { qualifier: "JP", toothCode: "14", surfaces: ["O"] };
+import type { Build837ToothInput } from "@cosyte/x12";
+const too: Build837ToothInput = { qualifier: "JP", toothCode: "14", surfaces: ["O"] };
 ```
 
 #### Properties
@@ -11355,7 +11354,7 @@ TOO-02 - tooth identifier.
 
 ***
 
-### Build997ElementErrorSpec
+### Build997ElementErrorInput
 
 Element-level error spec for `build997`: one AK4. `syntaxErrorCode`
 (AK4-03) is required and written as given. `copyOfBadDataElement` is
@@ -11393,7 +11392,7 @@ optional and SHOULD be omitted whenever the offending value is PHI.
 
 ***
 
-### Build997FunctionalGroupSpec
+### Build997FunctionalGroupInput
 
 Functional group response spec for `build997`: the AK1 and AK9 pair. AK1-03
 is situational on a 997, so `versionRelease` is optional.
@@ -11430,7 +11429,7 @@ is situational on a 997, so `versionRelease` is optional.
 
 ##### transactionResponses
 
-> `readonly` **transactionResponses**: readonly [`Build997TransactionResponseSpec`](#build997transactionresponsespec)[]
+> `readonly` **transactionResponses**: readonly [`Build997TransactionResponseInput`](#build997transactionresponseinput)[]
 
 ##### versionRelease?
 
@@ -11438,7 +11437,25 @@ is situational on a 997, so `versionRelease` is optional.
 
 ***
 
-### Build997SegmentErrorSpec
+### Build997Input
+
+Top-level spec for `build997`. The envelope takes the same fields and
+defaults as the 999's ([Build999EnvelopeInput](#build999envelopeinput)); GS-08 is the base
+standard version `005010` and the ST carries no ST-03.
+
+#### Properties
+
+##### envelope
+
+> `readonly` **envelope**: [`Build999EnvelopeInput`](#build999envelopeinput)
+
+##### functionalGroup
+
+> `readonly` **functionalGroup**: [`Build997FunctionalGroupInput`](#build997functionalgroupinput)
+
+***
+
+### Build997SegmentErrorInput
 
 Segment-level error spec for `build997`: one AK3 with its AK4s.
 
@@ -11446,7 +11463,7 @@ Segment-level error spec for `build997`: one AK3 with its AK4s.
 
 ##### elementErrors?
 
-> `readonly` `optional` **elementErrors?**: readonly [`Build997ElementErrorSpec`](#build997elementerrorspec)[]
+> `readonly` `optional` **elementErrors?**: readonly [`Build997ElementErrorInput`](#build997elementerrorinput)[]
 
 ##### loopIdentifier?
 
@@ -11466,25 +11483,7 @@ Segment-level error spec for `build997`: one AK3 with its AK4s.
 
 ***
 
-### Build997Spec
-
-Top-level spec for `build997`. The envelope takes the same fields and
-defaults as the 999's ([Build999EnvelopeSpec](#build999envelopespec)); GS-08 is the base
-standard version `005010` and the ST carries no ST-03.
-
-#### Properties
-
-##### envelope
-
-> `readonly` **envelope**: [`Build999EnvelopeSpec`](#build999envelopespec)
-
-##### functionalGroup
-
-> `readonly` **functionalGroup**: [`Build997FunctionalGroupSpec`](#build997functionalgroupspec)
-
-***
-
-### Build997TransactionResponseSpec
+### Build997TransactionResponseInput
 
 Transaction set response spec for `build997`: one AK2..AK5 block.
 
@@ -11502,7 +11501,7 @@ AK5-01, code list 717: there is no `P` for one transaction set.
 
 ##### segmentErrors?
 
-> `readonly` `optional` **segmentErrors?**: readonly [`Build997SegmentErrorSpec`](#build997segmenterrorspec)[]
+> `readonly` `optional` **segmentErrors?**: readonly [`Build997SegmentErrorInput`](#build997segmenterrorinput)[]
 
 ##### syntaxErrorCodes?
 
@@ -11518,7 +11517,7 @@ AK5-01, code list 717: there is no `P` for one transaction set.
 
 ***
 
-### Build999ElementErrorSpec
+### Build999ElementErrorInput
 
 Element-level error spec - the input shape for an IK4 the library will
 build. `copyOfBadDataElement` is OPTIONAL by design: when the offending
@@ -11565,7 +11564,7 @@ first composite element. Pass `[]` (default) for no context.
 
 ***
 
-### Build999EnvelopeSpec
+### Build999EnvelopeInput
 
 Envelope spec for `build999` - the ISA + GS + ST + matching trailers
 that wrap the 999 transaction set. Defaults are spec-conformant for a
@@ -11655,7 +11654,7 @@ minimal 999 envelope:
 
 ***
 
-### Build999FunctionalGroupSpec
+### Build999FunctionalGroupInput
 
 Functional-group response spec - input for the AK1 + AK9 pair.
 
@@ -11691,7 +11690,7 @@ Functional-group response spec - input for the AK1 + AK9 pair.
 
 ##### transactionResponses
 
-> `readonly` **transactionResponses**: readonly [`Build999TransactionResponseSpec`](#build999transactionresponsespec)[]
+> `readonly` **transactionResponses**: readonly [`Build999TransactionResponseInput`](#build999transactionresponseinput)[]
 
 ##### versionRelease
 
@@ -11699,7 +11698,23 @@ Functional-group response spec - input for the AK1 + AK9 pair.
 
 ***
 
-### Build999SegmentErrorSpec
+### Build999Input
+
+Top-level spec for `build999`.
+
+#### Properties
+
+##### envelope
+
+> `readonly` **envelope**: [`Build999EnvelopeInput`](#build999envelopeinput)
+
+##### functionalGroup
+
+> `readonly` **functionalGroup**: [`Build999FunctionalGroupInput`](#build999functionalgroupinput)
+
+***
+
+### Build999SegmentErrorInput
 
 Segment-level error spec - input for an IK3 (with optional nested IK4s).
 
@@ -11716,7 +11731,7 @@ element.
 
 ##### elementErrors?
 
-> `readonly` `optional` **elementErrors?**: readonly [`Build999ElementErrorSpec`](#build999elementerrorspec)[]
+> `readonly` `optional` **elementErrors?**: readonly [`Build999ElementErrorInput`](#build999elementerrorinput)[]
 
 ##### loopIdentifier?
 
@@ -11736,23 +11751,7 @@ element.
 
 ***
 
-### Build999Spec
-
-Top-level spec for `build999`.
-
-#### Properties
-
-##### envelope
-
-> `readonly` **envelope**: [`Build999EnvelopeSpec`](#build999envelopespec)
-
-##### functionalGroup
-
-> `readonly` **functionalGroup**: [`Build999FunctionalGroupSpec`](#build999functionalgroupspec)
-
-***
-
-### Build999TransactionResponseSpec
+### Build999TransactionResponseInput
 
 Transaction-set response spec - input for one AK2..IK5 block.
 
@@ -11768,7 +11767,7 @@ Transaction-set response spec - input for one AK2..IK5 block.
 
 ##### segmentErrors?
 
-> `readonly` `optional` **segmentErrors?**: readonly [`Build999SegmentErrorSpec`](#build999segmenterrorspec)[]
+> `readonly` `optional` **segmentErrors?**: readonly [`Build999SegmentErrorInput`](#build999segmenterrorinput)[]
 
 ##### syntaxErrorCodes?
 
@@ -11784,13 +11783,41 @@ Transaction-set response spec - input for one AK2..IK5 block.
 
 ***
 
+### BuildTA1Input
+
+Top-level spec for `buildTA1`.
+
+#### Properties
+
+##### ackCode
+
+> `readonly` **ackCode**: [`Ta1AckCode`](#ta1ackcode)
+
+##### interchangeControlNumber
+
+> `readonly` **interchangeControlNumber**: `string`
+
+##### interchangeDate
+
+> `readonly` **interchangeDate**: `string`
+
+##### interchangeTime
+
+> `readonly` **interchangeTime**: `string`
+
+##### noteCode
+
+> `readonly` **noteCode**: [`Ta1NoteCode`](#ta1notecode-1)
+
+***
+
 ### BuildTA1Options
 
 Options accepted by [buildTA1](#buildta1): the delimiter set the returned
 segment will be read against. Every field is optional and defaults to the
 cosyte parser archetype (`*` element, `^` repetition, `:` component, `~`
 segment), which is the same four `build999` takes on
-"./types.js".Build999EnvelopeSpec.
+"./types.js".Build999EnvelopeInput.
 
 **The three non-element fields exist for ESCAPING and nothing else.**
 `buildTA1` still emits no segment terminator, no repetition and no
@@ -11820,34 +11847,6 @@ function cannot verify, exactly as they were before it escaped anything.
 ##### segmentTerminator?
 
 > `readonly` `optional` **segmentTerminator?**: `string`
-
-***
-
-### BuildTA1Spec
-
-Top-level spec for `buildTA1`.
-
-#### Properties
-
-##### ackCode
-
-> `readonly` **ackCode**: [`Ta1AckCode`](#ta1ackcode)
-
-##### interchangeControlNumber
-
-> `readonly` **interchangeControlNumber**: `string`
-
-##### interchangeDate
-
-> `readonly` **interchangeDate**: `string`
-
-##### interchangeTime
-
-> `readonly` **interchangeTime**: `string`
-
-##### noteCode
-
-> `readonly` **noteCode**: [`Ta1NoteCode`](#ta1notecode-1)
 
 ***
 
@@ -11999,7 +11998,7 @@ CARC.meta.id;                        // "CARC"
 CARC.meta.snapshotDate;              // ISO date string this snapshot was captured
 CARC.meta.publishedDate;             // ISO date string of the underlying publication
 CARC.meta.maintainingOrganization;   // "ASC X12"
-CARC.meta.redistribution?.status;    // "licence-required"
+CARC.meta.redistribution?.status;    // "license-required"
 CARC.meta.completeness;              // "cited-subset"
 ```
 
@@ -12498,7 +12497,10 @@ every list whose redistribution record is not `"permitted"`.
 
 ### DateParts
 
-The calendar components a value actually stated, and only those.
+The calendar components a value actually stated, and only those: the one
+`DateParts` shape `@cosyte/dates` defines, declared here with the same keys
+so this package keeps zero runtime dependencies. Pass it to that package's
+`toISO`, `toTemporal` or `toInstant` to convert it.
 
 A component the value did not state is ABSENT: the key is not there at all,
 rather than present holding `undefined`. So `Object.keys()` of a result is
@@ -12506,16 +12508,10 @@ exactly the set of stated components and the value's precision is recoverable
 from it. `month` is spec-native 1 to 12, never the JavaScript `Date` 0 to 11,
 and the names are singular.
 
-Deleting `offsetMinutes` leaves an object `Temporal.PlainDateTime.from` and
-luxon's `DateTime.fromObject` both accept with no key rename and no value
-adjustment. That compatibility is the reason for this shape. Neither library
-is a dependency of this package and neither is used at run time.
-
-The type carries every component the shared shape defines, so the same
-declaration serves each `@cosyte/*` parser. From an X12 date element this
-package populates `year`, `month` and `day` and nothing else: the two format
-qualifiers it decodes are a whole day and a range of whole days, so no value
-it reads states a time of day, a fraction of a second or a UTC offset.
+From an X12 date element this package populates `year`, `month` and `day`
+and nothing else: the two format qualifiers it decodes are a whole day and a
+range of whole days, so no value it reads states a time of day, a fraction
+of a second or a UTC offset.
 
 #### Example
 
@@ -12532,33 +12528,50 @@ parts?.month;             // 6, not 5
 
 > `readonly` `optional` **day?**: `number`
 
+1 to 31, and a day that exists in the given month of the given year.
+
+##### fraction?
+
+> `readonly` `optional` **fraction?**: `number`
+
+Sub-second precision as a fraction of one second: `0 <= fraction < 1`.
+
 ##### hour?
 
 > `readonly` `optional` **hour?**: `number`
 
-##### millisecond?
-
-> `readonly` `optional` **millisecond?**: `number`
+0 to 23.
 
 ##### minute?
 
 > `readonly` `optional` **minute?**: `number`
 
+0 to 59.
+
 ##### month?
 
 > `readonly` `optional` **month?**: `number`
+
+1 to 12, spec-native. January is 1.
 
 ##### offsetMinutes?
 
 > `readonly` `optional` **offsetMinutes?**: `number`
 
+Signed minutes from UTC, -1439 to 1439. ABSENT means the offset is unknown.
+It never means zero, and it is never filled in from the host zone.
+
 ##### second?
 
 > `readonly` `optional` **second?**: `number`
 
+0 to 59. Leap seconds are not representable.
+
 ##### year?
 
 > `readonly` `optional` **year?**: `number`
+
+Four digits, 1000 to 9999. Two-digit years are never interpreted.
 
 ***
 
@@ -12653,7 +12666,7 @@ const medicare: Delimiters = {
 
 ### Derive999Options
 
-Options for [derive999Spec](#derive999spec).
+Options for [derive999Input](#derive999input).
 
 #### Example
 
@@ -12674,7 +12687,7 @@ const options: Derive999Options = {
 
 ##### envelope
 
-> `readonly` **envelope**: [`Build999EnvelopeSpec`](#build999envelopespec)
+> `readonly` **envelope**: [`Build999EnvelopeInput`](#build999envelopeinput)
 
 The envelope of the 999 itself: its own parties, date, time and control numbers.
 
@@ -12686,7 +12699,7 @@ Which functional group of the interchange to acknowledge, from 0. Defaults to 0.
 
 ***
 
-### FunctionalGroupSpec
+### FunctionalGroupInput
 
 A single GS..GE functional group. The builder emits the GS header, each
 transaction set, then `GE{count}{control}` with GE-01 (the transaction
@@ -12695,7 +12708,7 @@ count) computed for you.
 #### Example
 
 ```ts
-const group: FunctionalGroupSpec = {
+const group: FunctionalGroupInput = {
   functionalIdCode: "HC",
   groupControlNumber: "1",
   versionRelease: "005010X222A2",
@@ -12749,7 +12762,7 @@ GS-07 - responsible agency code. Defaults to `"X"` (ASC X12).
 
 ##### transactions
 
-> `readonly` **transactions**: readonly [`TransactionSetSpec`](#transactionsetspec)[]
+> `readonly` **transactions**: readonly [`TransactionSetInput`](#transactionsetinput)[]
 
 The ordered ST..SE transaction sets inside this group.
 
@@ -12859,7 +12872,7 @@ iea.elements[2];    // raw text of IEA-02 (post-element-split, pre-?-unescape)
 
 ***
 
-### InterchangeSpec
+### InterchangeInput
 
 The top-level spec for "./build-interchange.js".buildInterchange.
 The required fields name the interchange identity; everything else has a
@@ -12869,7 +12882,7 @@ indicator, `00501` version).
 #### Example
 
 ```ts
-const spec: InterchangeSpec = {
+const spec: InterchangeInput = {
   senderId: "SENDER",
   receiverId: "RECEIVER",
   interchangeDate: "250101",
@@ -12895,7 +12908,7 @@ Element separator (ISA byte 4). Default `"*"`.
 
 ##### groups
 
-> `readonly` **groups**: readonly [`FunctionalGroupSpec`](#functionalgroupspec)[]
+> `readonly` **groups**: readonly [`FunctionalGroupInput`](#functionalgroupinput)[]
 
 The ordered GS..GE functional groups inside this interchange.
 
@@ -13211,13 +13224,19 @@ ta1.elements[1];    // raw text of TA1-01 (post-element-split, pre-?-unescape)
 
 ***
 
-### ToDateOptions
+### ~~ToDateOptions~~
 
 The one option [toDate](#todate) takes, and the only way a zone reaches it.
 
 `assumeOffsetMinutes` is signed minutes east of UTC, so `0` means "treat this
 calendar day as UTC" and `-300` means UTC-5. It is the caller stating a fact
 this library does not have; without it there is no instant to return.
+
+#### Deprecated
+
+[toDate](#todate) is deprecated: pass [toObject](#toobject)'s parts,
+with their `offsetMinutes`, to `toInstant` from `@cosyte/dates`. This type
+is removed in the next minor release.
 
 #### Example
 
@@ -13230,22 +13249,22 @@ toDate({ formatQualifier: "D8", value: "20260601" }, easternStandard);
 
 #### Properties
 
-##### assumeOffsetMinutes?
+##### ~~assumeOffsetMinutes?~~
 
 > `readonly` `optional` **assumeOffsetMinutes?**: `number`
 
 ***
 
-### TransactionSetSpec
+### TransactionSetInput
 
 A single ST..SE transaction set. The builder emits `ST{idCode}{control}`,
-then each body [SegmentSpec](#segmentspec), then `SE{count}{control}` with the
+then each body [SegmentInput](#segmentinput), then `SE{count}{control}` with the
 segment count (ST..SE inclusive) computed for you.
 
 #### Example
 
 ```ts
-const tx: TransactionSetSpec = {
+const tx: TransactionSetInput = {
   transactionSetIdCode: "837",
   transactionSetControlNumber: "0001",
   implementationConventionReference: "005010X222A2",
@@ -13263,7 +13282,7 @@ ST-03 - implementation convention reference (optional, e.g. `"005010X222A2"`).
 
 ##### segments
 
-> `readonly` **segments**: readonly [`SegmentSpec`](#segmentspec)[]
+> `readonly` **segments**: readonly [`SegmentInput`](#segmentinput)[]
 
 Body segments between ST and SE (excludes ST and SE themselves).
 
@@ -16779,8 +16798,8 @@ absent, so a reader never has to distinguish "no field" from "no claim".
 #### Example
 
 ```ts
-import { profiles } from "@cosyte/x12";
-const d = profiles.bcbsCommon.describe();
+import { x12Profiles } from "@cosyte/x12";
+const d = x12Profiles.bcbsCommon.describe();
 d.relaxes[0]?.conformance; // "permitted" | "not-permitted" | "undetermined"
 ```
 
@@ -16979,18 +16998,18 @@ The decoded decimal, or `undefined` for both non-`"decoded"` states.
 
 ### X12DecimalWarningSink
 
-Where [elementDecimal](#elementdecimal) / [elementDecimalOrZero](#elementdecimalorzero) put an
-`X12_UNPARSEABLE_DECIMAL` warning, and the segment-level position it is
-anchored to. The helpers add the failing `elementIndex` themselves, so a
+Where [elementDecimal](#elementdecimal) puts an `X12_UNPARSEABLE_DECIMAL` warning, and
+the segment-level position it is anchored to. The helper adds the failing
+`elementIndex` itself, so a
 caller passes the position of the SEGMENT it is decoding and never has to
 remember to narrow it per element.
 
 #### Example
 
 ```ts
-import { elementDecimalOrZero, type X12DecimalWarningSink } from "@cosyte/x12";
+import { elementDecimal, type X12DecimalWarningSink } from "@cosyte/x12";
 const sink: X12DecimalWarningSink = { warnings, position: { segmentIndex: 3 } };
-elementDecimalOrZero(seg, 2, delim, sink);
+elementDecimal(seg, 2, delim, sink);
 ```
 
 #### Properties
@@ -17021,8 +17040,8 @@ scope is in exactly one of the two, in parse order.
 #### Example
 
 ```ts
-import { deriveTA1Spec, parseX12 } from "@cosyte/x12";
-const { spec, reported, unreported } = deriveTA1Spec(parseX12(raw));
+import { deriveTA1Input, parseX12 } from "@cosyte/x12";
+const { spec, reported, unreported } = deriveTA1Input(parseX12(raw));
 ```
 
 #### Type Parameters
@@ -17490,7 +17509,7 @@ r.value;     // "GRP0001", synthetic
 A decoded Service Type Code (EB-03, X12 external code source 1365). The
 verbatim code is always preserved; `description` is `undefined`, because
 the Service Type list ships no description text (its redistribution record
-is `"licence-required"`). Call `lookupServiceType(st.code, { descriptions })`
+is `"license-required"`). Call `lookupServiceType(st.code, { descriptions })`
 with a table you hold to show your own text.
 
 #### Example
@@ -18609,7 +18628,7 @@ EQ-01 - one or more requested Service Type Codes (a repeating element).
 A requested Service Type Code (EQ-01, X12 external code source 1365). The
 verbatim `code` is ALWAYS preserved; `description` is `undefined`, because
 the Service Type list ships no description text (its redistribution record
-is `"licence-required"`). Call `lookupServiceType(st.code, { descriptions })`
+is `"license-required"`). Call `lookupServiceType(st.code, { descriptions })`
 with a table you hold to show your own text.
 
 #### Example
@@ -19732,15 +19751,15 @@ t.referenceId;          // e.g. "PREM-202606" (verbatim)
 
 ### X12Profile
 
-A readonly, frozen profile produced by `defineProfile()`. Mirrors the
+A readonly, frozen profile produced by `defineX12Profile()`. Mirrors the
 locked hl7 `Profile` shape (name / description / lineage) plus X12's
 `quirks` axis and a structured `describe()`.
 
 #### Example
 
 ```ts
-import { parseX12, profiles } from "@cosyte/x12";
-const ix = parseX12(raw, { profile: profiles.availity });
+import { parseX12, x12Profiles } from "@cosyte/x12";
+const ix = parseX12(raw, { profile: x12Profiles.availity });
 ix.profile?.name;          // "availity"
 ix.profile?.describe().adds.length;
 ```
@@ -19785,8 +19804,8 @@ all three are empty.
 #### Example
 
 ```ts
-import { profiles } from "@cosyte/x12";
-const { notPermitted } = profiles.availity.describe().conformance;
+import { x12Profiles } from "@cosyte/x12";
+const { notPermitted } = x12Profiles.availity.describe().conformance;
 notPermitted.map((q) => q.id); // quirks 45 CFR 162.915 forbids requiring
 ```
 
@@ -19828,8 +19847,8 @@ answered by `conformance` alone, and its default answer is "undetermined".
 #### Example
 
 ```ts
-import { profiles } from "@cosyte/x12";
-const d = profiles.availity.describe();
+import { x12Profiles } from "@cosyte/x12";
+const d = x12Profiles.availity.describe();
 d.adds.map((q) => q.id);          // ["payer-loop-ref-2u", "service-line-ref-f8"]
 d.adds.map((q) => q.conformance); // ["undetermined", "undetermined"]
 d.expectedWarnings;               // readonly X12WarningCode[]
@@ -19874,6 +19893,52 @@ Sorted, de-duplicated union of every quirk's `expectedWarnings`.
 ##### requires
 
 > `readonly` **requires**: readonly [`X12ClassifiedQuirk`](#x12classifiedquirk)[]
+
+***
+
+### X12ProfileInput
+
+Input accepted by `defineX12Profile()`. Every field except `name` is
+optional; `extends` composes parent profiles (lineage + quirks merge) the
+same way hl7's `extends` does.
+
+#### Example
+
+```ts
+import { defineX12Profile, x12Profiles, type X12ProfileInput } from "@cosyte/x12";
+const spec: X12ProfileInput = {
+  name: "my-bcbs-regional",
+  extends: x12Profiles.bcbsCommon,
+  quirks: [
+    {
+      id: "service-line-ref-f8",
+      effect: "adds",
+      summary: "Service line carries a REF*F8 original-reference identifier.",
+      fixture: "remit/835-availity-quirk.edi",
+      sourceCategory: "regional BCBS 835 companion guide",
+    },
+  ],
+};
+const profile = defineX12Profile(spec);
+```
+
+#### Properties
+
+##### description?
+
+> `readonly` `optional` **description?**: `string`
+
+##### extends?
+
+> `readonly` `optional` **extends?**: [`X12Profile`](#x12profile) \| readonly [`X12Profile`](#x12profile)[]
+
+##### name
+
+> `readonly` **name**: `string`
+
+##### quirks?
+
+> `readonly` `optional` **quirks?**: readonly [`X12ProfileQuirk`](#x12profilequirk)[]
 
 ***
 
@@ -19959,52 +20024,6 @@ One-line human summary. NEVER contains PHI - describes structure only.
 
 ***
 
-### X12ProfileSpec
-
-Input accepted by `defineProfile()`. Every field except `name` is
-optional; `extends` composes parent profiles (lineage + quirks merge) the
-same way hl7's `extends` does.
-
-#### Example
-
-```ts
-import { defineProfile, profiles, type X12ProfileSpec } from "@cosyte/x12";
-const spec: X12ProfileSpec = {
-  name: "my-bcbs-regional",
-  extends: profiles.bcbsCommon,
-  quirks: [
-    {
-      id: "service-line-ref-f8",
-      effect: "adds",
-      summary: "Service line carries a REF*F8 original-reference identifier.",
-      fixture: "remit/835-availity-quirk.edi",
-      sourceCategory: "regional BCBS 835 companion guide",
-    },
-  ],
-};
-const profile = defineProfile(spec);
-```
-
-#### Properties
-
-##### description?
-
-> `readonly` `optional` **description?**: `string`
-
-##### extends?
-
-> `readonly` `optional` **extends?**: [`X12Profile`](#x12profile) \| readonly [`X12Profile`](#x12profile)[]
-
-##### name
-
-> `readonly` **name**: `string`
-
-##### quirks?
-
-> `readonly` `optional` **quirks?**: readonly [`X12ProfileQuirk`](#x12profilequirk)[]
-
-***
-
 ### X12RemitAddress
 
 Decoded N3 + N4 address block attached to a party. `lines` is the N3
@@ -20059,7 +20078,7 @@ triples (reason code + amount + optional quantity) all under the same
 = provider write-off; `PR` = patient owes; `OA` / `PI` = other / payer
 edit. `reasonCode` is the CARC value (verbatim); `reasonDescription`
 is `undefined`, because the CARC list ships no description text (its
-redistribution record is `"licence-required"`). To show your own text,
+redistribution record is `"license-required"`). To show your own text,
 call `lookupCarc(a.reasonCode, { descriptions })` with a table you hold.
 
 #### Example
@@ -20767,7 +20786,7 @@ The top-level result returned by "./get-835.js".get835. Carries
 the payment header (BPR), the trace (TRN), payer + payee identification
 (Loop 1000A/1000B), every claim payment loop (Loop 2100 → Loop 2110),
 provider-level adjustments (PLB), and every warning surfaced during the
-walk - including the safety-critical "../../parser/warnings.js".WARNING\_CODES.X12\_835\_REMIT\_BALANCE\_MISMATCH.
+walk - including the safety-critical "../../parser/warnings.js".X12\_WARNING\_CODES.X12\_835\_REMIT\_BALANCE\_MISMATCH.
 
 #### Example
 
@@ -21143,7 +21162,7 @@ Pairs a **CSCC** (Claim Status Category Code, X12 source 507) with a
 **CSC** (Claim Status Code, X12 source 508) and the responsible entity.
 The verbatim codes are always preserved. `categoryDescription` and
 `statusDescription` are `undefined`, because neither list ships description
-text (both redistribution records are `"licence-required"`); call
+text (both redistribution records are `"license-required"`); call
 `lookupClaimStatusCategory` and `lookupClaimStatus` with your own
 `descriptions` table to show your own text.
 
@@ -22197,8 +22216,9 @@ are reachable from a row without a second hand-maintained list.
 `directions` states what is implemented and NEVER implies the other
 direction: a transaction this package only reads carries `["read"]` alone.
 
-`tr3` is `null` only where no implementation guide identifier names the
-document at all, and `note` then says why.
+`tr3` is absent only where no implementation guide identifier names the
+document at all, and `note` then says why. An absent value is an omitted
+key: no row holds `null` or a key set to `undefined`.
 
 #### Example
 
@@ -22232,11 +22252,11 @@ Identifiers 45 CFR 162.920 names for this transaction; empty iff `not-adopted`.
 
 The directions actually implemented. Never empty.
 
-##### note
+##### note?
 
-> `readonly` **note**: `string` \| `null`
+> `readonly` `optional` **note?**: `string`
 
-Why this row is not the simple case, where it is not. Never an empty string.
+Why this row is not the simple case; absent where it is. Never an empty string.
 
 ##### title
 
@@ -22244,11 +22264,11 @@ Why this row is not the simple case, where it is not. Never an empty string.
 
 Human-readable document title. Never empty.
 
-##### tr3
+##### tr3?
 
-> `readonly` **tr3**: `string` \| `null`
+> `readonly` `optional` **tr3?**: `string`
 
-The identifier this package implements, errata suffix included.
+The identifier this package implements, errata suffix included; absent where none names it.
 
 ##### transaction
 
@@ -22256,11 +22276,11 @@ The identifier this package implements, errata suffix included.
 
 Transaction set number, spelled as this package's export names spell it.
 
-##### variant
+##### variant?
 
-> `readonly` **variant**: `string` \| `null`
+> `readonly` `optional` **variant?**: `string`
 
-The variant within that transaction, or `null` where there is only one.
+The variant within that transaction; absent where there is only one.
 
 ***
 
@@ -22381,9 +22401,1929 @@ const code: Attachment275BuildErrorCode = "X12_275_BUILD_NO_ATTACHMENT";
 
 ***
 
-### Build837ServiceLineSpec
+### ~~Build270AddressSpec~~
 
-> **Build837ServiceLineSpec** = [`Build837ServiceLineProfessionalSpec`](#build837servicelineprofessionalspec) \| [`Build837ServiceLineInstitutionalSpec`](#build837servicelineinstitutionalspec) \| [`Build837ServiceLineDentalSpec`](#build837servicelinedentalspec)
+> **Build270AddressSpec** = [`Build270AddressInput`](#build270addressinput)
+
+The former name of [Build270AddressInput](#build270addressinput).
+
+#### Deprecated
+
+Use `Build270AddressInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build270DateSpec~~
+
+> **Build270DateSpec** = [`Build270DateInput`](#build270dateinput)
+
+The former name of [Build270DateInput](#build270dateinput).
+
+#### Deprecated
+
+Use `Build270DateInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build270DependentSpec~~
+
+> **Build270DependentSpec** = [`Build270DependentInput`](#build270dependentinput)
+
+The former name of [Build270DependentInput](#build270dependentinput).
+
+#### Deprecated
+
+Use `Build270DependentInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build270EnvelopeSpec~~
+
+> **Build270EnvelopeSpec** = [`Build270EnvelopeInput`](#build270envelopeinput)
+
+The former name of [Build270EnvelopeInput](#build270envelopeinput).
+
+#### Deprecated
+
+Use `Build270EnvelopeInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build270HeaderSpec~~
+
+> **Build270HeaderSpec** = [`Build270HeaderInput`](#build270headerinput)
+
+The former name of [Build270HeaderInput](#build270headerinput).
+
+#### Deprecated
+
+Use `Build270HeaderInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build270InformationReceiverSpec~~
+
+> **Build270InformationReceiverSpec** = [`Build270InformationReceiverInput`](#build270informationreceiverinput)
+
+The former name of [Build270InformationReceiverInput](#build270informationreceiverinput).
+
+#### Deprecated
+
+Use `Build270InformationReceiverInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build270InformationSourceSpec~~
+
+> **Build270InformationSourceSpec** = [`Build270InformationSourceInput`](#build270informationsourceinput)
+
+The former name of [Build270InformationSourceInput](#build270informationsourceinput).
+
+#### Deprecated
+
+Use `Build270InformationSourceInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build270InquirySpec~~
+
+> **Build270InquirySpec** = [`Build270InquiryInput`](#build270inquiryinput)
+
+The former name of [Build270InquiryInput](#build270inquiryinput).
+
+#### Deprecated
+
+Use `Build270InquiryInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build270NameSpec~~
+
+> **Build270NameSpec** = [`Build270NameInput`](#build270nameinput)
+
+The former name of [Build270NameInput](#build270nameinput).
+
+#### Deprecated
+
+Use `Build270NameInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build270ProcedureSpec~~
+
+> **Build270ProcedureSpec** = [`Build270ProcedureInput`](#build270procedureinput)
+
+The former name of [Build270ProcedureInput](#build270procedureinput).
+
+#### Deprecated
+
+Use `Build270ProcedureInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build270ReferenceSpec~~
+
+> **Build270ReferenceSpec** = [`Build270ReferenceInput`](#build270referenceinput)
+
+The former name of [Build270ReferenceInput](#build270referenceinput).
+
+#### Deprecated
+
+Use `Build270ReferenceInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build270ServiceTypeSpec~~
+
+> **Build270ServiceTypeSpec** = [`Build270ServiceTypeInput`](#build270servicetypeinput)
+
+The former name of [Build270ServiceTypeInput](#build270servicetypeinput).
+
+#### Deprecated
+
+Use `Build270ServiceTypeInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build270Spec~~
+
+> **Build270Spec** = [`Build270Input`](#build270input)
+
+The former name of [Build270Input](#build270input).
+
+#### Deprecated
+
+Use `Build270Input`. This name is removed in the next minor release.
+
+***
+
+### ~~Build270SubscriberSpec~~
+
+> **Build270SubscriberSpec** = [`Build270SubscriberInput`](#build270subscriberinput)
+
+The former name of [Build270SubscriberInput](#build270subscriberinput).
+
+#### Deprecated
+
+Use `Build270SubscriberInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build270TraceSpec~~
+
+> **Build270TraceSpec** = [`Build270TraceInput`](#build270traceinput)
+
+The former name of [Build270TraceInput](#build270traceinput).
+
+#### Deprecated
+
+Use `Build270TraceInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build271AddressSpec~~
+
+> **Build271AddressSpec** = [`Build271AddressInput`](#build271addressinput)
+
+The former name of [Build271AddressInput](#build271addressinput).
+
+#### Deprecated
+
+Use `Build271AddressInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build271BenefitSpec~~
+
+> **Build271BenefitSpec** = [`Build271BenefitInput`](#build271benefitinput)
+
+The former name of [Build271BenefitInput](#build271benefitinput).
+
+#### Deprecated
+
+Use `Build271BenefitInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build271DateSpec~~
+
+> **Build271DateSpec** = [`Build271DateInput`](#build271dateinput)
+
+The former name of [Build271DateInput](#build271dateinput).
+
+#### Deprecated
+
+Use `Build271DateInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build271DependentSpec~~
+
+> **Build271DependentSpec** = [`Build271DependentInput`](#build271dependentinput)
+
+The former name of [Build271DependentInput](#build271dependentinput).
+
+#### Deprecated
+
+Use `Build271DependentInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build271EntitySpec~~
+
+> **Build271EntitySpec** = [`Build271EntityInput`](#build271entityinput)
+
+The former name of [Build271EntityInput](#build271entityinput).
+
+#### Deprecated
+
+Use `Build271EntityInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build271EnvelopeSpec~~
+
+> **Build271EnvelopeSpec** = [`Build271EnvelopeInput`](#build271envelopeinput)
+
+The former name of [Build271EnvelopeInput](#build271envelopeinput).
+
+#### Deprecated
+
+Use `Build271EnvelopeInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build271HeaderSpec~~
+
+> **Build271HeaderSpec** = [`Build271HeaderInput`](#build271headerinput)
+
+The former name of [Build271HeaderInput](#build271headerinput).
+
+#### Deprecated
+
+Use `Build271HeaderInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build271InformationReceiverSpec~~
+
+> **Build271InformationReceiverSpec** = [`Build271InformationReceiverInput`](#build271informationreceiverinput)
+
+The former name of [Build271InformationReceiverInput](#build271informationreceiverinput).
+
+#### Deprecated
+
+Use `Build271InformationReceiverInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build271InformationSourceSpec~~
+
+> **Build271InformationSourceSpec** = [`Build271InformationSourceInput`](#build271informationsourceinput)
+
+The former name of [Build271InformationSourceInput](#build271informationsourceinput).
+
+#### Deprecated
+
+Use `Build271InformationSourceInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build271MemberSpec~~
+
+> **Build271MemberSpec** = [`Build271MemberInput`](#build271memberinput)
+
+The former name of [Build271MemberInput](#build271memberinput).
+
+#### Deprecated
+
+Use `Build271MemberInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build271ProcedureSpec~~
+
+> **Build271ProcedureSpec** = [`Build271ProcedureInput`](#build271procedureinput)
+
+The former name of [Build271ProcedureInput](#build271procedureinput).
+
+#### Deprecated
+
+Use `Build271ProcedureInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build271ReferenceSpec~~
+
+> **Build271ReferenceSpec** = [`Build271ReferenceInput`](#build271referenceinput)
+
+The former name of [Build271ReferenceInput](#build271referenceinput).
+
+#### Deprecated
+
+Use `Build271ReferenceInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build271ServiceTypeSpec~~
+
+> **Build271ServiceTypeSpec** = [`Build271ServiceTypeInput`](#build271servicetypeinput)
+
+The former name of [Build271ServiceTypeInput](#build271servicetypeinput).
+
+#### Deprecated
+
+Use `Build271ServiceTypeInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build271Spec~~
+
+> **Build271Spec** = [`Build271Input`](#build271input)
+
+The former name of [Build271Input](#build271input).
+
+#### Deprecated
+
+Use `Build271Input`. This name is removed in the next minor release.
+
+***
+
+### ~~Build271SubscriberSpec~~
+
+> **Build271SubscriberSpec** = [`Build271SubscriberInput`](#build271subscriberinput)
+
+The former name of [Build271SubscriberInput](#build271subscriberinput).
+
+#### Deprecated
+
+Use `Build271SubscriberInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build271TraceSpec~~
+
+> **Build271TraceSpec** = [`Build271TraceInput`](#build271traceinput)
+
+The former name of [Build271TraceInput](#build271traceinput).
+
+#### Deprecated
+
+Use `Build271TraceInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build275AttachmentSpec~~
+
+> **Build275AttachmentSpec** = [`Build275AttachmentInput`](#build275attachmentinput)
+
+The former name of [Build275AttachmentInput](#build275attachmentinput).
+
+#### Deprecated
+
+Use `Build275AttachmentInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build275BeginningSpec~~
+
+> **Build275BeginningSpec** = [`Build275BeginningInput`](#build275beginninginput)
+
+The former name of [Build275BeginningInput](#build275beginninginput).
+
+#### Deprecated
+
+Use `Build275BeginningInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build275EntitySpec~~
+
+> **Build275EntitySpec** = [`Build275EntityInput`](#build275entityinput)
+
+The former name of [Build275EntityInput](#build275entityinput).
+
+#### Deprecated
+
+Use `Build275EntityInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build275EnvelopeSpec~~
+
+> **Build275EnvelopeSpec** = [`Build275EnvelopeInput`](#build275envelopeinput)
+
+The former name of [Build275EnvelopeInput](#build275envelopeinput).
+
+#### Deprecated
+
+Use `Build275EnvelopeInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build275LineSpec~~
+
+> **Build275LineSpec** = [`Build275LineInput`](#build275lineinput)
+
+The former name of [Build275LineInput](#build275lineinput).
+
+#### Deprecated
+
+Use `Build275LineInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build275ReferenceSpec~~
+
+> **Build275ReferenceSpec** = [`Build275ReferenceInput`](#build275referenceinput)
+
+The former name of [Build275ReferenceInput](#build275referenceinput).
+
+#### Deprecated
+
+Use `Build275ReferenceInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build275Spec~~
+
+> **Build275Spec** = [`Build275Input`](#build275input)
+
+The former name of [Build275Input](#build275input).
+
+#### Deprecated
+
+Use `Build275Input`. This name is removed in the next minor release.
+
+***
+
+### ~~Build275StatusCodeSpec~~
+
+> **Build275StatusCodeSpec** = [`Build275StatusCodeInput`](#build275statuscodeinput)
+
+The former name of [Build275StatusCodeInput](#build275statuscodeinput).
+
+#### Deprecated
+
+Use `Build275StatusCodeInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build275StatusSpec~~
+
+> **Build275StatusSpec** = [`Build275StatusInput`](#build275statusinput)
+
+The former name of [Build275StatusInput](#build275statusinput).
+
+#### Deprecated
+
+Use `Build275StatusInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build275TraceSpec~~
+
+> **Build275TraceSpec** = [`Build275TraceInput`](#build275traceinput)
+
+The former name of [Build275TraceInput](#build275traceinput).
+
+#### Deprecated
+
+Use `Build275TraceInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build276AmountSpec~~
+
+> **Build276AmountSpec** = [`Build276AmountInput`](#build276amountinput)
+
+The former name of [Build276AmountInput](#build276amountinput).
+
+#### Deprecated
+
+Use `Build276AmountInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build276ClaimSpec~~
+
+> **Build276ClaimSpec** = [`Build276ClaimInput`](#build276claiminput)
+
+The former name of [Build276ClaimInput](#build276claiminput).
+
+#### Deprecated
+
+Use `Build276ClaimInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build276DateSpec~~
+
+> **Build276DateSpec** = [`Build276DateInput`](#build276dateinput)
+
+The former name of [Build276DateInput](#build276dateinput).
+
+#### Deprecated
+
+Use `Build276DateInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build276DependentSpec~~
+
+> **Build276DependentSpec** = [`Build276DependentInput`](#build276dependentinput)
+
+The former name of [Build276DependentInput](#build276dependentinput).
+
+#### Deprecated
+
+Use `Build276DependentInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build276EnvelopeSpec~~
+
+> **Build276EnvelopeSpec** = [`Build276EnvelopeInput`](#build276envelopeinput)
+
+The former name of [Build276EnvelopeInput](#build276envelopeinput).
+
+#### Deprecated
+
+Use `Build276EnvelopeInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build276HeaderSpec~~
+
+> **Build276HeaderSpec** = [`Build276HeaderInput`](#build276headerinput)
+
+The former name of [Build276HeaderInput](#build276headerinput).
+
+#### Deprecated
+
+Use `Build276HeaderInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build276InformationReceiverSpec~~
+
+> **Build276InformationReceiverSpec** = [`Build276InformationReceiverInput`](#build276informationreceiverinput)
+
+The former name of [Build276InformationReceiverInput](#build276informationreceiverinput).
+
+#### Deprecated
+
+Use `Build276InformationReceiverInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build276InformationSourceSpec~~
+
+> **Build276InformationSourceSpec** = [`Build276InformationSourceInput`](#build276informationsourceinput)
+
+The former name of [Build276InformationSourceInput](#build276informationsourceinput).
+
+#### Deprecated
+
+Use `Build276InformationSourceInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build276NameSpec~~
+
+> **Build276NameSpec** = [`Build276NameInput`](#build276nameinput)
+
+The former name of [Build276NameInput](#build276nameinput).
+
+#### Deprecated
+
+Use `Build276NameInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build276ProcedureSpec~~
+
+> **Build276ProcedureSpec** = [`Build276ProcedureInput`](#build276procedureinput)
+
+The former name of [Build276ProcedureInput](#build276procedureinput).
+
+#### Deprecated
+
+Use `Build276ProcedureInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build276ProviderSpec~~
+
+> **Build276ProviderSpec** = [`Build276ProviderInput`](#build276providerinput)
+
+The former name of [Build276ProviderInput](#build276providerinput).
+
+#### Deprecated
+
+Use `Build276ProviderInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build276ReferenceSpec~~
+
+> **Build276ReferenceSpec** = [`Build276ReferenceInput`](#build276referenceinput)
+
+The former name of [Build276ReferenceInput](#build276referenceinput).
+
+#### Deprecated
+
+Use `Build276ReferenceInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build276ServiceLineSpec~~
+
+> **Build276ServiceLineSpec** = [`Build276ServiceLineInput`](#build276servicelineinput)
+
+The former name of [Build276ServiceLineInput](#build276servicelineinput).
+
+#### Deprecated
+
+Use `Build276ServiceLineInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build276Spec~~
+
+> **Build276Spec** = [`Build276Input`](#build276input)
+
+The former name of [Build276Input](#build276input).
+
+#### Deprecated
+
+Use `Build276Input`. This name is removed in the next minor release.
+
+***
+
+### ~~Build276SubscriberSpec~~
+
+> **Build276SubscriberSpec** = [`Build276SubscriberInput`](#build276subscriberinput)
+
+The former name of [Build276SubscriberInput](#build276subscriberinput).
+
+#### Deprecated
+
+Use `Build276SubscriberInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build276TraceSpec~~
+
+> **Build276TraceSpec** = [`Build276TraceInput`](#build276traceinput)
+
+The former name of [Build276TraceInput](#build276traceinput).
+
+#### Deprecated
+
+Use `Build276TraceInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build277ClaimSpec~~
+
+> **Build277ClaimSpec** = [`Build277ClaimInput`](#build277claiminput)
+
+The former name of [Build277ClaimInput](#build277claiminput).
+
+#### Deprecated
+
+Use `Build277ClaimInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build277DateSpec~~
+
+> **Build277DateSpec** = [`Build277DateInput`](#build277dateinput)
+
+The former name of [Build277DateInput](#build277dateinput).
+
+#### Deprecated
+
+Use `Build277DateInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build277DependentSpec~~
+
+> **Build277DependentSpec** = [`Build277DependentInput`](#build277dependentinput)
+
+The former name of [Build277DependentInput](#build277dependentinput).
+
+#### Deprecated
+
+Use `Build277DependentInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build277EntitySpec~~
+
+> **Build277EntitySpec** = [`Build277EntityInput`](#build277entityinput)
+
+The former name of [Build277EntityInput](#build277entityinput).
+
+#### Deprecated
+
+Use `Build277EntityInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build277EnvelopeSpec~~
+
+> **Build277EnvelopeSpec** = [`Build277EnvelopeInput`](#build277envelopeinput)
+
+The former name of [Build277EnvelopeInput](#build277envelopeinput).
+
+#### Deprecated
+
+Use `Build277EnvelopeInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build277InformationReceiverSpec~~
+
+> **Build277InformationReceiverSpec** = [`Build277InformationReceiverInput`](#build277informationreceiverinput)
+
+The former name of [Build277InformationReceiverInput](#build277informationreceiverinput).
+
+#### Deprecated
+
+Use `Build277InformationReceiverInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build277InformationSourceSpec~~
+
+> **Build277InformationSourceSpec** = [`Build277InformationSourceInput`](#build277informationsourceinput)
+
+The former name of [Build277InformationSourceInput](#build277informationsourceinput).
+
+#### Deprecated
+
+Use `Build277InformationSourceInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build277MemberSpec~~
+
+> **Build277MemberSpec** = [`Build277MemberInput`](#build277memberinput)
+
+The former name of [Build277MemberInput](#build277memberinput).
+
+#### Deprecated
+
+Use `Build277MemberInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build277ProviderSpec~~
+
+> **Build277ProviderSpec** = [`Build277ProviderInput`](#build277providerinput)
+
+The former name of [Build277ProviderInput](#build277providerinput).
+
+#### Deprecated
+
+Use `Build277ProviderInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build277ReferenceSpec~~
+
+> **Build277ReferenceSpec** = [`Build277ReferenceInput`](#build277referenceinput)
+
+The former name of [Build277ReferenceInput](#build277referenceinput).
+
+#### Deprecated
+
+Use `Build277ReferenceInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build277RfaiAmountSpec~~
+
+> **Build277RfaiAmountSpec** = [`Build277RfaiAmountInput`](#build277rfaiamountinput)
+
+The former name of [Build277RfaiAmountInput](#build277rfaiamountinput).
+
+#### Deprecated
+
+Use `Build277RfaiAmountInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build277RfaiDateSpec~~
+
+> **Build277RfaiDateSpec** = [`Build277RfaiDateInput`](#build277rfaidateinput)
+
+The former name of [Build277RfaiDateInput](#build277rfaidateinput).
+
+#### Deprecated
+
+Use `Build277RfaiDateInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build277RfaiEntitySpec~~
+
+> **Build277RfaiEntitySpec** = [`Build277RfaiEntityInput`](#build277rfaientityinput)
+
+The former name of [Build277RfaiEntityInput](#build277rfaientityinput).
+
+#### Deprecated
+
+Use `Build277RfaiEntityInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build277RfaiEnvelopeSpec~~
+
+> **Build277RfaiEnvelopeSpec** = [`Build277RfaiEnvelopeInput`](#build277rfaienvelopeinput)
+
+The former name of [Build277RfaiEnvelopeInput](#build277rfaienvelopeinput).
+
+#### Deprecated
+
+Use `Build277RfaiEnvelopeInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build277RfaiHeaderSpec~~
+
+> **Build277RfaiHeaderSpec** = [`Build277RfaiHeaderInput`](#build277rfaiheaderinput)
+
+The former name of [Build277RfaiHeaderInput](#build277rfaiheaderinput).
+
+#### Deprecated
+
+Use `Build277RfaiHeaderInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build277RfaiLevelSpec~~
+
+> **Build277RfaiLevelSpec** = [`Build277RfaiLevelInput`](#build277rfailevelinput)
+
+The former name of [Build277RfaiLevelInput](#build277rfailevelinput).
+
+#### Deprecated
+
+Use `Build277RfaiLevelInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build277RfaiQuantitySpec~~
+
+> **Build277RfaiQuantitySpec** = [`Build277RfaiQuantityInput`](#build277rfaiquantityinput)
+
+The former name of [Build277RfaiQuantityInput](#build277rfaiquantityinput).
+
+#### Deprecated
+
+Use `Build277RfaiQuantityInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build277RfaiReferenceSpec~~
+
+> **Build277RfaiReferenceSpec** = [`Build277RfaiReferenceInput`](#build277rfaireferenceinput)
+
+The former name of [Build277RfaiReferenceInput](#build277rfaireferenceinput).
+
+#### Deprecated
+
+Use `Build277RfaiReferenceInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build277RfaiRequestSpec~~
+
+> **Build277RfaiRequestSpec** = [`Build277RfaiRequestInput`](#build277rfairequestinput)
+
+The former name of [Build277RfaiRequestInput](#build277rfairequestinput).
+
+#### Deprecated
+
+Use `Build277RfaiRequestInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build277RfaiServiceLineSpec~~
+
+> **Build277RfaiServiceLineSpec** = [`Build277RfaiServiceLineInput`](#build277rfaiservicelineinput)
+
+The former name of [Build277RfaiServiceLineInput](#build277rfaiservicelineinput).
+
+#### Deprecated
+
+Use `Build277RfaiServiceLineInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build277RfaiServiceSpec~~
+
+> **Build277RfaiServiceSpec** = [`Build277RfaiServiceInput`](#build277rfaiserviceinput)
+
+The former name of [Build277RfaiServiceInput](#build277rfaiserviceinput).
+
+#### Deprecated
+
+Use `Build277RfaiServiceInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build277RfaiSpec~~
+
+> **Build277RfaiSpec** = [`Build277RfaiInput`](#build277rfaiinput)
+
+The former name of [Build277RfaiInput](#build277rfaiinput).
+
+#### Deprecated
+
+Use `Build277RfaiInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build277RfaiStatusCodeSpec~~
+
+> **Build277RfaiStatusCodeSpec** = [`Build277RfaiStatusCodeInput`](#build277rfaistatuscodeinput)
+
+The former name of [Build277RfaiStatusCodeInput](#build277rfaistatuscodeinput).
+
+#### Deprecated
+
+Use `Build277RfaiStatusCodeInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build277RfaiStatusSpec~~
+
+> **Build277RfaiStatusSpec** = [`Build277RfaiStatusInput`](#build277rfaistatusinput)
+
+The former name of [Build277RfaiStatusInput](#build277rfaistatusinput).
+
+#### Deprecated
+
+Use `Build277RfaiStatusInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build277RfaiTraceSpec~~
+
+> **Build277RfaiTraceSpec** = [`Build277RfaiTraceInput`](#build277rfaitraceinput)
+
+The former name of [Build277RfaiTraceInput](#build277rfaitraceinput).
+
+#### Deprecated
+
+Use `Build277RfaiTraceInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build277ServiceLineSpec~~
+
+> **Build277ServiceLineSpec** = [`Build277ServiceLineInput`](#build277servicelineinput)
+
+The former name of [Build277ServiceLineInput](#build277servicelineinput).
+
+#### Deprecated
+
+Use `Build277ServiceLineInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build277Spec~~
+
+> **Build277Spec** = [`Build277Input`](#build277input)
+
+The former name of [Build277Input](#build277input).
+
+#### Deprecated
+
+Use `Build277Input`. This name is removed in the next minor release.
+
+***
+
+### ~~Build277StatusCodeSpec~~
+
+> **Build277StatusCodeSpec** = [`Build277StatusCodeInput`](#build277statuscodeinput)
+
+The former name of [Build277StatusCodeInput](#build277statuscodeinput).
+
+#### Deprecated
+
+Use `Build277StatusCodeInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build277StatusSpec~~
+
+> **Build277StatusSpec** = [`Build277StatusInput`](#build277statusinput)
+
+The former name of [Build277StatusInput](#build277statusinput).
+
+#### Deprecated
+
+Use `Build277StatusInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build277SubscriberSpec~~
+
+> **Build277SubscriberSpec** = [`Build277SubscriberInput`](#build277subscriberinput)
+
+The former name of [Build277SubscriberInput](#build277subscriberinput).
+
+#### Deprecated
+
+Use `Build277SubscriberInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build277TraceSpec~~
+
+> **Build277TraceSpec** = [`Build277TraceInput`](#build277traceinput)
+
+The former name of [Build277TraceInput](#build277traceinput).
+
+#### Deprecated
+
+Use `Build277TraceInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build278DateSpec~~
+
+> **Build278DateSpec** = [`Build278DateInput`](#build278dateinput)
+
+The former name of [Build278DateInput](#build278dateinput).
+
+#### Deprecated
+
+Use `Build278DateInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build278DecisionSpec~~
+
+> **Build278DecisionSpec** = [`Build278DecisionInput`](#build278decisioninput)
+
+The former name of [Build278DecisionInput](#build278decisioninput).
+
+#### Deprecated
+
+Use `Build278DecisionInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build278DependentSpec~~
+
+> **Build278DependentSpec** = [`Build278DependentInput`](#build278dependentinput)
+
+The former name of [Build278DependentInput](#build278dependentinput).
+
+#### Deprecated
+
+Use `Build278DependentInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build278DiagnosisSpec~~
+
+> **Build278DiagnosisSpec** = [`Build278DiagnosisInput`](#build278diagnosisinput)
+
+The former name of [Build278DiagnosisInput](#build278diagnosisinput).
+
+#### Deprecated
+
+Use `Build278DiagnosisInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build278EntitySpec~~
+
+> **Build278EntitySpec** = [`Build278EntityInput`](#build278entityinput)
+
+The former name of [Build278EntityInput](#build278entityinput).
+
+#### Deprecated
+
+Use `Build278EntityInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build278EnvelopeSpec~~
+
+> **Build278EnvelopeSpec** = [`Build278EnvelopeInput`](#build278envelopeinput)
+
+The former name of [Build278EnvelopeInput](#build278envelopeinput).
+
+#### Deprecated
+
+Use `Build278EnvelopeInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build278HeaderSpec~~
+
+> **Build278HeaderSpec** = [`Build278HeaderInput`](#build278headerinput)
+
+The former name of [Build278HeaderInput](#build278headerinput).
+
+#### Deprecated
+
+Use `Build278HeaderInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build278MemberSpec~~
+
+> **Build278MemberSpec** = [`Build278MemberInput`](#build278memberinput)
+
+The former name of [Build278MemberInput](#build278memberinput).
+
+#### Deprecated
+
+Use `Build278MemberInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build278ReferenceSpec~~
+
+> **Build278ReferenceSpec** = [`Build278ReferenceInput`](#build278referenceinput)
+
+The former name of [Build278ReferenceInput](#build278referenceinput).
+
+#### Deprecated
+
+Use `Build278ReferenceInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build278ReviewSpec~~
+
+> **Build278ReviewSpec** = [`Build278ReviewInput`](#build278reviewinput)
+
+The former name of [Build278ReviewInput](#build278reviewinput).
+
+#### Deprecated
+
+Use `Build278ReviewInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build278Spec~~
+
+> **Build278Spec** = [`Build278Input`](#build278input)
+
+The former name of [Build278Input](#build278input).
+
+#### Deprecated
+
+Use `Build278Input`. This name is removed in the next minor release.
+
+***
+
+### ~~Build278SubscriberSpec~~
+
+> **Build278SubscriberSpec** = [`Build278SubscriberInput`](#build278subscriberinput)
+
+The former name of [Build278SubscriberInput](#build278subscriberinput).
+
+#### Deprecated
+
+Use `Build278SubscriberInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build278TraceSpec~~
+
+> **Build278TraceSpec** = [`Build278TraceInput`](#build278traceinput)
+
+The former name of [Build278TraceInput](#build278traceinput).
+
+#### Deprecated
+
+Use `Build278TraceInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build820AddressSpec~~
+
+> **Build820AddressSpec** = [`Build820AddressInput`](#build820addressinput)
+
+The former name of [Build820AddressInput](#build820addressinput).
+
+#### Deprecated
+
+Use `Build820AddressInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build820AdjustmentSpec~~
+
+> **Build820AdjustmentSpec** = [`Build820AdjustmentInput`](#build820adjustmentinput)
+
+The former name of [Build820AdjustmentInput](#build820adjustmentinput).
+
+#### Deprecated
+
+Use `Build820AdjustmentInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build820DateSpec~~
+
+> **Build820DateSpec** = [`Build820DateInput`](#build820dateinput)
+
+The former name of [Build820DateInput](#build820dateinput).
+
+#### Deprecated
+
+Use `Build820DateInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build820EntitySpec~~
+
+> **Build820EntitySpec** = [`Build820EntityInput`](#build820entityinput)
+
+The former name of [Build820EntityInput](#build820entityinput).
+
+#### Deprecated
+
+Use `Build820EntityInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build820EnvelopeSpec~~
+
+> **Build820EnvelopeSpec** = [`Build820EnvelopeInput`](#build820envelopeinput)
+
+The former name of [Build820EnvelopeInput](#build820envelopeinput).
+
+#### Deprecated
+
+Use `Build820EnvelopeInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build820OpenItemSpec~~
+
+> **Build820OpenItemSpec** = [`Build820OpenItemInput`](#build820openiteminput)
+
+The former name of [Build820OpenItemInput](#build820openiteminput).
+
+#### Deprecated
+
+Use `Build820OpenItemInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build820PartySpec~~
+
+> **Build820PartySpec** = [`Build820PartyInput`](#build820partyinput)
+
+The former name of [Build820PartyInput](#build820partyinput).
+
+#### Deprecated
+
+Use `Build820PartyInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build820PaymentSpec~~
+
+> **Build820PaymentSpec** = [`Build820PaymentInput`](#build820paymentinput)
+
+The former name of [Build820PaymentInput](#build820paymentinput).
+
+#### Deprecated
+
+Use `Build820PaymentInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build820PersonSpec~~
+
+> **Build820PersonSpec** = [`Build820PersonInput`](#build820personinput)
+
+The former name of [Build820PersonInput](#build820personinput).
+
+#### Deprecated
+
+Use `Build820PersonInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build820ReferenceSpec~~
+
+> **Build820ReferenceSpec** = [`Build820ReferenceInput`](#build820referenceinput)
+
+The former name of [Build820ReferenceInput](#build820referenceinput).
+
+#### Deprecated
+
+Use `Build820ReferenceInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build820RemittanceSpec~~
+
+> **Build820RemittanceSpec** = [`Build820RemittanceInput`](#build820remittanceinput)
+
+The former name of [Build820RemittanceInput](#build820remittanceinput).
+
+#### Deprecated
+
+Use `Build820RemittanceInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build820Spec~~
+
+> **Build820Spec** = [`Build820Input`](#build820input)
+
+The former name of [Build820Input](#build820input).
+
+#### Deprecated
+
+Use `Build820Input`. This name is removed in the next minor release.
+
+***
+
+### ~~Build820TraceSpec~~
+
+> **Build820TraceSpec** = [`Build820TraceInput`](#build820traceinput)
+
+The former name of [Build820TraceInput](#build820traceinput).
+
+#### Deprecated
+
+Use `Build820TraceInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build834AddressSpec~~
+
+> **Build834AddressSpec** = [`Build834AddressInput`](#build834addressinput)
+
+The former name of [Build834AddressInput](#build834addressinput).
+
+#### Deprecated
+
+Use `Build834AddressInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build834AmountSpec~~
+
+> **Build834AmountSpec** = [`Build834AmountInput`](#build834amountinput)
+
+The former name of [Build834AmountInput](#build834amountinput).
+
+#### Deprecated
+
+Use `Build834AmountInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build834CoordinationOfBenefitsSpec~~
+
+> **Build834CoordinationOfBenefitsSpec** = [`Build834CoordinationOfBenefitsInput`](#build834coordinationofbenefitsinput)
+
+The former name of [Build834CoordinationOfBenefitsInput](#build834coordinationofbenefitsinput).
+
+#### Deprecated
+
+Use `Build834CoordinationOfBenefitsInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build834CoverageSpec~~
+
+> **Build834CoverageSpec** = [`Build834CoverageInput`](#build834coverageinput)
+
+The former name of [Build834CoverageInput](#build834coverageinput).
+
+#### Deprecated
+
+Use `Build834CoverageInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build834DateSpec~~
+
+> **Build834DateSpec** = [`Build834DateInput`](#build834dateinput)
+
+The former name of [Build834DateInput](#build834dateinput).
+
+#### Deprecated
+
+Use `Build834DateInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build834EnvelopeSpec~~
+
+> **Build834EnvelopeSpec** = [`Build834EnvelopeInput`](#build834envelopeinput)
+
+The former name of [Build834EnvelopeInput](#build834envelopeinput).
+
+#### Deprecated
+
+Use `Build834EnvelopeInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build834HeaderSpec~~
+
+> **Build834HeaderSpec** = [`Build834HeaderInput`](#build834headerinput)
+
+The former name of [Build834HeaderInput](#build834headerinput).
+
+#### Deprecated
+
+Use `Build834HeaderInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build834MemberNameSpec~~
+
+> **Build834MemberNameSpec** = [`Build834MemberNameInput`](#build834membernameinput)
+
+The former name of [Build834MemberNameInput](#build834membernameinput).
+
+#### Deprecated
+
+Use `Build834MemberNameInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build834MemberSpec~~
+
+> **Build834MemberSpec** = [`Build834MemberInput`](#build834memberinput)
+
+The former name of [Build834MemberInput](#build834memberinput).
+
+#### Deprecated
+
+Use `Build834MemberInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build834PartySpec~~
+
+> **Build834PartySpec** = [`Build834PartyInput`](#build834partyinput)
+
+The former name of [Build834PartyInput](#build834partyinput).
+
+#### Deprecated
+
+Use `Build834PartyInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build834ReferenceSpec~~
+
+> **Build834ReferenceSpec** = [`Build834ReferenceInput`](#build834referenceinput)
+
+The former name of [Build834ReferenceInput](#build834referenceinput).
+
+#### Deprecated
+
+Use `Build834ReferenceInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build834Spec~~
+
+> **Build834Spec** = [`Build834Input`](#build834input)
+
+The former name of [Build834Input](#build834input).
+
+#### Deprecated
+
+Use `Build834Input`. This name is removed in the next minor release.
+
+***
+
+### ~~Build835AddressSpec~~
+
+> **Build835AddressSpec** = [`Build835AddressInput`](#build835addressinput)
+
+The former name of [Build835AddressInput](#build835addressinput).
+
+#### Deprecated
+
+Use `Build835AddressInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build835AdjustmentSpec~~
+
+> **Build835AdjustmentSpec** = [`Build835AdjustmentInput`](#build835adjustmentinput)
+
+The former name of [Build835AdjustmentInput](#build835adjustmentinput).
+
+#### Deprecated
+
+Use `Build835AdjustmentInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build835AmountSpec~~
+
+> **Build835AmountSpec** = [`Build835AmountInput`](#build835amountinput)
+
+The former name of [Build835AmountInput](#build835amountinput).
+
+#### Deprecated
+
+Use `Build835AmountInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build835ClaimSpec~~
+
+> **Build835ClaimSpec** = [`Build835ClaimInput`](#build835claiminput)
+
+The former name of [Build835ClaimInput](#build835claiminput).
+
+#### Deprecated
+
+Use `Build835ClaimInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build835ContactSpec~~
+
+> **Build835ContactSpec** = [`Build835ContactInput`](#build835contactinput)
+
+The former name of [Build835ContactInput](#build835contactinput).
+
+#### Deprecated
+
+Use `Build835ContactInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build835EnvelopeSpec~~
+
+> **Build835EnvelopeSpec** = [`Build835EnvelopeInput`](#build835envelopeinput)
+
+The former name of [Build835EnvelopeInput](#build835envelopeinput).
+
+#### Deprecated
+
+Use `Build835EnvelopeInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build835PartySpec~~
+
+> **Build835PartySpec** = [`Build835PartyInput`](#build835partyinput)
+
+The former name of [Build835PartyInput](#build835partyinput).
+
+#### Deprecated
+
+Use `Build835PartyInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build835PaymentSpec~~
+
+> **Build835PaymentSpec** = [`Build835PaymentInput`](#build835paymentinput)
+
+The former name of [Build835PaymentInput](#build835paymentinput).
+
+#### Deprecated
+
+Use `Build835PaymentInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build835PersonSpec~~
+
+> **Build835PersonSpec** = [`Build835PersonInput`](#build835personinput)
+
+The former name of [Build835PersonInput](#build835personinput).
+
+#### Deprecated
+
+Use `Build835PersonInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build835ProviderAdjustmentSpec~~
+
+> **Build835ProviderAdjustmentSpec** = [`Build835ProviderAdjustmentInput`](#build835provideradjustmentinput)
+
+The former name of [Build835ProviderAdjustmentInput](#build835provideradjustmentinput).
+
+#### Deprecated
+
+Use `Build835ProviderAdjustmentInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build835ProviderSpec~~
+
+> **Build835ProviderSpec** = [`Build835ProviderInput`](#build835providerinput)
+
+The former name of [Build835ProviderInput](#build835providerinput).
+
+#### Deprecated
+
+Use `Build835ProviderInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build835ReferenceSpec~~
+
+> **Build835ReferenceSpec** = [`Build835ReferenceInput`](#build835referenceinput)
+
+The former name of [Build835ReferenceInput](#build835referenceinput).
+
+#### Deprecated
+
+Use `Build835ReferenceInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build835RemarkSpec~~
+
+> **Build835RemarkSpec** = [`Build835RemarkInput`](#build835remarkinput)
+
+The former name of [Build835RemarkInput](#build835remarkinput).
+
+#### Deprecated
+
+Use `Build835RemarkInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build835ServiceLineSpec~~
+
+> **Build835ServiceLineSpec** = [`Build835ServiceLineInput`](#build835servicelineinput)
+
+The former name of [Build835ServiceLineInput](#build835servicelineinput).
+
+#### Deprecated
+
+Use `Build835ServiceLineInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build835Spec~~
+
+> **Build835Spec** = [`Build835Input`](#build835input)
+
+The former name of [Build835Input](#build835input).
+
+#### Deprecated
+
+Use `Build835Input`. This name is removed in the next minor release.
+
+***
+
+### ~~Build835TraceSpec~~
+
+> **Build835TraceSpec** = [`Build835TraceInput`](#build835traceinput)
+
+The former name of [Build835TraceInput](#build835traceinput).
+
+#### Deprecated
+
+Use `Build835TraceInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build837AddressSpec~~
+
+> **Build837AddressSpec** = [`Build837AddressInput`](#build837addressinput)
+
+The former name of [Build837AddressInput](#build837addressinput).
+
+#### Deprecated
+
+Use `Build837AddressInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build837AdjudicationSpec~~
+
+> **Build837AdjudicationSpec** = [`Build837AdjudicationInput`](#build837adjudicationinput)
+
+The former name of [Build837AdjudicationInput](#build837adjudicationinput).
+
+#### Deprecated
+
+Use `Build837AdjudicationInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build837AdjustmentSpec~~
+
+> **Build837AdjustmentSpec** = [`Build837AdjustmentInput`](#build837adjustmentinput)
+
+The former name of [Build837AdjustmentInput](#build837adjustmentinput).
+
+#### Deprecated
+
+Use `Build837AdjustmentInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build837AmountSpec~~
+
+> **Build837AmountSpec** = [`Build837AmountInput`](#build837amountinput)
+
+The former name of [Build837AmountInput](#build837amountinput).
+
+#### Deprecated
+
+Use `Build837AmountInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build837BillingProviderSpec~~
+
+> **Build837BillingProviderSpec** = [`Build837BillingProviderInput`](#build837billingproviderinput)
+
+The former name of [Build837BillingProviderInput](#build837billingproviderinput).
+
+#### Deprecated
+
+Use `Build837BillingProviderInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build837ClaimSpec~~
+
+> **Build837ClaimSpec** = [`Build837ClaimInput`](#build837claiminput)
+
+The former name of [Build837ClaimInput](#build837claiminput).
+
+#### Deprecated
+
+Use `Build837ClaimInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build837ContactSpec~~
+
+> **Build837ContactSpec** = [`Build837ContactInput`](#build837contactinput)
+
+The former name of [Build837ContactInput](#build837contactinput).
+
+#### Deprecated
+
+Use `Build837ContactInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build837DateSpec~~
+
+> **Build837DateSpec** = [`Build837DateInput`](#build837dateinput)
+
+The former name of [Build837DateInput](#build837dateinput).
+
+#### Deprecated
+
+Use `Build837DateInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build837DrugSpec~~
+
+> **Build837DrugSpec** = [`Build837DrugInput`](#build837druginput)
+
+The former name of [Build837DrugInput](#build837druginput).
+
+#### Deprecated
+
+Use `Build837DrugInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build837EntitySpec~~
+
+> **Build837EntitySpec** = [`Build837EntityInput`](#build837entityinput)
+
+The former name of [Build837EntityInput](#build837entityinput).
+
+#### Deprecated
+
+Use `Build837EntityInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build837EnvelopeSpec~~
+
+> **Build837EnvelopeSpec** = [`Build837EnvelopeInput`](#build837envelopeinput)
+
+The former name of [Build837EnvelopeInput](#build837envelopeinput).
+
+#### Deprecated
+
+Use `Build837EnvelopeInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build837HiCodeSpec~~
+
+> **Build837HiCodeSpec** = [`Build837HiCodeInput`](#build837hicodeinput)
+
+The former name of [Build837HiCodeInput](#build837hicodeinput).
+
+#### Deprecated
+
+Use `Build837HiCodeInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build837NoteSpec~~
+
+> **Build837NoteSpec** = [`Build837NoteInput`](#build837noteinput)
+
+The former name of [Build837NoteInput](#build837noteinput).
+
+#### Deprecated
+
+Use `Build837NoteInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build837OtherSubscriberSpec~~
+
+> **Build837OtherSubscriberSpec** = [`Build837OtherSubscriberInput`](#build837othersubscriberinput)
+
+The former name of [Build837OtherSubscriberInput](#build837othersubscriberinput).
+
+#### Deprecated
+
+Use `Build837OtherSubscriberInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build837PatientSpec~~
+
+> **Build837PatientSpec** = [`Build837PatientInput`](#build837patientinput)
+
+The former name of [Build837PatientInput](#build837patientinput).
+
+#### Deprecated
+
+Use `Build837PatientInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build837ReferenceSpec~~
+
+> **Build837ReferenceSpec** = [`Build837ReferenceInput`](#build837referenceinput)
+
+The former name of [Build837ReferenceInput](#build837referenceinput).
+
+#### Deprecated
+
+Use `Build837ReferenceInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build837ServiceLineBaseSpec~~
+
+> **Build837ServiceLineBaseSpec** = [`Build837ServiceLineBaseInput`](#build837servicelinebaseinput)
+
+The former name of [Build837ServiceLineBaseInput](#build837servicelinebaseinput).
+
+#### Deprecated
+
+Use `Build837ServiceLineBaseInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build837ServiceLineDentalSpec~~
+
+> **Build837ServiceLineDentalSpec** = [`Build837ServiceLineDentalInput`](#build837servicelinedentalinput)
+
+The former name of [Build837ServiceLineDentalInput](#build837servicelinedentalinput).
+
+#### Deprecated
+
+Use `Build837ServiceLineDentalInput`. This name is removed in the next minor release.
+
+***
+
+### Build837ServiceLineInput
+
+> **Build837ServiceLineInput** = [`Build837ServiceLineProfessionalInput`](#build837servicelineprofessionalinput) \| [`Build837ServiceLineInstitutionalInput`](#build837servicelineinstitutionalinput) \| [`Build837ServiceLineDentalInput`](#build837servicelinedentalinput)
 
 Service-line spec - discriminated union keyed by `variant`. Every line in
 a `build837P` spec must be `"P"`, etc.; a mismatch is REFUSED.
@@ -22391,10 +24331,238 @@ a `build837P` spec must be `"P"`, etc.; a mismatch is REFUSED.
 #### Example
 
 ```ts
-import type { Build837ServiceLineSpec } from "@cosyte/x12";
-declare const sl: Build837ServiceLineSpec;
+import type { Build837ServiceLineInput } from "@cosyte/x12";
+declare const sl: Build837ServiceLineInput;
 if (sl.variant === "P") sl.diagnosisPointers;
 ```
+
+***
+
+### ~~Build837ServiceLineInstitutionalSpec~~
+
+> **Build837ServiceLineInstitutionalSpec** = [`Build837ServiceLineInstitutionalInput`](#build837servicelineinstitutionalinput)
+
+The former name of [Build837ServiceLineInstitutionalInput](#build837servicelineinstitutionalinput).
+
+#### Deprecated
+
+Use `Build837ServiceLineInstitutionalInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build837ServiceLineProfessionalSpec~~
+
+> **Build837ServiceLineProfessionalSpec** = [`Build837ServiceLineProfessionalInput`](#build837servicelineprofessionalinput)
+
+The former name of [Build837ServiceLineProfessionalInput](#build837servicelineprofessionalinput).
+
+#### Deprecated
+
+Use `Build837ServiceLineProfessionalInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build837ServiceLineSpec~~
+
+> **Build837ServiceLineSpec** = [`Build837ServiceLineInput`](#build837servicelineinput)
+
+The former name of [Build837ServiceLineInput](#build837servicelineinput).
+
+#### Deprecated
+
+Use `Build837ServiceLineInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build837Spec~~
+
+> **Build837Spec** = [`Build837Input`](#build837input)
+
+The former name of [Build837Input](#build837input).
+
+#### Deprecated
+
+Use `Build837Input`. This name is removed in the next minor release.
+
+***
+
+### ~~Build837SubscriberInfoSpec~~
+
+> **Build837SubscriberInfoSpec** = [`Build837SubscriberInfoInput`](#build837subscriberinfoinput)
+
+The former name of [Build837SubscriberInfoInput](#build837subscriberinfoinput).
+
+#### Deprecated
+
+Use `Build837SubscriberInfoInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build837SubscriberSpec~~
+
+> **Build837SubscriberSpec** = [`Build837SubscriberInput`](#build837subscriberinput)
+
+The former name of [Build837SubscriberInput](#build837subscriberinput).
+
+#### Deprecated
+
+Use `Build837SubscriberInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build837ToothSpec~~
+
+> **Build837ToothSpec** = [`Build837ToothInput`](#build837toothinput)
+
+The former name of [Build837ToothInput](#build837toothinput).
+
+#### Deprecated
+
+Use `Build837ToothInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build997ElementErrorSpec~~
+
+> **Build997ElementErrorSpec** = [`Build997ElementErrorInput`](#build997elementerrorinput)
+
+The former name of [Build997ElementErrorInput](#build997elementerrorinput).
+
+#### Deprecated
+
+Use `Build997ElementErrorInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build997FunctionalGroupSpec~~
+
+> **Build997FunctionalGroupSpec** = [`Build997FunctionalGroupInput`](#build997functionalgroupinput)
+
+The former name of [Build997FunctionalGroupInput](#build997functionalgroupinput).
+
+#### Deprecated
+
+Use `Build997FunctionalGroupInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build997SegmentErrorSpec~~
+
+> **Build997SegmentErrorSpec** = [`Build997SegmentErrorInput`](#build997segmenterrorinput)
+
+The former name of [Build997SegmentErrorInput](#build997segmenterrorinput).
+
+#### Deprecated
+
+Use `Build997SegmentErrorInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build997Spec~~
+
+> **Build997Spec** = [`Build997Input`](#build997input)
+
+The former name of [Build997Input](#build997input).
+
+#### Deprecated
+
+Use `Build997Input`. This name is removed in the next minor release.
+
+***
+
+### ~~Build997TransactionResponseSpec~~
+
+> **Build997TransactionResponseSpec** = [`Build997TransactionResponseInput`](#build997transactionresponseinput)
+
+The former name of [Build997TransactionResponseInput](#build997transactionresponseinput).
+
+#### Deprecated
+
+Use `Build997TransactionResponseInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build999ElementErrorSpec~~
+
+> **Build999ElementErrorSpec** = [`Build999ElementErrorInput`](#build999elementerrorinput)
+
+The former name of [Build999ElementErrorInput](#build999elementerrorinput).
+
+#### Deprecated
+
+Use `Build999ElementErrorInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build999EnvelopeSpec~~
+
+> **Build999EnvelopeSpec** = [`Build999EnvelopeInput`](#build999envelopeinput)
+
+The former name of [Build999EnvelopeInput](#build999envelopeinput).
+
+#### Deprecated
+
+Use `Build999EnvelopeInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build999FunctionalGroupSpec~~
+
+> **Build999FunctionalGroupSpec** = [`Build999FunctionalGroupInput`](#build999functionalgroupinput)
+
+The former name of [Build999FunctionalGroupInput](#build999functionalgroupinput).
+
+#### Deprecated
+
+Use `Build999FunctionalGroupInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build999SegmentErrorSpec~~
+
+> **Build999SegmentErrorSpec** = [`Build999SegmentErrorInput`](#build999segmenterrorinput)
+
+The former name of [Build999SegmentErrorInput](#build999segmenterrorinput).
+
+#### Deprecated
+
+Use `Build999SegmentErrorInput`. This name is removed in the next minor release.
+
+***
+
+### ~~Build999Spec~~
+
+> **Build999Spec** = [`Build999Input`](#build999input)
+
+The former name of [Build999Input](#build999input).
+
+#### Deprecated
+
+Use `Build999Input`. This name is removed in the next minor release.
+
+***
+
+### ~~Build999TransactionResponseSpec~~
+
+> **Build999TransactionResponseSpec** = [`Build999TransactionResponseInput`](#build999transactionresponseinput)
+
+The former name of [Build999TransactionResponseInput](#build999transactionresponseinput).
+
+#### Deprecated
+
+Use `Build999TransactionResponseInput`. This name is removed in the next minor release.
+
+***
+
+### ~~BuildTA1Spec~~
+
+> **BuildTA1Spec** = [`BuildTA1Input`](#buildta1input)
+
+The former name of [BuildTA1Input](#buildta1input).
+
+#### Deprecated
+
+Use `BuildTA1Input`. This name is removed in the next minor release.
 
 ***
 
@@ -22464,14 +24632,14 @@ SERVICE_TYPE_CODES.meta.completeness; // "cited-subset"
 
 ### CodeListRedistributionStatus
 
-> **CodeListRedistributionStatus** = `"permitted"` \| `"licence-required"` \| `"not-established"`
+> **CodeListRedistributionStatus** = `"permitted"` \| `"license-required"` \| `"not-established"`
 
 What the recorded evidence says about redistributing a bundled list's
 descriptions.
 
 - `"permitted"` - the maintainer publishes the list without a license
   requirement, so the descriptions may be redistributed.
-- `"licence-required"` - the maintainer requires a purchased license or
+- `"license-required"` - the maintainer requires a purchased license or
   express permission before the descriptions may be reproduced.
 - `"not-established"` - the sources obtained for this package do not settle
   it. This is a real answer and is treated as NOT redistributable.
@@ -22480,7 +24648,7 @@ descriptions.
 
 ```ts
 import { CARC, RARC } from "@cosyte/x12";
-CARC.meta.redistribution?.status; // "licence-required"
+CARC.meta.redistribution?.status; // "license-required"
 RARC.meta.redistribution?.status; // "permitted"
 ```
 
@@ -22639,6 +24807,18 @@ as [Enrollment834BuildError](#enrollment834builderror).`code`.
 
 ***
 
+### ~~FunctionalGroupSpec~~
+
+> **FunctionalGroupSpec** = [`FunctionalGroupInput`](#functionalgroupinput)
+
+The former name of [FunctionalGroupInput](#functionalgroupinput).
+
+#### Deprecated
+
+Use `FunctionalGroupInput`. This name is removed in the next minor release.
+
+***
+
 ### Ik304Code
 
 > **Ik304Code** = *typeof* [`IK3_SYNTAX_ERROR_CODES`](#ik3_syntax_error_codes)\[keyof *typeof* [`IK3_SYNTAX_ERROR_CODES`](#ik3_syntax_error_codes)\]
@@ -22654,6 +24834,18 @@ type of `IK3-04` on the ack-spec/parsed-ack models.
 
 String-literal union over [IK4\_SYNTAX\_ERROR\_CODES](#ik4_syntax_error_codes). Used as the
 type of `IK4-03` on the ack-spec/parsed-ack models.
+
+***
+
+### ~~InterchangeSpec~~
+
+> **InterchangeSpec** = [`InterchangeInput`](#interchangeinput)
+
+The former name of [InterchangeInput](#interchangeinput).
+
+#### Deprecated
+
+Use `InterchangeInput`. This name is removed in the next minor release.
 
 ***
 
@@ -22706,8 +24898,8 @@ Callback `parseX12` calls once for each Tier-2 warning it collected, in the
 order the parser found them. The calls come after the whole input has been
 decoded and before `parseX12` returns, so by the first call every warning is
 already in `X12Interchange.warnings`. A callback that throws is ignored and
-the parse goes on. In strict mode a warning is thrown instead, and the
-callback is not called.
+the parse goes on. In strict mode the first warning is thrown as it is
+raised, and the callback is not called.
 
 #### Parameters
 
@@ -22764,22 +24956,34 @@ const code: Rfai277BuildErrorCode = "X12_277_RFAI_BUILD_NO_LEVEL";
 
 ***
 
-### SegmentSpec
+### SegmentInput
 
-> **SegmentSpec** = readonly `string`[]
+> **SegmentInput** = readonly `string`[]
 
 A single body segment as a raw element array: `[segmentId, ...elements]`,
 1-indexed against the X12 spec convention once placed (i.e. `spec[1]` is
 element 1). Element values are LOGICAL - the builder applies the
 `?`-release-character escape on emit so any active delimiter inside a value
 survives. The segment id (`spec[0]`) is emitted verbatim. ST and SE are NOT
-included here - the builder synthesizes them from [TransactionSetSpec](#transactionsetspec).
+included here - the builder synthesizes them from [TransactionSetInput](#transactionsetinput).
 
 #### Example
 
 ```ts
-const nm1: SegmentSpec = ["NM1", "IL", "1", "DOE", "JANE"];
+const nm1: SegmentInput = ["NM1", "IL", "1", "DOE", "JANE"];
 ```
+
+***
+
+### ~~SegmentSpec~~
+
+> **SegmentSpec** = [`SegmentInput`](#segmentinput)
+
+The former name of [SegmentInput](#segmentinput).
+
+#### Deprecated
+
+Use `SegmentInput`. This name is removed in the next minor release.
 
 ***
 
@@ -22811,6 +25015,18 @@ un-narrowed string on `noteCodeRaw` in that case, so the value survives
 even when the union cannot statically type it. **It is post-`?`-unescape
 as of a later release, and a clause here calling it VERBATIM is
 deleted rather than reworded** - `raw.elements[5]` is the byte surface.
+
+***
+
+### ~~TransactionSetSpec~~
+
+> **TransactionSetSpec** = [`TransactionSetInput`](#transactionsetinput)
+
+The former name of [TransactionSetInput](#transactionsetinput).
+
+#### Deprecated
+
+Use `TransactionSetInput`. This name is removed in the next minor release.
 
 ***
 
@@ -22998,12 +25214,13 @@ const status: X12DecimalStatus = "unparseable";
 
 ### X12FatalCode
 
-> **X12FatalCode** = *typeof* [`FATAL_CODES`](#fatal_codes)\[keyof *typeof* [`FATAL_CODES`](#fatal_codes)\]
+> **X12FatalCode** = *typeof* [`X12_FATAL_CODES`](#x12_fatal_codes)\[keyof *typeof* [`X12_FATAL_CODES`](#x12_fatal_codes)\]
 
-Discriminant type for `X12ParseError.code`. Narrowing a caught error by
-this code lets consumers write exhaustive `switch` blocks (enabled by the
+The four Tier-3 fatal codes. `X12ParseError.code` is this or, when strict
+mode escalated a warning, an `X12WarningCode`. Narrowing on it lets
+consumers write exhaustive `switch` blocks (enabled by the
 `switch-exhaustiveness-check` lint rule) and guarantees a typo-free
-comparison against the `FATAL_CODES` registry.
+comparison against the `X12_FATAL_CODES` registry.
 
 #### Example
 
@@ -23288,6 +25505,18 @@ const effect: X12ProfileEffect = "adds";
 
 ***
 
+### ~~X12ProfileSpec~~
+
+> **X12ProfileSpec** = [`X12ProfileInput`](#x12profileinput)
+
+The former name of [X12ProfileInput](#x12profileinput).
+
+#### Deprecated
+
+Use `X12ProfileInput`. This name is removed in the next minor release.
+
+***
+
 ### X12RequiredLoop
 
 > **X12RequiredLoop** = *typeof* [`REQUIRED_LOOPS`](#required_loops)\[keyof *typeof* [`REQUIRED_LOOPS`](#required_loops)\]
@@ -23382,11 +25611,11 @@ const ctx: X12UnexpectedSegmentContext = "se-without-st";
 
 ### X12WarningCode
 
-> **X12WarningCode** = *typeof* [`WARNING_CODES`](#warning_codes)\[keyof *typeof* [`WARNING_CODES`](#warning_codes)\]
+> **X12WarningCode** = *typeof* [`X12_WARNING_CODES`](#x12_warning_codes)\[keyof *typeof* [`X12_WARNING_CODES`](#x12_warning_codes)\]
 
 Discriminant type for `X12ParseWarning.code`. Narrowing a warning by this
 code lets consumers write exhaustive `switch` blocks and guarantees a
-typo-free comparison against the `WARNING_CODES` registry.
+typo-free comparison against the `X12_WARNING_CODES` registry.
 
 #### Example
 
@@ -23873,9 +26102,8 @@ const w = remitBalanceMismatch({ segmentIndex: 12 }, BALANCE_INVARIANTS.CLAIM);
 
 How many characters of a caller-supplied value survive into a refusal
 message, whether it comes from a `build*` function or from
-`defineProfile()`. Set to mirror the parser's own `SNIPPET_MAX_INPUT` (63),
-so the two bounded copies in this library agree rather than each picking a
-number. Comfortably wider than every slot it guards: an ISA-13 / IEA-02
+`defineX12Profile()`. It is 63, the bound the parse error's input copy once
+had. Comfortably wider than every slot it guards: an ISA-13 / IEA-02
 control number is 9, a TA1-05 note code 3, an ST-01 transaction set id 3, an
 834 maintenance type 2-3, an 837 service-line variant 1.
 
@@ -23929,7 +26157,7 @@ per-code validity dates were read and from which maintainer page. The
 the `{ code, description }` shape consumed by the 835 helper.
 
 `meta.maintainingOrganization` and `meta.redistribution` record that this
-list is X12's and that its record is `"licence-required"`, so `codes` maps
+list is X12's and that its record is `"license-required"`, so `codes` maps
 every bundled code to `undefined`: the codes ship, the descriptions do not,
 and the record names the licensor to approach.
 
@@ -23944,7 +26172,7 @@ CARC.codes["45"];                    // undefined (no description ships)
 CARC.dates["45"]?.start;             // "1995-01-01"
 Object.keys(CARC.codes).length;      // count of bundled codes
 CARC.meta.maintainingOrganization;   // "ASC X12"
-CARC.meta.redistribution?.status;    // "licence-required"
+CARC.meta.redistribution?.status;    // "license-required"
 ```
 
 ***
@@ -24514,7 +26742,7 @@ description text.
 import { CLAIM_STATUS_CATEGORY_CODES } from "@cosyte/x12";
 Object.hasOwn(CLAIM_STATUS_CATEGORY_CODES.codes, "A2"); // true (bundled)
 CLAIM_STATUS_CATEGORY_CODES.codes["A2"];                // undefined (no description ships)
-CLAIM_STATUS_CATEGORY_CODES.meta.redistribution?.status; // "licence-required"
+CLAIM_STATUS_CATEGORY_CODES.meta.redistribution?.status; // "license-required"
 ```
 
 ***
@@ -24532,7 +26760,7 @@ it to tell a known CSC from an unknown one; it ships no description text.
 import { CLAIM_STATUS_CODES } from "@cosyte/x12";
 Object.hasOwn(CLAIM_STATUS_CODES.codes, "20"); // true (bundled)
 CLAIM_STATUS_CODES.codes["20"];                // undefined (no description ships)
-CLAIM_STATUS_CODES.meta.redistribution?.status; // "licence-required"
+CLAIM_STATUS_CODES.meta.redistribution?.status; // "license-required"
 ```
 
 ***
@@ -24847,6 +27075,18 @@ CORE_CODE_COMBINATION_UNEVALUATED_REASONS.NO_TABLE; // "no-table"
 
 ***
 
+### ~~defineProfile~~
+
+> `const` **defineProfile**: *typeof* [`defineX12Profile`](#definex12profile) = `defineX12Profile`
+
+The former name of [defineX12Profile](#definex12profile), the same function.
+
+#### Deprecated
+
+Use `defineX12Profile`. This name is removed in the next minor release.
+
+***
+
 ### DELIMITER\_POSITIONS
 
 > `const` **DELIMITER\_POSITIONS**: `object`
@@ -24885,6 +27125,30 @@ import { DELIMITER_POSITIONS } from "@cosyte/x12";
 // The element separator is always the 4th byte of a well-formed ISA:
 raw.charAt(DELIMITER_POSITIONS.element); // e.g. "*"
 ```
+
+***
+
+### ~~derive999Spec~~
+
+> `const` **derive999Spec**: *typeof* [`derive999Input`](#derive999input) = `derive999Input`
+
+The former name of [derive999Input](#derive999input), the same function.
+
+#### Deprecated
+
+Use `derive999Input`. This name is removed in the next minor release.
+
+***
+
+### ~~deriveTA1Spec~~
+
+> `const` **deriveTA1Spec**: *typeof* [`deriveTA1Input`](#deriveta1input) = `deriveTA1Input`
+
+The former name of [deriveTA1Input](#deriveta1input), the same function.
+
+#### Deprecated
+
+Use `deriveTA1Input`. This name is removed in the next minor release.
 
 ***
 
@@ -25237,44 +27501,15 @@ ENROLLMENT_834_LOOP_2320.trigger; // "COB"
 
 ***
 
-### FATAL\_CODES
+### ~~FATAL\_CODES~~
 
-> `const` **FATAL\_CODES**: `object`
+> `const` **FATAL\_CODES**: *typeof* [`X12_FATAL_CODES`](#x12_fatal_codes) = `X12_FATAL_CODES`
 
-Stable string codes for every Tier-3 fatal `parseX12` may throw. There are
-four today, and the set is open: a later release may add one, so a consumer
-that narrows on `err.code` keeps a default branch.
+The former name of [X12\_FATAL\_CODES](#x12_fatal_codes), the same object.
 
-#### Type Declaration
+#### Deprecated
 
-##### X12\_EMPTY\_INPUT
-
-> `readonly` **X12\_EMPTY\_INPUT**: `"X12_EMPTY_INPUT"` = `"X12_EMPTY_INPUT"`
-
-##### X12\_INVALID\_DELIMITERS
-
-> `readonly` **X12\_INVALID\_DELIMITERS**: `"X12_INVALID_DELIMITERS"` = `"X12_INVALID_DELIMITERS"`
-
-##### X12\_ISA\_TOO\_SHORT
-
-> `readonly` **X12\_ISA\_TOO\_SHORT**: `"X12_ISA_TOO_SHORT"` = `"X12_ISA_TOO_SHORT"`
-
-##### X12\_NO\_ISA\_HEADER
-
-> `readonly` **X12\_NO\_ISA\_HEADER**: `"X12_NO_ISA_HEADER"` = `"X12_NO_ISA_HEADER"`
-
-#### Example
-
-```ts
-import { parseX12, FATAL_CODES, X12ParseError } from "@cosyte/x12";
-try {
-  parseX12("");
-} catch (err) {
-  if (err instanceof X12ParseError && err.code === FATAL_CODES.X12_EMPTY_INPUT) {
-    // handle empty input
-  }
-}
-```
+Use `X12_FATAL_CODES`. This name is removed in the next minor release.
 
 ***
 
@@ -26011,7 +28246,7 @@ lookupAaaRejectReason("42"); // undefined (snapshot ships empty)
 
 Look up a CARC code. A bundled code returns `{ code, description, dates }`
 with `description: undefined`, because this list ships no description text
-(its record is `"licence-required"`); pass your own table as
+(its record is `"license-required"`); pass your own table as
 `options.descriptions` to fill it. Returns `undefined` when the code is not
 in the bundled subset and your table does not describe it - the verbatim
 code is still preserved on the parsed model and the 835 walker emits
@@ -26462,30 +28697,15 @@ PREMIUM_820_LOOP_2310A.trigger; // "ADX"
 
 ***
 
-### profiles
+### ~~profiles~~
 
-> `const` **profiles**: `object`
+> `const` **profiles**: *typeof* [`x12Profiles`](#x12profiles) = `x12Profiles`
 
-Namespace object exposing the shipped built-in profiles. Each is authored
-via the public `defineProfile()` API and grounded in a real Tier-2 fixture.
+The former name of [x12Profiles](#x12profiles), the same object.
 
-#### Type Declaration
+#### Deprecated
 
-##### availity
-
-> `readonly` **availity**: [`X12Profile`](#x12profile)
-
-##### bcbsCommon
-
-> `readonly` **bcbsCommon**: [`X12Profile`](#x12profile)
-
-#### Example
-
-```ts
-import { parseX12, profiles } from "@cosyte/x12";
-const ix = parseX12(raw, { profile: profiles.availity });
-ix.profile?.name; // "availity"
-```
+Use `x12Profiles`. This name is removed in the next minor release.
 
 ***
 
@@ -26900,7 +29120,7 @@ it beside each verbatim service type code; it ships no description text.
 import { SERVICE_TYPE_CODES } from "@cosyte/x12";
 Object.hasOwn(SERVICE_TYPE_CODES.codes, "30"); // true (bundled)
 SERVICE_TYPE_CODES.codes["30"];                // undefined (no description ships)
-SERVICE_TYPE_CODES.meta.redistribution?.status; // "licence-required"
+SERVICE_TYPE_CODES.meta.redistribution?.status; // "license-required"
 ```
 
 ***
@@ -27385,9 +29605,275 @@ console.log(VERSION);
 
 ***
 
-### WARNING\_CODES
+### ~~WARNING\_CODES~~
 
-> `const` **WARNING\_CODES**: `object`
+> `const` **WARNING\_CODES**: *typeof* [`X12_WARNING_CODES`](#x12_warning_codes) = `X12_WARNING_CODES`
+
+The former name of [X12\_WARNING\_CODES](#x12_warning_codes), the same object.
+
+#### Deprecated
+
+Use `X12_WARNING_CODES`. This name is removed in the next minor release.
+
+***
+
+### X12\_997\_SET\_DISPOSITION\_CODES
+
+> `const` **X12\_997\_SET\_DISPOSITION\_CODES**: `object`
+
+AK5-01 transaction set disposition codes of the 997 Functional
+Acknowledgment, ASC X12 code list 717. The six codes code list 715 shares
+with it, without `P`: partial acceptance is a functional group outcome, so
+a 997 states it at AK9-01 and never for one transaction set. AK9-01 of a
+997 takes the seven codes of [X12\_ACK\_DISPOSITION\_CODES](#x12_ack_disposition_codes).
+
+Code values only, carried as the base standard spells them; no guide
+table is bundled.
+
+#### Type Declaration
+
+##### A
+
+> `readonly` **A**: `"A"` = `"A"`
+
+##### E
+
+> `readonly` **E**: `"E"` = `"E"`
+
+##### M
+
+> `readonly` **M**: `"M"` = `"M"`
+
+##### R
+
+> `readonly` **R**: `"R"` = `"R"`
+
+##### W
+
+> `readonly` **W**: `"W"` = `"W"`
+
+##### X
+
+> `readonly` **X**: `"X"` = `"X"`
+
+#### Example
+
+```ts
+import { X12_997_SET_DISPOSITION_CODES, type X12Ack997SetDispositionCode } from "@cosyte/x12";
+const rejected: X12Ack997SetDispositionCode = X12_997_SET_DISPOSITION_CODES.R;
+```
+
+***
+
+### X12\_ACK\_DISPOSITION\_CODES
+
+> `const` **X12\_ACK\_DISPOSITION\_CODES**: `object`
+
+AK9-01 (functional group) + IK5-01 (transaction set) disposition codes.
+Sourced from ASC X12 code list 715. The implementation acknowledges the
+inbound functional group / transaction set with one of these dispositions;
+the LIBRARY does not decide accept-vs-reject - the application does.
+`build999` / `buildTA1` MECHANICALLY build the cited disposition; a
+fabricated `A` against a non-empty error list is a bug and refused at
+build time (see "./errors.js".AckBuildError).
+
+- `A` - [isAcceptDisposition](#isacceptdisposition) answers `true`; `build999` refuses it
+  beside a non-empty error list.
+- `E` - [isAcceptDisposition](#isacceptdisposition) answers `true`.
+- `P` - [isAcceptDisposition](#isacceptdisposition) answers `true`.
+- `R` - [isAcceptDisposition](#isacceptdisposition) answers `false`.
+- `M` - [isAcceptDisposition](#isacceptdisposition) answers `false`.
+- `W` - [isAcceptDisposition](#isacceptdisposition) answers `false`.
+- `X` - [isAcceptDisposition](#isacceptdisposition) answers `false`.
+
+#### Type Declaration
+
+##### A
+
+> `readonly` **A**: `"A"` = `"A"`
+
+##### E
+
+> `readonly` **E**: `"E"` = `"E"`
+
+##### M
+
+> `readonly` **M**: `"M"` = `"M"`
+
+##### P
+
+> `readonly` **P**: `"P"` = `"P"`
+
+##### R
+
+> `readonly` **R**: `"R"` = `"R"`
+
+##### W
+
+> `readonly` **W**: `"W"` = `"W"`
+
+##### X
+
+> `readonly` **X**: `"X"` = `"X"`
+
+#### Example
+
+```ts
+import type { X12AckDispositionCode } from "@cosyte/x12";
+const accept: X12AckDispositionCode = "A";
+```
+
+***
+
+### X12\_BUILD\_ERROR\_CODES
+
+> `const` **X12\_BUILD\_ERROR\_CODES**: `object`
+
+Stable string codes for every [X12BuildError](#x12builderror). Locked here so
+consumers can narrow on `err.code` exhaustively; additions-only thereafter
+(renaming any code is a breaking change).
+
+- `X12_BUILD_INVALID_SPEC` - a spec field violated a structural constraint
+  the builder cannot recover from (an ISA-13 / IEA-02 control number longer
+  than the 9-char fixed width, a segment spec with no segment id, etc.).
+
+#### Type Declaration
+
+##### X12\_BUILD\_INVALID\_SPEC
+
+> `readonly` **X12\_BUILD\_INVALID\_SPEC**: `"X12_BUILD_INVALID_SPEC"` = `"X12_BUILD_INVALID_SPEC"`
+
+#### Example
+
+```ts
+import { X12_BUILD_ERROR_CODES, X12BuildError } from "@cosyte/x12";
+try {
+  buildInterchange(spec);
+} catch (err) {
+  if (err instanceof X12BuildError && err.code === X12_BUILD_ERROR_CODES.X12_BUILD_INVALID_SPEC) {
+    // application bug - the envelope spec is structurally impossible
+  }
+}
+```
+
+***
+
+### X12\_CODE\_LIST\_ERROR\_CODES
+
+> `const` **X12\_CODE\_LIST\_ERROR\_CODES**: `object`
+
+Stable string codes for every [X12CodeListError](#x12codelisterror). Locked here so
+consumers can narrow on `err.code` exhaustively; additions-only thereafter
+(renaming any code is a breaking change).
+
+- `X12_CODE_LIST_INVALID_DOCUMENT_DATE` - the document date supplied to a
+  date-aware code-list query was not a calendar day in `YYYY-MM-DD` or
+  `CCYYMMDD` form.
+
+#### Type Declaration
+
+##### X12\_CODE\_LIST\_INVALID\_DOCUMENT\_DATE
+
+> `readonly` **X12\_CODE\_LIST\_INVALID\_DOCUMENT\_DATE**: `"X12_CODE_LIST_INVALID_DOCUMENT_DATE"` = `"X12_CODE_LIST_INVALID_DOCUMENT_DATE"`
+
+#### Example
+
+```ts
+import { X12_CODE_LIST_ERROR_CODES, X12CodeListError, checkCarcValidity } from "@cosyte/x12";
+try {
+  checkCarcValidity("1", "2026-6-27");
+} catch (err) {
+  if (
+    err instanceof X12CodeListError &&
+    err.code === X12_CODE_LIST_ERROR_CODES.X12_CODE_LIST_INVALID_DOCUMENT_DATE
+  ) {
+    // application bug - the date was never a calendar day
+  }
+}
+```
+
+***
+
+### X12\_FATAL\_CODES
+
+> `const` **X12\_FATAL\_CODES**: `object`
+
+Stable string codes for every Tier-3 fatal `parseX12` may throw. There are
+four today, and the set is open: a later release may add one, so a consumer
+that narrows on `err.code` keeps a default branch.
+
+#### Type Declaration
+
+##### X12\_EMPTY\_INPUT
+
+> `readonly` **X12\_EMPTY\_INPUT**: `"X12_EMPTY_INPUT"` = `"X12_EMPTY_INPUT"`
+
+##### X12\_INVALID\_DELIMITERS
+
+> `readonly` **X12\_INVALID\_DELIMITERS**: `"X12_INVALID_DELIMITERS"` = `"X12_INVALID_DELIMITERS"`
+
+##### X12\_ISA\_TOO\_SHORT
+
+> `readonly` **X12\_ISA\_TOO\_SHORT**: `"X12_ISA_TOO_SHORT"` = `"X12_ISA_TOO_SHORT"`
+
+##### X12\_NO\_ISA\_HEADER
+
+> `readonly` **X12\_NO\_ISA\_HEADER**: `"X12_NO_ISA_HEADER"` = `"X12_NO_ISA_HEADER"`
+
+#### Example
+
+```ts
+import { parseX12, X12_FATAL_CODES, X12ParseError } from "@cosyte/x12";
+try {
+  parseX12("");
+} catch (err) {
+  if (err instanceof X12ParseError && err.code === X12_FATAL_CODES.X12_EMPTY_INPUT) {
+    // handle empty input
+  }
+}
+```
+
+***
+
+### X12\_TR3\_CONFORMANCE
+
+> `const` **X12\_TR3\_CONFORMANCE**: readonly [`X12Tr3Conformance`](#x12tr3conformance)[]
+
+Which implementation guide this package implements for each transaction it
+reads or builds, and what 45 CFR 162.920 names for that transaction.
+
+Frozen at every level: the list, each row, and each row's arrays. Assign to
+any of them and the value a later reader sees is unchanged.
+
+The 005010 `cfrAdopted` values are read from the official Government
+Publishing Office XML of 45 CFR 162.920, title 45 volume 2, 2024 annual
+edition, retrieved 2026-08-25. Thirteen 005010 identifiers appear in that
+section and no others: 005010X212, 005010X212E1, 005010X217, 005010X217E1,
+005010X218, 005010X220, 005010X221, 005010X222, 005010X223, 005010X223A1,
+005010X224, 005010X224A1 and 005010X279.
+
+The 006020 `cfrAdopted` values are read from the current eCFR text of the
+same section, as amended by 91 FR 14404, which adds two paragraphs and two
+identifiers: (a)(19) names 006020X314 for the 275 and (a)(20) names
+006020X313 for the 277 request for additional information. 45 CFR 162.2002
+adopts both for the period on and after May 26, 2028. No other 006020
+identifier appears in the section.
+
+#### Example
+
+```ts
+import { X12_TR3_CONFORMANCE } from "@cosyte/x12";
+const remit = X12_TR3_CONFORMANCE.find((row) => row.transaction === "835");
+remit?.tr3;          // "005010X221A1"
+remit?.cfrAdopted;   // ["005010X221"]
+remit?.directions;   // ["read", "build"]
+```
+
+***
+
+### X12\_WARNING\_CODES
+
+> `const` **X12\_WARNING\_CODES**: `object`
 
 Stable string codes for every Tier-2 warning the parser may emit. The
 registry is frozen via `as const` so TypeScript infers the exact string
@@ -27687,224 +30173,38 @@ string comparisons for consumers.
 #### Example
 
 ```ts
-import { parseX12, WARNING_CODES } from "@cosyte/x12";
+import { parseX12, X12_WARNING_CODES } from "@cosyte/x12";
 const ix = parseX12(raw);
-if (ix.warnings.some((w) => w.code === WARNING_CODES.X12_PRE_005010)) {
+if (ix.warnings.some((w) => w.code === X12_WARNING_CODES.X12_PRE_005010)) {
   // sender is on a pre-005010 version family
 }
 ```
 
 ***
 
-### X12\_997\_SET\_DISPOSITION\_CODES
+### x12Profiles
 
-> `const` **X12\_997\_SET\_DISPOSITION\_CODES**: `object`
+> `const` **x12Profiles**: `object`
 
-AK5-01 transaction set disposition codes of the 997 Functional
-Acknowledgment, ASC X12 code list 717. The six codes code list 715 shares
-with it, without `P`: partial acceptance is a functional group outcome, so
-a 997 states it at AK9-01 and never for one transaction set. AK9-01 of a
-997 takes the seven codes of [X12\_ACK\_DISPOSITION\_CODES](#x12_ack_disposition_codes).
-
-Code values only, carried as the base standard spells them; no guide
-table is bundled.
+Namespace object exposing the shipped built-in profiles. Each is authored
+via the public `defineX12Profile()` API and grounded in a real Tier-2 fixture.
 
 #### Type Declaration
 
-##### A
+##### availity
 
-> `readonly` **A**: `"A"` = `"A"`
+> `readonly` **availity**: [`X12Profile`](#x12profile)
 
-##### E
+##### bcbsCommon
 
-> `readonly` **E**: `"E"` = `"E"`
-
-##### M
-
-> `readonly` **M**: `"M"` = `"M"`
-
-##### R
-
-> `readonly` **R**: `"R"` = `"R"`
-
-##### W
-
-> `readonly` **W**: `"W"` = `"W"`
-
-##### X
-
-> `readonly` **X**: `"X"` = `"X"`
+> `readonly` **bcbsCommon**: [`X12Profile`](#x12profile)
 
 #### Example
 
 ```ts
-import { X12_997_SET_DISPOSITION_CODES, type X12Ack997SetDispositionCode } from "@cosyte/x12";
-const rejected: X12Ack997SetDispositionCode = X12_997_SET_DISPOSITION_CODES.R;
-```
-
-***
-
-### X12\_ACK\_DISPOSITION\_CODES
-
-> `const` **X12\_ACK\_DISPOSITION\_CODES**: `object`
-
-AK9-01 (functional group) + IK5-01 (transaction set) disposition codes.
-Sourced from ASC X12 code list 715. The implementation acknowledges the
-inbound functional group / transaction set with one of these dispositions;
-the LIBRARY does not decide accept-vs-reject - the application does.
-`build999` / `buildTA1` MECHANICALLY build the cited disposition; a
-fabricated `A` against a non-empty error list is a bug and refused at
-build time (see "./errors.js".AckBuildError).
-
-- `A` - [isAcceptDisposition](#isacceptdisposition) answers `true`; `build999` refuses it
-  beside a non-empty error list.
-- `E` - [isAcceptDisposition](#isacceptdisposition) answers `true`.
-- `P` - [isAcceptDisposition](#isacceptdisposition) answers `true`.
-- `R` - [isAcceptDisposition](#isacceptdisposition) answers `false`.
-- `M` - [isAcceptDisposition](#isacceptdisposition) answers `false`.
-- `W` - [isAcceptDisposition](#isacceptdisposition) answers `false`.
-- `X` - [isAcceptDisposition](#isacceptdisposition) answers `false`.
-
-#### Type Declaration
-
-##### A
-
-> `readonly` **A**: `"A"` = `"A"`
-
-##### E
-
-> `readonly` **E**: `"E"` = `"E"`
-
-##### M
-
-> `readonly` **M**: `"M"` = `"M"`
-
-##### P
-
-> `readonly` **P**: `"P"` = `"P"`
-
-##### R
-
-> `readonly` **R**: `"R"` = `"R"`
-
-##### W
-
-> `readonly` **W**: `"W"` = `"W"`
-
-##### X
-
-> `readonly` **X**: `"X"` = `"X"`
-
-#### Example
-
-```ts
-import type { X12AckDispositionCode } from "@cosyte/x12";
-const accept: X12AckDispositionCode = "A";
-```
-
-***
-
-### X12\_BUILD\_ERROR\_CODES
-
-> `const` **X12\_BUILD\_ERROR\_CODES**: `object`
-
-Stable string codes for every [X12BuildError](#x12builderror). Locked here so
-consumers can narrow on `err.code` exhaustively; additions-only thereafter
-(renaming any code is a breaking change).
-
-- `X12_BUILD_INVALID_SPEC` - a spec field violated a structural constraint
-  the builder cannot recover from (an ISA-13 / IEA-02 control number longer
-  than the 9-char fixed width, a segment spec with no segment id, etc.).
-
-#### Type Declaration
-
-##### X12\_BUILD\_INVALID\_SPEC
-
-> `readonly` **X12\_BUILD\_INVALID\_SPEC**: `"X12_BUILD_INVALID_SPEC"` = `"X12_BUILD_INVALID_SPEC"`
-
-#### Example
-
-```ts
-import { X12_BUILD_ERROR_CODES, X12BuildError } from "@cosyte/x12";
-try {
-  buildInterchange(spec);
-} catch (err) {
-  if (err instanceof X12BuildError && err.code === X12_BUILD_ERROR_CODES.X12_BUILD_INVALID_SPEC) {
-    // application bug - the envelope spec is structurally impossible
-  }
-}
-```
-
-***
-
-### X12\_CODE\_LIST\_ERROR\_CODES
-
-> `const` **X12\_CODE\_LIST\_ERROR\_CODES**: `object`
-
-Stable string codes for every [X12CodeListError](#x12codelisterror). Locked here so
-consumers can narrow on `err.code` exhaustively; additions-only thereafter
-(renaming any code is a breaking change).
-
-- `X12_CODE_LIST_INVALID_DOCUMENT_DATE` - the document date supplied to a
-  date-aware code-list query was not a calendar day in `YYYY-MM-DD` or
-  `CCYYMMDD` form.
-
-#### Type Declaration
-
-##### X12\_CODE\_LIST\_INVALID\_DOCUMENT\_DATE
-
-> `readonly` **X12\_CODE\_LIST\_INVALID\_DOCUMENT\_DATE**: `"X12_CODE_LIST_INVALID_DOCUMENT_DATE"` = `"X12_CODE_LIST_INVALID_DOCUMENT_DATE"`
-
-#### Example
-
-```ts
-import { X12_CODE_LIST_ERROR_CODES, X12CodeListError, checkCarcValidity } from "@cosyte/x12";
-try {
-  checkCarcValidity("1", "2026-6-27");
-} catch (err) {
-  if (
-    err instanceof X12CodeListError &&
-    err.code === X12_CODE_LIST_ERROR_CODES.X12_CODE_LIST_INVALID_DOCUMENT_DATE
-  ) {
-    // application bug - the date was never a calendar day
-  }
-}
-```
-
-***
-
-### X12\_TR3\_CONFORMANCE
-
-> `const` **X12\_TR3\_CONFORMANCE**: readonly [`X12Tr3Conformance`](#x12tr3conformance)[]
-
-Which implementation guide this package implements for each transaction it
-reads or builds, and what 45 CFR 162.920 names for that transaction.
-
-Frozen at every level: the list, each row, and each row's arrays. Assign to
-any of them and the value a later reader sees is unchanged.
-
-The 005010 `cfrAdopted` values are read from the official Government
-Publishing Office XML of 45 CFR 162.920, title 45 volume 2, 2024 annual
-edition, retrieved 2026-08-25. Thirteen 005010 identifiers appear in that
-section and no others: 005010X212, 005010X212E1, 005010X217, 005010X217E1,
-005010X218, 005010X220, 005010X221, 005010X222, 005010X223, 005010X223A1,
-005010X224, 005010X224A1 and 005010X279.
-
-The 006020 `cfrAdopted` values are read from the current eCFR text of the
-same section, as amended by 91 FR 14404, which adds two paragraphs and two
-identifiers: (a)(19) names 006020X314 for the 275 and (a)(20) names
-006020X313 for the 277 request for additional information. 45 CFR 162.2002
-adopts both for the period on and after May 26, 2028. No other 006020
-identifier appears in the section.
-
-#### Example
-
-```ts
-import { X12_TR3_CONFORMANCE } from "@cosyte/x12";
-const remit = X12_TR3_CONFORMANCE.find((row) => row.transaction === "835");
-remit?.tr3;          // "005010X221A1"
-remit?.cfrAdopted;   // ["005010X221"]
-remit?.directions;   // ["read", "build"]
+import { parseX12, x12Profiles } from "@cosyte/x12";
+const ix = parseX12(raw, { profile: x12Profiles.availity });
+ix.profile?.name; // "availity"
 ```
 
 ## Functions
@@ -28808,7 +31108,7 @@ number) goes through the package's bounded renderer.
 
 ##### spec
 
-[`Build270Spec`](#build270spec)
+[`Build270Input`](#build270input)
 
 #### Returns
 
@@ -28855,13 +31155,13 @@ Refused via "./build-errors.js".Eligibility271BuildError:
 - An empty BHT-01, BHT-02, BHT-04 or BHT-05, given or defaulted →
   `X12_271_BUILD_INVALID_SPEC`.
 
-The BHT comes from `spec.header`; see "./build-271-types.js".Build271HeaderSpec for its defaults.
+The BHT comes from `spec.header`; see "./build-271-types.js".Build271HeaderInput for its defaults.
 
 #### Parameters
 
 ##### spec
 
-[`Build271Spec`](#build271spec)
+[`Build271Input`](#build271input)
 
 #### Returns
 
@@ -28904,7 +31204,7 @@ Build a 275 declaring `006020X314`.
 
 ##### spec
 
-[`Build275Spec`](#build275spec)
+[`Build275Input`](#build275input)
 
 #### Returns
 
@@ -28965,7 +31265,7 @@ control number) goes through the package's bounded renderer.
 
 ##### spec
 
-[`Build276Spec`](#build276spec)
+[`Build276Input`](#build276input)
 
 #### Returns
 
@@ -29014,7 +31314,7 @@ supplied spec.
 
 ##### spec
 
-[`Build277Spec`](#build277spec)
+[`Build277Input`](#build277input)
 
 #### Returns
 
@@ -29063,7 +31363,7 @@ version differs (so the parsed result is admitted by
 
 ##### spec
 
-[`Build277Spec`](#build277spec)
+[`Build277Input`](#build277input)
 
 #### Returns
 
@@ -29073,7 +31373,7 @@ version differs (so the parsed result is admitted by
 
 ```ts
 import { build277CA } from "@cosyte/x12";
-declare const spec: import("@cosyte/x12").Build277Spec;
+declare const spec: import("@cosyte/x12").Build277Input;
 const ix = build277CA(spec); // ST-03 = 005010X214
 ```
 
@@ -29089,7 +31389,7 @@ Build a 277 request for additional information declaring `006020X313`.
 
 ##### spec
 
-[`Build277RfaiSpec`](#build277rfaispec)
+[`Build277RfaiInput`](#build277rfaiinput)
 
 #### Returns
 
@@ -29133,7 +31433,7 @@ response-only), and any review whose HL-03 `levelCode` is outside
 
 ##### spec
 
-[`Build278Spec`](#build278spec)
+[`Build278Input`](#build278input)
 
 #### Returns
 
@@ -29178,7 +31478,7 @@ opens, so the decision fails to decode.
 
 ##### spec
 
-[`Build278Spec`](#build278spec)
+[`Build278Input`](#build278input)
 
 #### Returns
 
@@ -29188,7 +31488,7 @@ opens, so the decision fails to decode.
 
 ```ts
 import { build278Response } from "@cosyte/x12";
-declare const base: import("@cosyte/x12").Build278Spec;
+declare const base: import("@cosyte/x12").Build278Input;
 const ix = build278Response({
   ...base,
   subscriber: {
@@ -29219,7 +31519,7 @@ Refused via "./build-errors.js".Premium820BuildError with code
 
 ##### spec
 
-[`Build820Spec`](#build820spec)
+[`Build820Input`](#build820input)
 
 #### Returns
 
@@ -29267,7 +31567,7 @@ Refused via "./build-errors.js".Enrollment834BuildError:
 
 ##### spec
 
-[`Build834Spec`](#build834spec)
+[`Build834Input`](#build834input)
 
 #### Returns
 
@@ -29317,7 +31617,7 @@ Refused via "./build-errors.js".Remit835BuildError:
 
 ##### spec
 
-[`Build835Spec`](#build835spec)
+[`Build835Input`](#build835input)
 
 #### Returns
 
@@ -29367,7 +31667,7 @@ the guide your trading partner requires. Service lines must be
 
 ##### spec
 
-[`Build837Spec`](#build837spec)
+[`Build837Input`](#build837input)
 
 #### Returns
 
@@ -29377,7 +31677,7 @@ the guide your trading partner requires. Service lines must be
 
 ```ts
 import { build837D, X12Decimal } from "@cosyte/x12";
-declare const spec: import("@cosyte/x12").Build837Spec;
+declare const spec: import("@cosyte/x12").Build837Input;
 const ix = build837D(spec); // each serviceLine: { variant: "D", procedureQualifier: "AD", ... }
 ```
 
@@ -29396,7 +31696,7 @@ the guide your trading partner requires. Service lines must be
 
 ##### spec
 
-[`Build837Spec`](#build837spec)
+[`Build837Input`](#build837input)
 
 #### Returns
 
@@ -29406,7 +31706,7 @@ the guide your trading partner requires. Service lines must be
 
 ```ts
 import { build837I, X12Decimal } from "@cosyte/x12";
-declare const spec: import("@cosyte/x12").Build837Spec;
+declare const spec: import("@cosyte/x12").Build837Input;
 const ix = build837I(spec); // each serviceLine: { variant: "I", revenueCode: "0120", ... }
 ```
 
@@ -29424,7 +31724,7 @@ the guide your trading partner requires.
 
 ##### spec
 
-[`Build837Spec`](#build837spec)
+[`Build837Input`](#build837input)
 
 #### Returns
 
@@ -29482,7 +31782,7 @@ Refused through [AckBuildError](#ackbuilderror):
 
 ##### spec
 
-[`Build997Spec`](#build997spec)
+[`Build997Input`](#build997input)
 
 #### Returns
 
@@ -29533,7 +31833,7 @@ Safety guards (refused via [AckBuildError](#ackbuilderror)):
 
 ##### spec
 
-[`Build999Spec`](#build999spec)
+[`Build999Input`](#build999input)
 
 #### Returns
 
@@ -29568,14 +31868,14 @@ const ix = build999({
 > **buildInterchange**(`spec`): [`X12Interchange`](#x12interchange)
 
 Assemble a complete [X12Interchange](#x12interchange) from a segment-level
-[InterchangeSpec](#interchangespec). See the module header for the envelope mechanics
+[InterchangeInput](#interchangeinput). See the module header for the envelope mechanics
 the builder owns.
 
 #### Parameters
 
 ##### spec
 
-[`InterchangeSpec`](#interchangespec)
+[`InterchangeInput`](#interchangeinput)
 
 #### Returns
 
@@ -29638,7 +31938,7 @@ Safety guards (refused via [AckBuildError](#ackbuilderror)):
 
 ##### spec
 
-[`BuildTA1Spec`](#buildta1spec)
+[`BuildTA1Input`](#buildta1input)
 
 The TA1 fields. `interchangeControlNumber` echoes the
               inbound ISA-13; `interchangeDate` / `interchangeTime` echo
@@ -30233,9 +32533,9 @@ Loop2110.trigger; // "SVC"
 
 ***
 
-### defineProfile()
+### defineX12Profile()
 
-> **defineProfile**(`opts`): [`X12Profile`](#x12profile)
+> **defineX12Profile**(`opts`): [`X12Profile`](#x12profile)
 
 Build a readonly [X12Profile](#x12profile) from a validated spec. Invalid input
 throws "./errors.js".X12ProfileError with an actionable message:
@@ -30251,7 +32551,7 @@ and `description` is last-wins.
 
 ##### opts
 
-[`X12ProfileSpec`](#x12profilespec)
+[`X12ProfileInput`](#x12profileinput)
 
 #### Returns
 
@@ -30260,8 +32560,8 @@ and `description` is last-wins.
 #### Example
 
 ```ts
-import { defineProfile } from "@cosyte/x12";
-const availity = defineProfile({
+import { defineX12Profile } from "@cosyte/x12";
+const availity = defineX12Profile({
   name: "availity",
   description: "Availity clearinghouse 835 ERA conventions",
   quirks: [
@@ -30281,9 +32581,9 @@ availity.describe().adds;    // [{ id: "payer-loop-ref-2u", ... }]
 
 ***
 
-### derive999Spec()
+### derive999Input()
 
-> **derive999Spec**(`interchange`, `options`): [`X12DerivedAck`](#x12derivedack)\<[`Build999Spec`](#build999spec)\>
+> **derive999Input**(`interchange`, `options`): [`X12DerivedAck`](#x12derivedack)\<[`Build999Input`](#build999input)\>
 
 Derive the spec of a 999 Implementation Acknowledgment for one functional
 group of a parsed interchange, for "./build-999.js".build999.
@@ -30338,7 +32638,7 @@ The 999's own envelope and which group to acknowledge.
 
 #### Returns
 
-[`X12DerivedAck`](#x12derivedack)\<[`Build999Spec`](#build999spec)\>
+[`X12DerivedAck`](#x12derivedack)\<[`Build999Input`](#build999input)\>
 
 The 999 spec, with the group's warnings it reports and the ones it does not.
 
@@ -30349,8 +32649,8 @@ The 999 spec, with the group's warnings it reports and the ones it does not.
 #### Example
 
 ```ts
-import { build999, derive999Spec, parseX12 } from "@cosyte/x12";
-const { spec } = derive999Spec(parseX12(raw), {
+import { build999, derive999Input, parseX12 } from "@cosyte/x12";
+const { spec } = derive999Input(parseX12(raw), {
   envelope: {
     senderId: "RECEIVER", receiverId: "SENDER",
     interchangeDate: "260601", interchangeTime: "1205",
@@ -30363,9 +32663,9 @@ const ack = build999(spec);
 
 ***
 
-### deriveTA1Spec()
+### deriveTA1Input()
 
-> **deriveTA1Spec**(`interchange`): [`X12DerivedAck`](#x12derivedack)\<[`BuildTA1Spec`](#buildta1spec)\>
+> **deriveTA1Input**(`interchange`): [`X12DerivedAck`](#x12derivedack)\<[`BuildTA1Input`](#buildta1input)\>
 
 Derive the spec of a TA1 Interchange Acknowledgment from what `parseX12`
 found on the interchange envelope, for "./build-ta1.js".buildTA1.
@@ -30380,7 +32680,7 @@ The findings are the warnings that sit on the interchange: a control number
 or group count that disagrees between ISA and IEA, a missing IEA, an ISA
 that does not split into its elements, and a segment outside every
 transaction set. A finding inside a functional group belongs to the 999 for
-that group (see [derive999Spec](#derive999spec)). `X12_PRE_005010` and
+that group (see [derive999Input](#derive999input)). `X12_PRE_005010` and
 `X12_TRAILING_GARBAGE` are never reported; the table says why.
 
 Every mapped finding rejects. A receiver that accepts an interchange with
@@ -30396,15 +32696,15 @@ What `parseX12` returned for the inbound interchange.
 
 #### Returns
 
-[`X12DerivedAck`](#x12derivedack)\<[`BuildTA1Spec`](#buildta1spec)\>
+[`X12DerivedAck`](#x12derivedack)\<[`BuildTA1Input`](#buildta1input)\>
 
 The TA1 spec, with the interchange warnings it reports and the ones it does not.
 
 #### Example
 
 ```ts
-import { buildTA1, deriveTA1Spec, parseX12 } from "@cosyte/x12";
-const { spec } = deriveTA1Spec(parseX12(raw));
+import { buildTA1, deriveTA1Input, parseX12 } from "@cosyte/x12";
+const { spec } = deriveTA1Input(parseX12(raw));
 const ta1 = buildTA1(spec);
 ```
 
@@ -30530,58 +32830,6 @@ An ABSENT element returns `undefined` and does NOT warn.
 ```ts
 import { elementDecimal } from "@cosyte/x12";
 elementDecimal(seg, 2, delim)?.toString(); // BPR-02 verbatim decimal
-```
-
-***
-
-### elementDecimalOrZero()
-
-> **elementDecimalOrZero**(`seg`, `n`, `delimiters`, `sink?`): [`X12Decimal`](#x12decimal)
-
-Read element N (1-indexed) as an [X12Decimal](#x12decimal), defaulting to
-`X12Decimal.ZERO` when absent. Convenient for fields the walker treats
-as "missing means zero" (charge totals, etc.).
-
-**The `0` this returns for a PRESENT-but-unparseable element is a
-stand-in, not a reading.** A slot typed `X12Decimal` cannot express
-"did not decode", so a consumer looking only at the model cannot tell
-that `0` from a `0` the sender sent: on a paid amount that is a fabricated
-amount presented as read. When `sink` is supplied the case emits
-`X12_UNPARSEABLE_DECIMAL`, which is the only signal that distinguishes
-them. Pass one, or use [readElementDecimal](#readelementdecimal) and decide for
-yourself.
-
-An ABSENT element still returns `X12Decimal.ZERO` and does NOT warn: that
-is the documented "missing means zero" convention of the slots that use
-this helper, and it is unchanged.
-
-#### Parameters
-
-##### seg
-
-[`X12Segment`](#x12segment)
-
-##### n
-
-`number`
-
-##### delimiters
-
-[`Delimiters`](#delimiters)
-
-##### sink?
-
-[`X12DecimalWarningSink`](#x12decimalwarningsink)
-
-#### Returns
-
-[`X12Decimal`](#x12decimal)
-
-#### Example
-
-```ts
-import { elementDecimalOrZero } from "@cosyte/x12";
-elementDecimalOrZero(seg, 2, delim).toString();
 ```
 
 ***
@@ -32339,10 +34587,9 @@ and (optionally)
 `options.onWarning`, never thrown. Four unrecoverable structural errors
 throw [X12ParseError](#x12parseerror): `X12_EMPTY_INPUT`, `X12_NO_ISA_HEADER`,
 `X12_ISA_TOO_SHORT`, `X12_INVALID_DELIMITERS`. Opt into strict mode with
-`{ strict: true }` to escalate every Tier-2 warning into an
-`X12ParseError` carrying the warning's code. A strict-mode escalation
-carries an empty `snippet`: the warning it wraps is registry-built and
-fully located by `position`, so there is nothing to redact.
+`{ strict: true }` to throw the first Tier-2 warning, as it is raised, as an
+`X12ParseError` carrying the warning's code. No error carries bytes of the
+input: each is a code, a registry-built message and a `position`.
 
 The envelope decode reads ISA / GS / ST / SE / GE / IEA and detects the
 four delimiters from fixed ISA byte positions. Transaction-set bodies
@@ -32363,7 +34610,7 @@ element/composite/repetition decode on top.
 ##### Example
 
 ```ts
-import { parseX12, WARNING_CODES } from "@cosyte/x12";
+import { parseX12, X12_WARNING_CODES } from "@cosyte/x12";
 
 const raw = "ISA*00*          *00*          *ZZ*SENDER         *ZZ*RECEIVER       *250101*1200*^*00501*000000001*0*P*:~GS*HC*S*R*20250101*1200*1*X*005010X222A2~ST*837*0001~SE*2*0001~GE*1*1~IEA*1*000000001~";
 const ix = parseX12(raw);
@@ -32372,7 +34619,7 @@ ix.delimiters.component;  // ":"
 ix.delimiters.segment;    // "~"
 ix.groups[0]?.gs.elements[1]; // raw text of GS-01 (pre-?-unescape)
 for (const w of ix.warnings) {
-  if (w.code === WARNING_CODES.X12_PRE_005010) {
+  if (w.code === X12_WARNING_CODES.X12_PRE_005010) {
     // sender on pre-005010 version family
   }
 }
@@ -32389,10 +34636,9 @@ and (optionally)
 `options.onWarning`, never thrown. Four unrecoverable structural errors
 throw [X12ParseError](#x12parseerror): `X12_EMPTY_INPUT`, `X12_NO_ISA_HEADER`,
 `X12_ISA_TOO_SHORT`, `X12_INVALID_DELIMITERS`. Opt into strict mode with
-`{ strict: true }` to escalate every Tier-2 warning into an
-`X12ParseError` carrying the warning's code. A strict-mode escalation
-carries an empty `snippet`: the warning it wraps is registry-built and
-fully located by `position`, so there is nothing to redact.
+`{ strict: true }` to throw the first Tier-2 warning, as it is raised, as an
+`X12ParseError` carrying the warning's code. No error carries bytes of the
+input: each is a code, a registry-built message and a `position`.
 
 The envelope decode reads ISA / GS / ST / SE / GE / IEA and detects the
 four delimiters from fixed ISA byte positions. Transaction-set bodies
@@ -32417,7 +34663,7 @@ element/composite/repetition decode on top.
 ##### Example
 
 ```ts
-import { parseX12, WARNING_CODES } from "@cosyte/x12";
+import { parseX12, X12_WARNING_CODES } from "@cosyte/x12";
 
 const raw = "ISA*00*          *00*          *ZZ*SENDER         *ZZ*RECEIVER       *250101*1200*^*00501*000000001*0*P*:~GS*HC*S*R*20250101*1200*1*X*005010X222A2~ST*837*0001~SE*2*0001~GE*1*1~IEA*1*000000001~";
 const ix = parseX12(raw);
@@ -32426,7 +34672,7 @@ ix.delimiters.component;  // ":"
 ix.delimiters.segment;    // "~"
 ix.groups[0]?.gs.elements[1]; // raw text of GS-01 (pre-?-unescape)
 for (const w of ix.warnings) {
-  if (w.code === WARNING_CODES.X12_PRE_005010) {
+  if (w.code === X12_WARNING_CODES.X12_PRE_005010) {
     // sender on pre-005010 version family
   }
 }
@@ -32460,9 +34706,9 @@ readonly [`X12ParseWarning`](#x12parsewarning)[]
 #### Example
 
 ```ts
-import { parseX12, partitionWarnings, profiles } from "@cosyte/x12";
-const ix = parseX12(raw, { profile: profiles.availity });
-const { expected, unexpected } = partitionWarnings(ix.warnings, profiles.availity);
+import { parseX12, partitionWarnings, x12Profiles } from "@cosyte/x12";
+const ix = parseX12(raw, { profile: x12Profiles.availity });
+const { expected, unexpected } = partitionWarnings(ix.warnings, x12Profiles.availity);
 if (unexpected.length > 0) flagForReview(unexpected);
 ```
 
@@ -32561,8 +34807,8 @@ there is no value. This is the chokepoint every decimal read in the
 library goes through, and the only surface that distinguishes an element
 the sender omitted from one this library could not decode.
 
-Pure: it never warns and never throws. [elementDecimal](#elementdecimal) and
-[elementDecimalOrZero](#elementdecimalorzero) wrap it and add the diagnostic.
+Pure: it never warns and never throws. [elementDecimal](#elementdecimal) wraps it and
+adds the diagnostic.
 
 #### Parameters
 
@@ -33124,8 +35370,8 @@ Tests that call this MUST clean up in `afterEach` (`setDefaultProfile(null)`).
 #### Example
 
 ```ts
-import { setDefaultProfile, getDefaultProfile, profiles, parseX12 } from "@cosyte/x12";
-setDefaultProfile(profiles.availity);
+import { setDefaultProfile, getDefaultProfile, x12Profiles, parseX12 } from "@cosyte/x12";
+setDefaultProfile(x12Profiles.availity);
 const ix = parseX12(raw);
 ix.profile?.name; // "availity"
 setDefaultProfile(null); // clear (or in test teardown)
@@ -33355,7 +35601,7 @@ const w = statusInquiryReferenceRowDropped({ segmentIndex: 9, transactionIndex: 
 
 ***
 
-### toDate()
+### ~~toDate()~~
 
 > **toDate**(`value`, `options?`): `Date` \| `undefined`
 
@@ -33370,8 +35616,8 @@ is returned: `0` yields UTC midnight and `-300` yields 05:00Z the same day.
 
 The time is filled to midnight for INSTANT CONSTRUCTION ONLY. The carrier's
 own precision is unchanged, and `toObject` and `toISO` on the same value
-return exactly what they returned before. A four-digit year below 100 stays
-that year: `0050` is year 50, never 1950. It never throws.
+return exactly what they returned before. It answers `undefined` wherever
+[toObject](#toobject) does, and never throws.
 
 #### Parameters
 
@@ -33387,6 +35633,12 @@ that year: `0050` is year 50, never 1950. It never throws.
 
 `Date` \| `undefined`
 
+#### Deprecated
+
+A parser keeps no conversion helpers. Pass [toObject](#toobject)'s
+parts, with the `offsetMinutes` you know, to `toInstant` from
+`@cosyte/dates`. This function is removed in the next minor release.
+
 #### Example
 
 ```ts
@@ -33399,7 +35651,7 @@ toDate(day, { assumeOffsetMinutes: -300 }); // 2026-06-01T05:00:00.000Z
 
 ***
 
-### toISO()
+### ~~toISO()~~
 
 > **toISO**(`value`): `string` \| `undefined`
 
@@ -33408,8 +35660,8 @@ stated, or `undefined`.
 
 A `D8` value renders `YYYY-MM-DD` and NOTHING is appended: the element stated
 no UTC offset, so the string is deliberately zone-less and no `Z` is
-fabricated. The digits are the sender's, verbatim, so a year below 100 keeps
-its leading zeroes. It never throws.
+fabricated. The digits are the sender's, verbatim. It answers `undefined`
+wherever [toObject](#toobject) does, and never throws.
 
 #### Parameters
 
@@ -33421,12 +35673,17 @@ its leading zeroes. It never throws.
 
 `string` \| `undefined`
 
+#### Deprecated
+
+A parser keeps no conversion helpers. Pass [toObject](#toobject)'s
+parts to `toISO` from `@cosyte/dates`. This function is removed in the next
+minor release.
+
 #### Example
 
 ```ts
 import { toISO } from "@cosyte/x12";
 toISO({ formatQualifier: "D8", value: "20260601" }); // "2026-06-01"
-toISO({ formatQualifier: "D8", value: "00500101" }); // "0050-01-01"
 toISO({ formatQualifier: "RD8", value: "20260601-20260605" }); // undefined
 ```
 
@@ -33436,14 +35693,16 @@ toISO({ formatQualifier: "RD8", value: "20260601-20260605" }); // undefined
 
 > **toObject**(`value`): [`DateParts`](#dateparts) \| `undefined`
 
-The calendar components an X12 date carrier stated, or `undefined`.
+The calendar components an X12 date carrier stated, as the shared
+[DateParts](#dateparts), or `undefined`.
 
 Returns a frozen plain object holding exactly `year`, `month` and `day` for a
 `D8` value; `month` is 1 to 12. There is no `qualifier`, `formatQualifier`,
 `precision`, `raw` or `valid` key, and no key holding `undefined`. A range, an
 unhandled or absent format qualifier, a value that does not match its
-declared shape, a calendar-invalid day, `null` and `undefined` all answer
-`undefined`. It never throws.
+declared shape, a calendar-invalid day, a year below 1000, `null` and
+`undefined` all answer `undefined`. It never throws. Convert the parts with
+`@cosyte/dates`.
 
 #### Parameters
 
@@ -33461,6 +35720,7 @@ declared shape, a calendar-invalid day, `null` and `undefined` all answer
 import { toObject } from "@cosyte/x12";
 toObject({ formatQualifier: "D8", value: "20260601" }); // { year: 2026, month: 6, day: 1 }
 toObject({ formatQualifier: "D8", value: "20260230" }); // undefined (February 30 is not a day)
+toObject({ formatQualifier: "D8", value: "00500101" }); // undefined (a year below 1000)
 toObject({ formatQualifier: "RD8", value: "20260601-20260605" }); // undefined (a range)
 ```
 
@@ -33849,10 +36109,9 @@ against the input rather than against the walker's control flow.
 `position.elementIndex` is the 1-indexed element that failed, so a
 consumer can go read the verbatim bytes off the segment. The message
 takes NO discriminant and deliberately does not name what landed in the
-slot instead: this library's own readers now either leave the slot
-`undefined` or drop the row entirely, and a reader built on
-"./segment.js".elementDecimalOrZero still substitutes
-`X12Decimal.ZERO`. The one thing true of all of them is that whatever
+slot instead: this library's own readers either leave the slot
+`undefined` or drop the row entirely, and a reader of the caller's own may
+do something else. The one thing true of all of them is that whatever
 occupies that slot is not the sender's. Read the model field itself to
 see which happened.
 

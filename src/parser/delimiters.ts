@@ -13,7 +13,7 @@
  * fourth, `X12_EMPTY_INPUT`, is owned by the top-level `parseX12` entry.
  */
 
-import { FATAL_CODES, X12ParseError, snippet } from "./errors.js";
+import { X12_FATAL_CODES, X12ParseError } from "./errors.js";
 import type { Delimiters } from "./types.js";
 
 /**
@@ -123,23 +123,20 @@ export function isVisibleDelimiterChar(c: string): boolean {
  */
 export function detectDelimiters(raw: string): Delimiters {
   const fatalPosition = { segmentIndex: 0, interchangeIndex: 0 };
-  const snip = snippet(raw);
 
   if (raw.length < 3 || raw.slice(0, 3) !== "ISA") {
     throw new X12ParseError(
-      FATAL_CODES.X12_NO_ISA_HEADER,
+      X12_FATAL_CODES.X12_NO_ISA_HEADER,
       "Input does not begin with an ISA segment - X12 interchanges must start with ISA.",
       fatalPosition,
-      snip,
     );
   }
 
   if (raw.length < ISA_MIN_LENGTH) {
     throw new X12ParseError(
-      FATAL_CODES.X12_ISA_TOO_SHORT,
+      X12_FATAL_CODES.X12_ISA_TOO_SHORT,
       `ISA segment is truncated - need ${String(ISA_MIN_LENGTH)} bytes including the segment terminator, got ${String(raw.length)}.`,
       fatalPosition,
-      snip,
     );
   }
 
@@ -164,10 +161,9 @@ export function detectDelimiters(raw: string): Delimiters {
   ] as const) {
     if (!isVisibleDelimiterChar(ch)) {
       throw new X12ParseError(
-        FATAL_CODES.X12_INVALID_DELIMITERS,
+        X12_FATAL_CODES.X12_INVALID_DELIMITERS,
         `Delimiter "${name}" at ISA byte ${String(DELIMITER_POSITIONS[name] + 1)} is whitespace, control, or empty.`,
         fatalPosition,
-        snip,
       );
     }
   }
@@ -175,10 +171,9 @@ export function detectDelimiters(raw: string): Delimiters {
   const distinct = new Set([element, repetition, component, segment]);
   if (distinct.size !== 4) {
     throw new X12ParseError(
-      FATAL_CODES.X12_INVALID_DELIMITERS,
+      X12_FATAL_CODES.X12_INVALID_DELIMITERS,
       "Detected ISA delimiters (element, repetition, component, segment) must all be distinct.",
       fatalPosition,
-      snip,
     );
   }
 
@@ -193,13 +188,12 @@ export function detectDelimiters(raw: string): Delimiters {
   for (const pos of ELEMENT_SEP_POSITIONS) {
     if (raw.charAt(pos) !== element) {
       throw new X12ParseError(
-        FATAL_CODES.X12_INVALID_DELIMITERS,
+        X12_FATAL_CODES.X12_INVALID_DELIMITERS,
         // The detected separator is a single byte read out of the input, so
         // it is not echoed: the diagnostic is which fixed ISA position broke,
         // and the byte itself is at `raw[3]` for anyone who needs it.
         `The element separator detected at ISA byte 4 is missing at fixed ISA byte ${String(pos + 1)} - ISA element layout is not 005010-conformant.`,
         fatalPosition,
-        snip,
       );
     }
   }

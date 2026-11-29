@@ -26,7 +26,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { ALL_WARNING_MESSAGES, WARNING_CODES, parseX12 } from "../src/index.js";
+import { ALL_WARNING_MESSAGES, X12_WARNING_CODES, parseX12 } from "../src/index.js";
 import { buildIsa, buildInterchange } from "./_helpers/envelope.js";
 
 /**
@@ -102,7 +102,7 @@ describe("X12_PRE_005010: the census the message has to survive", () => {
       const ix = parseX12(buildInterchange(cell.opts));
       expect(atFixedOffset(buildIsa(cell.opts), 12)).toBe(cell.isa12AtOffset);
       expect(ix.isa.elements[12]).toBe(cell.element12);
-      expect(ix.warnings.some((w) => w.code === WARNING_CODES.X12_PRE_005010)).toBe(cell.fires);
+      expect(ix.warnings.some((w) => w.code === X12_WARNING_CODES.X12_PRE_005010)).toBe(cell.fires);
     });
   }
 
@@ -112,7 +112,7 @@ describe("X12_PRE_005010: the census the message has to survive", () => {
     expect(falsifying.length).toBeGreaterThan(1);
     for (const cell of falsifying) {
       const ix = parseX12(buildInterchange(cell.opts));
-      const w = ix.warnings.find((x) => x.code === WARNING_CODES.X12_PRE_005010);
+      const w = ix.warnings.find((x) => x.code === X12_WARNING_CODES.X12_PRE_005010);
       expect(w).toBeDefined();
       // The message must NOT assert that ISA-12 declared something other than
       // the baseline, because on this very interchange it did not.
@@ -127,7 +127,7 @@ describe("X12_PRE_005010: the census the message has to survive", () => {
 describe("X12_PRE_005010: the message stays a registry value that echoes nothing", () => {
   it("the emitted message is a member of the exported registry", () => {
     const ix = parseX12(buildInterchange({ version: "00401" }));
-    const w = ix.warnings.find((x) => x.code === WARNING_CODES.X12_PRE_005010);
+    const w = ix.warnings.find((x) => x.code === X12_WARNING_CODES.X12_PRE_005010);
     expect(w).toBeDefined();
     expect(ALL_WARNING_MESSAGES.has(w?.message ?? "")).toBe(true);
   });
@@ -135,8 +135,8 @@ describe("X12_PRE_005010: the message stays a registry value that echoes nothing
   it("no consumer byte reaches the message: it is identical across different inputs", () => {
     const a = parseX12(buildInterchange({ version: "00401", senderId: "ACME" }));
     const b = parseX12(buildInterchange({ version: "00700", senderId: "ZENITH" }));
-    const ma = a.warnings.find((x) => x.code === WARNING_CODES.X12_PRE_005010)?.message;
-    const mb = b.warnings.find((x) => x.code === WARNING_CODES.X12_PRE_005010)?.message;
+    const ma = a.warnings.find((x) => x.code === X12_WARNING_CODES.X12_PRE_005010)?.message;
+    const mb = b.warnings.find((x) => x.code === X12_WARNING_CODES.X12_PRE_005010)?.message;
     expect(ma).toBeDefined();
     expect(ma).toBe(mb);
     for (const token of ["00401", "00700", "ACME", "ZENITH"]) {
@@ -146,7 +146,7 @@ describe("X12_PRE_005010: the message stays a registry value that echoes nothing
 
   it("the position is unchanged: segment 0, interchange 0, element 12", () => {
     const ix = parseX12(buildInterchange({ version: "00401" }));
-    const w = ix.warnings.find((x) => x.code === WARNING_CODES.X12_PRE_005010);
+    const w = ix.warnings.find((x) => x.code === X12_WARNING_CODES.X12_PRE_005010);
     expect(w?.position).toEqual({ segmentIndex: 0, interchangeIndex: 0, elementIndex: 12 });
   });
 });

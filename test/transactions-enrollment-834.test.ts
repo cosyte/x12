@@ -28,7 +28,7 @@ import {
   ENROLLMENT_834_LOOP_2000,
   ENROLLMENT_834_LOOP_2300,
   ENROLLMENT_834_LOOP_2320,
-  WARNING_CODES,
+  X12_WARNING_CODES,
   X12Decimal,
   get834Enrollments,
   get834Header,
@@ -131,7 +131,7 @@ describe("get834Enrollments - safety-critical maintenance type", () => {
     expect(members[0]?.maintenanceTypeCode).toBe("999");
     expect(members[0]?.maintenanceTypeDescription).toBeUndefined();
     expect(members[0]?.warnings).toHaveLength(1);
-    expect(members[0]?.warnings[0]?.code).toBe(WARNING_CODES.X12_834_UNKNOWN_MAINTENANCE_TYPE);
+    expect(members[0]?.warnings[0]?.code).toBe(X12_WARNING_CODES.X12_834_UNKNOWN_MAINTENANCE_TYPE);
     // The message is a frozen-registry lookup and echoes no code at all; the
     // verbatim INS-03 stays on the model, which is the safety-critical part.
     expect(members[0]?.warnings[0]?.message).not.toContain("MEMBER-1");
@@ -179,7 +179,7 @@ describe("get834Enrollments - edge cases", () => {
     // one was silent through `0.0.12` and is what `X12_AMOUNT_ROW_DROPPED`
     // now reports, on the member's own channel rather than a roster-level one.
     expect(b?.warnings).toHaveLength(2);
-    expect(b?.warnings.map((w) => w.code)).toContain(WARNING_CODES.X12_AMOUNT_ROW_DROPPED);
+    expect(b?.warnings.map((w) => w.code)).toContain(X12_WARNING_CODES.X12_AMOUNT_ROW_DROPPED);
     expect(b?.healthCoverages[0]?.amounts).toEqual([]);
     // The first IL NM1 wins; the second IL NM1 does not overwrite it.
     expect(b?.member?.idCode).toBe("MBR0011");
@@ -199,7 +199,7 @@ describe("get834Enrollments - edge cases", () => {
     // HD-01 "ZZ" is not in the X12 0875 snapshot - verbatim, with a warning.
     expect(cov?.maintenanceTypeCode).toBe("ZZ");
     expect(cov?.maintenanceTypeDescription).toBeUndefined();
-    expect(b?.warnings[0]?.code).toBe(WARNING_CODES.X12_834_UNKNOWN_MAINTENANCE_TYPE);
+    expect(b?.warnings[0]?.code).toBe(X12_WARNING_CODES.X12_834_UNKNOWN_MAINTENANCE_TYPE);
     // DTP*348*D8 (no value) and AMT*P3 (no amount) produce nothing.
     expect(cov?.dates).toHaveLength(0);
     expect(cov?.amounts).toHaveLength(0);

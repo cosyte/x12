@@ -1,7 +1,9 @@
 /**
- * The date conversion surface shared by every `@cosyte/*` parser: `toObject`,
- * `toISO` and `toDate` over the date carriers this package's typed readers
- * surface.
+ * The calendar parts of the date carriers this package's typed readers
+ * surface: `toObject` reads a carrier into the one `DateParts` shape that
+ * `@cosyte/dates` defines, and that package converts parts to an ISO string or
+ * an instant. `toISO` and `toDate` are deprecated conversions kept for one
+ * minor release.
  *
  * **This package refuses to invent a timezone, and that refusal is the whole
  * design.** A `DTP` or `DTM` element states a calendar DAY. A JavaScript
@@ -27,9 +29,13 @@
  * would be a quiet wrong answer with a right-looking shape, which on a service
  * period or an eligibility span is a clinical or financial value read wrong.
  *
+ * **A year below 1000 is refused.** `DateParts` holds a four-digit year from
+ * 1000 to 9999, so a `D8` such as `00500101` answers `undefined` rather than a
+ * year the shared shape cannot hold.
+ *
  * **None of the three ever throws.** An undecodable carrier, a value whose
  * digits do not match the format its own qualifier declares, a calendar-invalid
- * day, `null` and `undefined` all answer `undefined`. That is the deliberate
+ * day, a year below 1000, `null` and `undefined` all answer `undefined`. That is the deliberate
  * divergence from `checkCarcValidity` and `checkRarcValidity`, which THROW an
  * `X12CodeListError` on a document date they refuse and keep that contract
  * unchanged: they answer a caller who asked a validity question and cannot
@@ -71,6 +77,9 @@ const D8_SHAPE = /^\d{8}$/u;
 /** Milliseconds in a minute, for applying a stated offset. @internal */
 const MS_PER_MINUTE = 60_000;
 
+/** The lowest year `DateParts` holds: four digits, 1000 to 9999. @internal */
+const MIN_YEAR = 1000;
+
 /**
  * Any date carrier this package's typed readers surface, read structurally
  * rather than by name.
@@ -103,7 +112,10 @@ export interface X12DateValue {
 }
 
 /**
- * The calendar components a value actually stated, and only those.
+ * The calendar components a value actually stated, and only those: the one
+ * `DateParts` shape `@cosyte/dates` defines, declared here with the same keys
+ * so this package keeps zero runtime dependencies. Pass it to that package's
+ * `toISO`, `toTemporal` or `toInstant` to convert it.
  *
  * A component the value did not state is ABSENT: the key is not there at all,
  * rather than present holding `undefined`. So `Object.keys()` of a result is
@@ -111,16 +123,10 @@ export interface X12DateValue {
  * from it. `month` is spec-native 1 to 12, never the JavaScript `Date` 0 to 11,
  * and the names are singular.
  *
- * Deleting `offsetMinutes` leaves an object `Temporal.PlainDateTime.from` and
- * luxon's `DateTime.fromObject` both accept with no key rename and no value
- * adjustment. That compatibility is the reason for this shape. Neither library
- * is a dependency of this package and neither is used at run time.
- *
- * The type carries every component the shared shape defines, so the same
- * declaration serves each `@cosyte/*` parser. From an X12 date element this
- * package populates `year`, `month` and `day` and nothing else: the two format
- * qualifiers it decodes are a whole day and a range of whole days, so no value
- * it reads states a time of day, a fraction of a second or a UTC offset.
+ * From an X12 date element this package populates `year`, `month` and `day`
+ * and nothing else: the two format qualifiers it decodes are a whole day and a
+ * range of whole days, so no value it reads states a time of day, a fraction
+ * of a second or a UTC offset.
  *
  * @example
  * ```ts
@@ -131,13 +137,24 @@ export interface X12DateValue {
  * ```
  */
 export interface DateParts {
+  /** Four digits, 1000 to 9999. Two-digit years are never interpreted. */
   readonly year?: number;
+  /** 1 to 12, spec-native. January is 1. */
   readonly month?: number;
+  /** 1 to 31, and a day that exists in the given month of the given year. */
   readonly day?: number;
+  /** 0 to 23. */
   readonly hour?: number;
+  /** 0 to 59. */
   readonly minute?: number;
+  /** 0 to 59. Leap seconds are not representable. */
   readonly second?: number;
-  readonly millisecond?: number;
+  /** Sub-second precision as a fraction of one second: `0 <= fraction < 1`. */
+  readonly fraction?: number;
+  /**
+   * Signed minutes from UTC, -1439 to 1439. ABSENT means the offset is unknown.
+   * It never means zero, and it is never filled in from the host zone.
+   */
   readonly offsetMinutes?: number;
 }
 
@@ -147,6 +164,10 @@ export interface DateParts {
  * `assumeOffsetMinutes` is signed minutes east of UTC, so `0` means "treat this
  * calendar day as UTC" and `-300` means UTC-5. It is the caller stating a fact
  * this library does not have; without it there is no instant to return.
+ *
+ * @deprecated {@link toDate} is deprecated: pass {@link toObject}'s parts,
+ * with their `offsetMinutes`, to `toInstant` from `@cosyte/dates`. This type
+ * is removed in the next minor release.
  *
  * @example
  * ```ts
@@ -164,8 +185,7 @@ export interface ToDateOptions {
  * A decoded `D8` day, held as the verbatim digit runs the element carried.
  *
  * The digits are kept as text rather than as numbers so `toISO` renders exactly
- * what the sender wrote: a four-digit year below 100 stays four digits, and
- * `00500101` renders `0050-01-01` rather than `50-1-1`.
+ * what the sender wrote.
  *
  * @internal
  */
@@ -181,8 +201,9 @@ interface DecodedDay {
  * The single route all three public functions take, so none of them can report
  * a component another omits. `undefined` covers every refusal: an absent
  * carrier, an absent or unhandled format qualifier, a range, a value that does
- * not match the shape its qualifier declares, and a well-shaped value that is
- * not a day on the real calendar.
+ * not match the shape its qualifier declares, a well-shaped value that is not
+ * a day on the real calendar, and a year below 1000, which `DateParts` cannot
+ * hold.
  *
  * Calendar validity is DELEGATED to `parseDocumentDate` rather than re-derived
  * here. That function is this package's existing answer to "do these eight
@@ -213,6 +234,7 @@ function decodeDay(value: X12DateValue | null | undefined): DecodedDay | undefin
   // or an object whose `toString` throws would throw there, from outside the
   // `try` below, where every refusal has to be `undefined`.
   if (typeof text !== "string" || !D8_SHAPE.test(text)) return undefined;
+  if (Number(text.slice(0, 4)) < MIN_YEAR) return undefined;
   try {
     parseDocumentDate(text);
   } catch {
@@ -226,20 +248,23 @@ function decodeDay(value: X12DateValue | null | undefined): DecodedDay | undefin
 }
 
 /**
- * The calendar components an X12 date carrier stated, or `undefined`.
+ * The calendar components an X12 date carrier stated, as the shared
+ * {@link DateParts}, or `undefined`.
  *
  * Returns a frozen plain object holding exactly `year`, `month` and `day` for a
  * `D8` value; `month` is 1 to 12. There is no `qualifier`, `formatQualifier`,
  * `precision`, `raw` or `valid` key, and no key holding `undefined`. A range, an
  * unhandled or absent format qualifier, a value that does not match its
- * declared shape, a calendar-invalid day, `null` and `undefined` all answer
- * `undefined`. It never throws.
+ * declared shape, a calendar-invalid day, a year below 1000, `null` and
+ * `undefined` all answer `undefined`. It never throws. Convert the parts with
+ * `@cosyte/dates`.
  *
  * @example
  * ```ts
  * import { toObject } from "@cosyte/x12";
  * toObject({ formatQualifier: "D8", value: "20260601" }); // { year: 2026, month: 6, day: 1 }
  * toObject({ formatQualifier: "D8", value: "20260230" }); // undefined (February 30 is not a day)
+ * toObject({ formatQualifier: "D8", value: "00500101" }); // undefined (a year below 1000)
  * toObject({ formatQualifier: "RD8", value: "20260601-20260605" }); // undefined (a range)
  * ```
  */
@@ -259,14 +284,17 @@ export function toObject(value: X12DateValue | null | undefined): DateParts | un
  *
  * A `D8` value renders `YYYY-MM-DD` and NOTHING is appended: the element stated
  * no UTC offset, so the string is deliberately zone-less and no `Z` is
- * fabricated. The digits are the sender's, verbatim, so a year below 100 keeps
- * its leading zeroes. It never throws.
+ * fabricated. The digits are the sender's, verbatim. It answers `undefined`
+ * wherever {@link toObject} does, and never throws.
+ *
+ * @deprecated A parser keeps no conversion helpers. Pass {@link toObject}'s
+ * parts to `toISO` from `@cosyte/dates`. This function is removed in the next
+ * minor release.
  *
  * @example
  * ```ts
  * import { toISO } from "@cosyte/x12";
  * toISO({ formatQualifier: "D8", value: "20260601" }); // "2026-06-01"
- * toISO({ formatQualifier: "D8", value: "00500101" }); // "0050-01-01"
  * toISO({ formatQualifier: "RD8", value: "20260601-20260605" }); // undefined
  * ```
  */
@@ -288,8 +316,12 @@ export function toISO(value: X12DateValue | null | undefined): string | undefine
  *
  * The time is filled to midnight for INSTANT CONSTRUCTION ONLY. The carrier's
  * own precision is unchanged, and `toObject` and `toISO` on the same value
- * return exactly what they returned before. A four-digit year below 100 stays
- * that year: `0050` is year 50, never 1950. It never throws.
+ * return exactly what they returned before. It answers `undefined` wherever
+ * {@link toObject} does, and never throws.
+ *
+ * @deprecated A parser keeps no conversion helpers. Pass {@link toObject}'s
+ * parts, with the `offsetMinutes` you know, to `toInstant` from
+ * `@cosyte/dates`. This function is removed in the next minor release.
  *
  * @example
  * ```ts

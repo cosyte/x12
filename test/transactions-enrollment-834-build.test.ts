@@ -29,7 +29,7 @@ import {
   get834Enrollments,
   get834Header,
   X12Decimal,
-  type Build834Spec,
+  type Build834Input,
   type X12Enrollment,
   type X12Interchange,
 } from "../src/index.js";
@@ -60,7 +60,7 @@ const ENVELOPE = {
 
 // A canonical enrollment file: original full file, one subscriber addition
 // with a health coverage, one dependent termination.
-const CANONICAL_SPEC: Build834Spec = {
+const CANONICAL_SPEC: Build834Input = {
   envelope: ENVELOPE,
   header: {
     transactionSetPurposeCode: "00",
@@ -214,7 +214,7 @@ describe("build834 → get834Enrollments round-trip", () => {
 
 describe("build834 - maintenance-type refusals", () => {
   it("refuses an unknown INS-03 maintenance type code", () => {
-    const spec: Build834Spec = {
+    const spec: Build834Input = {
       ...CANONICAL_SPEC,
       members: [{ maintenanceTypeCode: "999", member: { lastName: "DOE" } }],
     };
@@ -229,7 +229,7 @@ describe("build834 - maintenance-type refusals", () => {
   });
 
   it("refuses an unknown HD-01 coverage maintenance type code", () => {
-    const spec: Build834Spec = {
+    const spec: Build834Input = {
       ...CANONICAL_SPEC,
       members: [
         {
@@ -250,7 +250,7 @@ describe("build834 - maintenance-type refusals", () => {
   });
 
   it("refuses an empty (required) INS-03 maintenance type code", () => {
-    const spec: Build834Spec = {
+    const spec: Build834Input = {
       ...CANONICAL_SPEC,
       members: [{ maintenanceTypeCode: "", member: { lastName: "DOE" } }],
     };
@@ -265,12 +265,12 @@ describe("build834 - maintenance-type refusals", () => {
   });
 
   it("refuses a spec with no member loop", () => {
-    const spec: Build834Spec = { ...CANONICAL_SPEC, members: [] };
+    const spec: Build834Input = { ...CANONICAL_SPEC, members: [] };
     expect(() => build834(spec)).toThrow(Enrollment834BuildError);
   });
 
   it("refuses an over-long interchange control number", () => {
-    const spec: Build834Spec = {
+    const spec: Build834Input = {
       ...CANONICAL_SPEC,
       envelope: { ...ENVELOPE, interchangeControlNumber: "0000000001" },
     };
@@ -300,7 +300,7 @@ describe("build834 - maintenance-type refusals", () => {
 
 describe("build834 - PHI safety", () => {
   it("an unknown-maintenance error names the control code but no member id / name", () => {
-    const spec: Build834Spec = {
+    const spec: Build834Input = {
       ...CANONICAL_SPEC,
       members: [
         { maintenanceTypeCode: "999", member: { lastName: "SECRETNAME", idCode: "MBR-SECRET" } },
@@ -327,7 +327,7 @@ describe("build834 - refusal-message bounds (#51)", () => {
   // arrived, so an unknown code of any size became the message.
   const HUGE = "9".repeat(120_000);
 
-  function expectBounded(spec: Build834Spec): void {
+  function expectBounded(spec: Build834Input): void {
     try {
       build834(spec);
       throw new Error("expected build834 to refuse an unknown maintenance type");
@@ -522,14 +522,14 @@ describe("build834 - residual branches", () => {
   const forged = <T>(value: unknown): T => value as T;
   const FIRST = CANONICAL_SPEC.members[0];
   if (FIRST === undefined) throw new Error("CANONICAL_SPEC shape");
-  const withMember = (member: typeof FIRST): Build834Spec => ({
+  const withMember = (member: typeof FIRST): Build834Input => ({
     ...CANONICAL_SPEC,
     members: [member],
   });
-  const segmentsOf = (spec: Build834Spec): string[] =>
+  const segmentsOf = (spec: Build834Input): string[] =>
     (build834(spec).groups[0]?.transactions[0]?.segments ?? []).map((s) => s.raw);
 
-  function refusal(spec: Build834Spec): Enrollment834BuildError {
+  function refusal(spec: Build834Input): Enrollment834BuildError {
     try {
       build834(spec);
     } catch (err) {

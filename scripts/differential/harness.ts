@@ -31,7 +31,7 @@
  */
 
 import {
-  FATAL_CODES,
+  X12_FATAL_CODES,
   getAllSegmentValues,
   getSegmentValue,
   parseX12,
@@ -279,7 +279,7 @@ export interface DifferentialRun {
 
 /** A read-scope row paired with the oracle, and that oracle's binding, that covers it. */
 export interface CoveredTarget {
-  readonly row: X12Tr3Conformance;
+  readonly row: ScopeRow;
   /** Index into the ordered oracle list. */
   readonly oracle: number;
   readonly binding: OracleBinding;
@@ -291,13 +291,29 @@ export interface ScopePartition {
   readonly uncovered: readonly UncoveredEntry[];
 }
 
+/**
+ * A conformance row as the report records it: an absent variant or identifier is `null` in the
+ * report's JSON, where the package's own row omits the key.
+ */
+export interface ScopeRow extends Omit<X12Tr3Conformance, "variant" | "tr3"> {
+  readonly variant: string | null;
+  readonly tr3: string | null;
+}
+
 /** The rows this library decodes: the set AC-2 and AC-9 are written against. */
-export function readScope(): readonly X12Tr3Conformance[] {
-  return X12_TR3_CONFORMANCE.filter((row) => row.directions.includes("read"));
+export function readScope(): readonly ScopeRow[] {
+  return X12_TR3_CONFORMANCE.filter((row) => row.directions.includes("read")).map((row) => ({
+    ...row,
+    variant: row.variant ?? null,
+    tr3: row.tr3 ?? null,
+  }));
 }
 
 /** The stable key for one read-scope row. */
-export function scopeKey(row: { transaction: string; variant: string | null }): string {
+export function scopeKey(row: {
+  readonly transaction: string;
+  readonly variant?: string | null;
+}): string {
   return `${row.transaction}/${row.variant ?? ""}`;
 }
 
@@ -323,10 +339,7 @@ function either(names: readonly string[]): string {
  * `undefined`. The guide must match, revision suffix aside, preferring the exact
  * revision; a binding restricted to a transaction set must name the row's.
  */
-function bindingFor(
-  description: OracleDescription,
-  row: X12Tr3Conformance,
-): OracleBinding | undefined {
+function bindingFor(description: OracleDescription, row: ScopeRow): OracleBinding | undefined {
   if (row.tr3 === null) return undefined;
   const base = tr3Base(row.tr3);
   const candidates = description.bindings.filter(
@@ -530,7 +543,7 @@ interface PairResult {
  */
 function comparePair(
   document: CorpusDocument,
-  row: X12Tr3Conformance,
+  row: ScopeRow,
   otherReader: string,
   library: { segments: readonly LibrarySegment[]; delimiters: Delimiters },
   oracle: { segments: readonly OracleSegment[]; delimiters: OracleDelimiters },
@@ -615,7 +628,12 @@ function comparePair(
 /** The four Tier-3 codes are the whole of this library's refusal surface. */
 function fatalCode(error: unknown): X12FatalCode | null {
   if (!(error instanceof X12ParseError)) return null;
-  return Object.values(FATAL_CODES).includes(error.code) ? error.code : null;
+  return isFatalCode(error.code) ? error.code : null;
+}
+
+/** Whether a parse error's code is one of the four Tier-3 codes, not a strict-mode warning's. */
+function isFatalCode(code: string): code is X12FatalCode {
+  return Object.values<string>(X12_FATAL_CODES).includes(code);
 }
 
 /** What the run needs about the library itself, supplied by the caller. */

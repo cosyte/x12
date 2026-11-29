@@ -54,8 +54,8 @@ import {
   get837Claims,
   parseX12,
   X12Decimal,
-  type Build837EnvelopeSpec,
-  type Build837Spec,
+  type Build837EnvelopeInput,
+  type Build837Input,
   type X12Interchange,
   type X12_837Submission,
 } from "../src/index.js";
@@ -66,7 +66,7 @@ function dec(value: string): X12Decimal {
   return d;
 }
 
-const ENVELOPE: Build837EnvelopeSpec = {
+const ENVELOPE: Build837EnvelopeInput = {
   senderId: "SUBMITTER",
   receiverId: "RECEIVER",
   interchangeDate: "260601",
@@ -79,8 +79,8 @@ const ENVELOPE: Build837EnvelopeSpec = {
 /** A minimal, synthetic, spec-clean submission for one variant. */
 function specFor(
   variant: "P" | "I" | "D",
-  envelope: Build837EnvelopeSpec = ENVELOPE,
-): Build837Spec {
+  envelope: Build837EnvelopeInput = ENVELOPE,
+): Build837Input {
   return {
     envelope,
     submitter: {

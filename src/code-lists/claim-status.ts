@@ -15,7 +15,7 @@
  * (about 800 values); this snapshot bundles a common subset of the codes.
  *
  * **No description text ships.** This list's redistribution record is
- * `"licence-required"`, so the snapshot keeps the codes and the metadata and
+ * `"license-required"`, so the snapshot keeps the codes and the metadata and
  * maps every code to `undefined`. Pass your own descriptions to the lookup as
  * `options.descriptions`.
  */
@@ -37,7 +37,7 @@ import { CLAIM_STATUS_REDISTRIBUTION } from "./redistribution.js";
  * import { CLAIM_STATUS_CODES } from "@cosyte/x12";
  * Object.hasOwn(CLAIM_STATUS_CODES.codes, "20"); // true (bundled)
  * CLAIM_STATUS_CODES.codes["20"];                // undefined (no description ships)
- * CLAIM_STATUS_CODES.meta.redistribution?.status; // "licence-required"
+ * CLAIM_STATUS_CODES.meta.redistribution?.status; // "license-required"
  * ```
  */
 export const CLAIM_STATUS_CODES: CodeListSnapshot = Object.freeze({

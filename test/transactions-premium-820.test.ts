@@ -25,7 +25,7 @@ import {
   PREMIUM_820_LOOP_2000A,
   PREMIUM_820_LOOP_2300A,
   PREMIUM_820_LOOP_2310A,
-  WARNING_CODES,
+  X12_WARNING_CODES,
   X12Decimal,
   get820Payments,
   parseX12,
@@ -131,7 +131,7 @@ describe("get820Payments - edge cases (receiver address, RM remitter, skips)", (
     // takes the adjustment row off the model, which was silent through
     // `0.0.12`. Asserted by code rather than by count alone so this case
     // cannot go quietly green on some other warning appearing here.
-    expect(prem.warnings.map((w) => w.code)).toEqual([WARNING_CODES.X12_AMOUNT_ROW_DROPPED]);
+    expect(prem.warnings.map((w) => w.code)).toEqual([X12_WARNING_CODES.X12_AMOUNT_ROW_DROPPED]);
 
     expect(prem.payment.transactionHandlingCode).toBe("D");
     expect(prem.payment.method).toBe("CHK");
@@ -163,7 +163,7 @@ describe("get820Payments - edge cases (receiver address, RM remitter, skips)", (
     // change deliberately did not widen past the amount rows).
     expect(rem?.dates).toHaveLength(0);
     expect(rem?.adjustments).toHaveLength(0);
-    expect(prem.warnings.map((w) => w.code)).toEqual([WARNING_CODES.X12_AMOUNT_ROW_DROPPED]);
+    expect(prem.warnings.map((w) => w.code)).toEqual([X12_WARNING_CODES.X12_AMOUNT_ROW_DROPPED]);
   });
 });
 

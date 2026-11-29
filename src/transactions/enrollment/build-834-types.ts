@@ -30,8 +30,8 @@ import type { X12Decimal } from "../../decimal.js";
  *
  * @example
  * ```ts
- * import type { Build834EnvelopeSpec } from "@cosyte/x12";
- * const env: Build834EnvelopeSpec = {
+ * import type { Build834EnvelopeInput } from "@cosyte/x12";
+ * const env: Build834EnvelopeInput = {
  *   senderId: "EMPLOYERCO", receiverId: "MEDPAY",
  *   interchangeDate: "260601", interchangeTime: "1200",
  *   interchangeControlNumber: "000000001",
@@ -39,7 +39,7 @@ import type { X12Decimal } from "../../decimal.js";
  * };
  * ```
  */
-export interface Build834EnvelopeSpec {
+export interface Build834EnvelopeInput {
   /** ISA-06 - interchange sender id (padded to 15 on emit). */
   readonly senderId: string;
   /** ISA-08 - interchange receiver id (padded to 15 on emit). */
@@ -84,13 +84,13 @@ export interface Build834EnvelopeSpec {
  *
  * @example
  * ```ts
- * import type { Build834PartySpec } from "@cosyte/x12";
- * const sponsor: Build834PartySpec = {
+ * import type { Build834PartyInput } from "@cosyte/x12";
+ * const sponsor: Build834PartyInput = {
  *   entityIdentifierCode: "P5", name: "EMPLOYER CO", idQualifier: "FI", idCode: "FEIN123",
  * };
  * ```
  */
-export interface Build834PartySpec {
+export interface Build834PartyInput {
   /** N1-01 - entity identifier code (`P5` sponsor / `IN` payer). */
   readonly entityIdentifierCode: string;
   /** N1-02 - party name. */
@@ -108,11 +108,11 @@ export interface Build834PartySpec {
  *
  * @example
  * ```ts
- * import type { Build834ReferenceSpec } from "@cosyte/x12";
- * const ref: Build834ReferenceSpec = { qualifier: "0F", value: "MBR0001" };
+ * import type { Build834ReferenceInput } from "@cosyte/x12";
+ * const ref: Build834ReferenceInput = { qualifier: "0F", value: "MBR0001" };
  * ```
  */
-export interface Build834ReferenceSpec {
+export interface Build834ReferenceInput {
   /** REF-01 - reference identification qualifier. */
   readonly qualifier: string;
   /** REF-02 - reference identification value. */
@@ -130,11 +130,11 @@ export interface Build834ReferenceSpec {
  *
  * @example
  * ```ts
- * import type { Build834DateSpec } from "@cosyte/x12";
- * const d: Build834DateSpec = { qualifier: "356", value: "20260101" };
+ * import type { Build834DateInput } from "@cosyte/x12";
+ * const d: Build834DateInput = { qualifier: "356", value: "20260101" };
  * ```
  */
-export interface Build834DateSpec {
+export interface Build834DateInput {
   /** DTP-01 - date/time qualifier (`356` eligibility begin, `357` end, …). */
   readonly qualifier: string;
   /** DTP-02 - date/time format qualifier. Default `"D8"`. */
@@ -149,12 +149,12 @@ export interface Build834DateSpec {
  *
  * @example
  * ```ts
- * import type { Build834AmountSpec } from "@cosyte/x12";
+ * import type { Build834AmountInput } from "@cosyte/x12";
  * import { X12Decimal } from "@cosyte/x12";
- * const a: Build834AmountSpec = { qualifier: "P3", amount: X12Decimal.fromString("125.00")! };
+ * const a: Build834AmountInput = { qualifier: "P3", amount: X12Decimal.fromString("125.00")! };
  * ```
  */
-export interface Build834AmountSpec {
+export interface Build834AmountInput {
   /** AMT-01 - amount qualifier code (`P3` premium, `B9` co-insurance, …). */
   readonly qualifier: string;
   /** AMT-02 - monetary amount. */
@@ -167,13 +167,13 @@ export interface Build834AmountSpec {
  *
  * @example
  * ```ts
- * import type { Build834AddressSpec } from "@cosyte/x12";
- * const a: Build834AddressSpec = {
+ * import type { Build834AddressInput } from "@cosyte/x12";
+ * const a: Build834AddressInput = {
  *   lines: ["100 MAIN ST"], city: "COLUMBUS", state: "OH", postalCode: "43004",
  * };
  * ```
  */
-export interface Build834AddressSpec {
+export interface Build834AddressInput {
   /** N3 address lines (1-2). */
   readonly lines: readonly string[];
   /** N4-01 - city. */
@@ -195,14 +195,14 @@ export interface Build834AddressSpec {
  *
  * @example
  * ```ts
- * import type { Build834MemberNameSpec } from "@cosyte/x12";
- * const m: Build834MemberNameSpec = {
+ * import type { Build834MemberNameInput } from "@cosyte/x12";
+ * const m: Build834MemberNameInput = {
  *   lastName: "DOE", firstName: "JANE", idQualifier: "34", idCode: "MBR0001",
  *   dateOfBirth: "19850515", genderCode: "F",
  * };
  * ```
  */
-export interface Build834MemberNameSpec {
+export interface Build834MemberNameInput {
   /** NM1-01 - entity identifier code. Default `"IL"` (insured). */
   readonly entityIdentifierCode?: string;
   /** NM1-03 - last name. */
@@ -222,7 +222,7 @@ export interface Build834MemberNameSpec {
   /** DMG-03 - gender code (`M` / `F` / `U`). */
   readonly genderCode?: string;
   /** N3 + N4 address block. */
-  readonly address?: Build834AddressSpec;
+  readonly address?: Build834AddressInput;
 }
 
 /**
@@ -231,13 +231,13 @@ export interface Build834MemberNameSpec {
  *
  * @example
  * ```ts
- * import type { Build834CoordinationOfBenefitsSpec } from "@cosyte/x12";
- * const c: Build834CoordinationOfBenefitsSpec = {
+ * import type { Build834CoordinationOfBenefitsInput } from "@cosyte/x12";
+ * const c: Build834CoordinationOfBenefitsInput = {
  *   payerResponsibility: "P", referenceId: "OTHERGRP-1", coordinationOfBenefitsCode: "1",
  * };
  * ```
  */
-export interface Build834CoordinationOfBenefitsSpec {
+export interface Build834CoordinationOfBenefitsInput {
   /** COB-01 - payer responsibility (`P` primary, `S` secondary, `T` tertiary). */
   readonly payerResponsibility?: string;
   /** COB-02 - the other payer's group / policy number. */
@@ -254,15 +254,15 @@ export interface Build834CoordinationOfBenefitsSpec {
  *
  * @example
  * ```ts
- * import type { Build834CoverageSpec } from "@cosyte/x12";
- * const c: Build834CoverageSpec = {
+ * import type { Build834CoverageInput } from "@cosyte/x12";
+ * const c: Build834CoverageInput = {
  *   maintenanceTypeCode: "021", insuranceLineCode: "HLT",
  *   planCoverageDescription: "GOLD PPO", coverageLevelCode: "FAM",
  *   dates: [{ qualifier: "348", value: "20260101" }],
  * };
  * ```
  */
-export interface Build834CoverageSpec {
+export interface Build834CoverageInput {
   /** HD-01 - maintenance type code (X12 875; validated when present). */
   readonly maintenanceTypeCode?: string;
   /** HD-03 - insurance line code (`HLT`, `DEN`, `VIS`, …). */
@@ -272,9 +272,9 @@ export interface Build834CoverageSpec {
   /** HD-05 - coverage level code (`IND`, `FAM`, `EMP`, …). */
   readonly coverageLevelCode?: string;
   /** DTP coverage dates. */
-  readonly dates?: readonly Build834DateSpec[];
+  readonly dates?: readonly Build834DateInput[];
   /** AMT coverage amounts. */
-  readonly amounts?: readonly Build834AmountSpec[];
+  readonly amounts?: readonly Build834AmountInput[];
 }
 
 /**
@@ -286,15 +286,15 @@ export interface Build834CoverageSpec {
  *
  * @example
  * ```ts
- * import type { Build834MemberSpec } from "@cosyte/x12";
- * const member: Build834MemberSpec = {
+ * import type { Build834MemberInput } from "@cosyte/x12";
+ * const member: Build834MemberInput = {
  *   subscriberIndicator: "Y", relationshipCode: "18", maintenanceTypeCode: "021",
  *   member: { lastName: "DOE", firstName: "JANE", idQualifier: "34", idCode: "MBR0001" },
  *   healthCoverages: [{ maintenanceTypeCode: "021", insuranceLineCode: "HLT" }],
  * };
  * ```
  */
-export interface Build834MemberSpec {
+export interface Build834MemberInput {
   /** INS-01 - subscriber indicator (`Y` subscriber / `N` dependent). */
   readonly subscriberIndicator?: string;
   /** INS-02 - relationship code (`18` self, `01` spouse, `19` child, …). */
@@ -308,15 +308,15 @@ export interface Build834MemberSpec {
   /** INS-08 - employment status code (`FT`, `PT`, …). */
   readonly employmentStatusCode?: string;
   /** Loop 2100A member name + DMG + address. */
-  readonly member?: Build834MemberNameSpec;
+  readonly member?: Build834MemberNameInput;
   /** REF supplemental identifiers (subscriber id, group/policy). */
-  readonly references?: readonly Build834ReferenceSpec[];
+  readonly references?: readonly Build834ReferenceInput[];
   /** DTP member-level dates (eligibility begin / end). */
-  readonly dates?: readonly Build834DateSpec[];
+  readonly dates?: readonly Build834DateInput[];
   /** Loop 2320 coordination of benefits. */
-  readonly coordinationOfBenefits?: readonly Build834CoordinationOfBenefitsSpec[];
+  readonly coordinationOfBenefits?: readonly Build834CoordinationOfBenefitsInput[];
   /** Loop 2300 health coverages. */
-  readonly healthCoverages?: readonly Build834CoverageSpec[];
+  readonly healthCoverages?: readonly Build834CoverageInput[];
 }
 
 /**
@@ -326,15 +326,15 @@ export interface Build834MemberSpec {
  *
  * @example
  * ```ts
- * import type { Build834HeaderSpec } from "@cosyte/x12";
- * const header: Build834HeaderSpec = {
+ * import type { Build834HeaderInput } from "@cosyte/x12";
+ * const header: Build834HeaderInput = {
  *   transactionSetPurposeCode: "00", referenceId: "FILE-202606", date: "20260601",
  *   sponsor: { entityIdentifierCode: "P5", name: "EMPLOYER CO" },
  *   payer: { entityIdentifierCode: "IN", name: "MEDPAY INSURANCE" },
  * };
  * ```
  */
-export interface Build834HeaderSpec {
+export interface Build834HeaderInput {
   /** BGN-01 - transaction set purpose code (`00` original, `15` re-submission, …). */
   readonly transactionSetPurposeCode: string;
   /** BGN-02 - reference identification (the file / batch id). */
@@ -346,13 +346,13 @@ export interface Build834HeaderSpec {
   /** BGN-08 - action code (`2` change / `4` verify / `RX` replace, …). */
   readonly actionCode?: string;
   /** Loop 1000A sponsor (N1*P5). */
-  readonly sponsor?: Build834PartySpec;
+  readonly sponsor?: Build834PartyInput;
   /** Loop 1000B payer (N1*IN). */
-  readonly payer?: Build834PartySpec;
+  readonly payer?: Build834PartyInput;
   /** Header REF identifiers. */
-  readonly references?: readonly Build834ReferenceSpec[];
+  readonly references?: readonly Build834ReferenceInput[];
   /** Header DTP dates. */
-  readonly dates?: readonly Build834DateSpec[];
+  readonly dates?: readonly Build834DateInput[];
 }
 
 /**
@@ -364,8 +364,8 @@ export interface Build834HeaderSpec {
  *
  * @example
  * ```ts
- * import { build834, type Build834Spec } from "@cosyte/x12";
- * const spec: Build834Spec = {
+ * import { build834, type Build834Input } from "@cosyte/x12";
+ * const spec: Build834Input = {
  *   envelope: {
  *     senderId: "EMPLOYERCO", receiverId: "MEDPAY",
  *     interchangeDate: "260601", interchangeTime: "1200",
@@ -388,11 +388,11 @@ export interface Build834HeaderSpec {
  * const ix = build834(spec);
  * ```
  */
-export interface Build834Spec {
+export interface Build834Input {
   /** Interchange / group / transaction identity. */
-  readonly envelope: Build834EnvelopeSpec;
+  readonly envelope: Build834EnvelopeInput;
   /** BGN header + sponsor / payer parties. */
-  readonly header: Build834HeaderSpec;
+  readonly header: Build834HeaderInput;
   /** Loop 2000 member-level detail (≥ 1 required). */
-  readonly members: readonly Build834MemberSpec[];
+  readonly members: readonly Build834MemberInput[];
 }

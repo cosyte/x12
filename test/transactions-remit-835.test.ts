@@ -28,7 +28,7 @@ import {
   REMIT_835_LOOP_2000,
   REMIT_835_LOOP_2100,
   REMIT_835_LOOP_2110,
-  WARNING_CODES,
+  X12_WARNING_CODES,
   X12Decimal,
   get835,
   parseX12,
@@ -154,7 +154,7 @@ describe("get835 - PLB take-back and top-of-remit balance", () => {
     expect(remit.payment.totalActualPayment?.toString()).toBe("50.00");
     // Σ(CLP-04) - Σ(PLB) = BPR-02 → 100 - 50 == 50; no balance warning.
     expect(
-      remit.warnings.filter((w) => w.code === WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH),
+      remit.warnings.filter((w) => w.code === X12_WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH),
     ).toHaveLength(0);
   });
 });
@@ -171,7 +171,7 @@ describe("get835 - CARC / RARC integration", () => {
     expect(line.adjustments[0]?.reasonDescription).toBeUndefined();
     expect(line.adjustments[1]?.reasonCode).toBe("9999");
     expect(line.adjustments[1]?.reasonDescription).toBeUndefined();
-    expect(remit.warnings.some((w) => w.code === WARNING_CODES.X12_UNKNOWN_CARC)).toBe(true);
+    expect(remit.warnings.some((w) => w.code === X12_WARNING_CODES.X12_UNKNOWN_CARC)).toBe(true);
   });
 
   it("looks up RARC descriptions on LQ*HE (service-line); warns on unknown RARC", () => {
@@ -184,7 +184,7 @@ describe("get835 - CARC / RARC integration", () => {
     expect(remarks[0]?.description).toMatch(/EOB/iu);
     expect(remarks[1]?.code).toBe("ZZZZ");
     expect(remarks[1]?.description).toBeUndefined();
-    expect(remit.warnings.some((w) => w.code === WARNING_CODES.X12_UNKNOWN_RARC)).toBe(true);
+    expect(remit.warnings.some((w) => w.code === X12_WARNING_CODES.X12_UNKNOWN_RARC)).toBe(true);
   });
 
   it("warnings on unknown CARC / RARC carry no value at all", () => {
@@ -196,7 +196,8 @@ describe("get835 - CARC / RARC integration", () => {
     expect(
       remit.warnings.some(
         (w) =>
-          w.code === WARNING_CODES.X12_UNKNOWN_CARC || w.code === WARNING_CODES.X12_UNKNOWN_RARC,
+          w.code === X12_WARNING_CODES.X12_UNKNOWN_CARC ||
+          w.code === X12_WARNING_CODES.X12_UNKNOWN_RARC,
       ),
     ).toBe(true);
     for (const w of remit.warnings) {
@@ -210,7 +211,7 @@ describe("get835 - balance invariants warn loudly, never silently rebalance", ()
     const remit = readRemitFixture("835-imbalance.edi");
     // The 835-imbalance fixture under-adjusts by $10 - claim AND line both warn.
     const balanceWarnings = remit.warnings.filter(
-      (w) => w.code === WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
+      (w) => w.code === X12_WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
     );
     expect(balanceWarnings.length).toBeGreaterThanOrEqual(1);
     // The model is NOT silently rebalanced - the inbound values stand.
@@ -235,7 +236,7 @@ describe("get835 - balance invariants warn loudly, never silently rebalance", ()
     if (tx === undefined) throw new Error("fixture has no 835 transaction set");
     const remit = get835(ix.delimiters, tx);
     const balance = (remit?.warnings ?? []).filter(
-      (w) => w.code === WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
+      (w) => w.code === X12_WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
     );
     expect(balance.length).toBeGreaterThanOrEqual(2);
     const positions = balance.map((w) => JSON.stringify(w.position));
@@ -253,7 +254,7 @@ describe("get835 - balance invariants warn loudly, never silently rebalance", ()
     // sender controls, so an unbounded one was an unbounded diagnostic.
     const remit = readRemitFixture("835-imbalance.edi");
     const balanceWarnings = remit.warnings.filter(
-      (w) => w.code === WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
+      (w) => w.code === X12_WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
     );
     expect(balanceWarnings.length).toBeGreaterThanOrEqual(1);
     for (const w of balanceWarnings) {
@@ -276,7 +277,7 @@ describe("get835 - Tier-2 Availity quirk", () => {
       true,
     );
     expect(
-      remit.warnings.filter((w) => w.code === WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH),
+      remit.warnings.filter((w) => w.code === X12_WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH),
     ).toHaveLength(0);
   });
 });
@@ -364,7 +365,7 @@ describe("get835 - the remit-total warning is anchored at the BPR (#51 part 2)",
     // property that made the old literal `0` survivable and is now real.
     const { tx, remit } = imbalancedAtTheTop("835-multi-claim.edi");
     const balance = remit.warnings.filter(
-      (w) => w.code === WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
+      (w) => w.code === X12_WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH,
     );
     const positions = balance.map((w) => w.position.segmentIndex);
     expect(new Set(positions).size).toBe(positions.length);
@@ -434,7 +435,7 @@ describe("get835 - residual branches of the walk", () => {
     const adjustment = remit.claims[0]?.serviceLines[0]?.adjustments[0];
     expect(adjustment?.reasonCode).toBe("");
     expect(adjustment?.amount?.toString()).toBe("50.00");
-    expect(remit.warnings.map((w) => w.code)).not.toContain(WARNING_CODES.X12_UNKNOWN_CARC);
+    expect(remit.warnings.map((w) => w.code)).not.toContain(X12_WARNING_CODES.X12_UNKNOWN_CARC);
   });
 
   it("reads an SVC with no qualifier as an empty one", () => {

@@ -17,7 +17,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   ALL_WARNING_MESSAGES,
-  WARNING_CODES,
+  X12_WARNING_CODES,
   ack999Ak9Absent,
   ack999Ik5Absent,
   parse999,
@@ -55,7 +55,7 @@ describe("parse999 warns when it fills in a disposition", () => {
     expect(ack.ak9.numberOfReceivedTransactionSets).toBe(0);
     expect(ack.warnings).toEqual([
       {
-        code: WARNING_CODES.X12_999_AK9_ABSENT,
+        code: X12_WARNING_CODES.X12_999_AK9_ABSENT,
         message: ack999Ak9Absent({ segmentIndex: 0 }).message,
         position: { segmentIndex: 0, transactionIndex: 0 },
       },
@@ -67,7 +67,7 @@ describe("parse999 warns when it fills in a disposition", () => {
     expect(ack.transactionResponses[0]?.ik5.disposition).toBe("R");
     expect(ack.warnings).toEqual([
       {
-        code: WARNING_CODES.X12_999_IK5_ABSENT,
+        code: X12_WARNING_CODES.X12_999_IK5_ABSENT,
         message: ack999Ik5Absent({ segmentIndex: 0 }).message,
         position: { segmentIndex: 2, transactionIndex: 0 },
       },
@@ -78,7 +78,7 @@ describe("parse999 warns when it fills in a disposition", () => {
     const ack = read(withBody([AK1, AK2("0001"), AK2("0002"), "IK5*A", "AK9*P*2*2*1"]));
     expect(ack.transactionResponses.map((r) => r.ik5.disposition)).toEqual(["R", "A"]);
     expect(ack.warnings.map((w) => [w.code, w.position.segmentIndex])).toEqual([
-      [WARNING_CODES.X12_999_IK5_ABSENT, 2],
+      [X12_WARNING_CODES.X12_999_IK5_ABSENT, 2],
     ]);
   });
 
@@ -86,8 +86,8 @@ describe("parse999 warns when it fills in a disposition", () => {
     const ack = read(withBody([AK1, AK2("0001"), "IK5*A", AK2("0002")]));
     expect(ack.transactionResponses.map((r) => r.ik5.disposition)).toEqual(["A", "R"]);
     expect(ack.warnings.map((w) => [w.code, w.position.segmentIndex])).toEqual([
-      [WARNING_CODES.X12_999_IK5_ABSENT, 4],
-      [WARNING_CODES.X12_999_AK9_ABSENT, 0],
+      [X12_WARNING_CODES.X12_999_IK5_ABSENT, 4],
+      [X12_WARNING_CODES.X12_999_AK9_ABSENT, 0],
     ]);
   });
 

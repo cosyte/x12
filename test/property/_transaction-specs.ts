@@ -15,20 +15,20 @@ import fc from "fast-check";
 import type { Arbitrary } from "fast-check";
 
 import {
-  FATAL_CODES,
-  WARNING_CODES,
+  X12_FATAL_CODES,
+  X12_WARNING_CODES,
   X12Decimal,
   X12ParseError,
   parseX12,
-  type Build275AttachmentSpec,
-  type Build275Spec,
-  type Build277RfaiLevelSpec,
-  type Build277RfaiRequestSpec,
-  type Build277RfaiSpec,
-  type Build277RfaiStatusSpec,
-  type Build278EntitySpec,
-  type Build278ReviewSpec,
-  type Build278Spec,
+  type Build275AttachmentInput,
+  type Build275Input,
+  type Build277RfaiLevelInput,
+  type Build277RfaiRequestInput,
+  type Build277RfaiInput,
+  type Build277RfaiStatusInput,
+  type Build278EntityInput,
+  type Build278ReviewInput,
+  type Build278Input,
   type X12Interchange,
   type X12ParseWarning,
   type X12TransactionSet,
@@ -153,7 +153,7 @@ function compact<T extends object>(value: T): Compact<T> {
 // 278
 // ---------------------------------------------------------------------------
 
-function entity278(codes: readonly string[]): Arbitrary<Build278EntitySpec> {
+function entity278(codes: readonly string[]): Arbitrary<Build278EntityInput> {
   return fc
     .tuple(
       fc.constantFrom(...codes),
@@ -190,7 +190,7 @@ function member278(code: string) {
     );
 }
 
-function review278(direction: "request" | "response"): Arbitrary<Build278ReviewSpec> {
+function review278(direction: "request" | "response"): Arbitrary<Build278ReviewInput> {
   const decision =
     direction === "response"
       ? fc
@@ -238,7 +238,7 @@ function review278(direction: "request" | "response"): Arbitrary<Build278ReviewS
 }
 
 /** A 278 spec for `direction`: a subscriber with one to three reviews, and sometimes a dependent. */
-export function spec278(direction: "request" | "response"): Arbitrary<Build278Spec> {
+export function spec278(direction: "request" | "response"): Arbitrary<Build278Input> {
   return fc
     .record({
       envelope: envelope("SUBMITTER", "UMOPAYER"),
@@ -287,7 +287,7 @@ export function spec278(direction: "request" | "response"): Arbitrary<Build278Sp
 // ---------------------------------------------------------------------------
 
 /** An attachment's octets: random bytes, as one character each, with a delimiter somewhere. */
-function attachment(): Arbitrary<Build275AttachmentSpec> {
+function attachment(): Arbitrary<Build275AttachmentInput> {
   return fc
     .tuple(
       fc.constantFrom("B64", "ASC", "BIN"),
@@ -303,7 +303,7 @@ function attachment(): Arbitrary<Build275AttachmentSpec> {
 }
 
 /** A 275 spec: an optional BGN and entities, then one to three lines, each with its attachments. */
-export function spec275(): Arbitrary<Build275Spec> {
+export function spec275(): Arbitrary<Build275Input> {
   return (
     fc
       .record({
@@ -394,7 +394,7 @@ export function spec275(): Arbitrary<Build275Spec> {
 // 277 request for additional information
 // ---------------------------------------------------------------------------
 
-function rfaiStatus(): Arbitrary<Build277RfaiStatusSpec> {
+function rfaiStatus(): Arbitrary<Build277RfaiStatusInput> {
   return fc
     .record({
       // A code with C043-04 is the code source's own (a LOINC code here); one without is a claim
@@ -431,7 +431,7 @@ const rfaiDate = fc
   .tuple(fc.constantFrom("472", "434"), dated())
   .map(([qualifier, d]) => ({ qualifier, ...d }));
 
-function rfaiRequest(): Arbitrary<Build277RfaiRequestSpec> {
+function rfaiRequest(): Arbitrary<Build277RfaiRequestInput> {
   return fc
     .record({
       trace: fc
@@ -495,14 +495,14 @@ function rfaiEntity(code: string) {
  * patient levels (`22`) under it, each with one or two requests, and sometimes a service
  * provider level (`19`) between them.
  */
-export function spec277Rfai(): Arbitrary<Build277RfaiSpec> {
-  const patient: Arbitrary<Build277RfaiLevelSpec> = fc
+export function spec277Rfai(): Arbitrary<Build277RfaiInput> {
+  const patient: Arbitrary<Build277RfaiLevelInput> = fc
     .record({
       entities: list(rfaiEntity("QC"), 1),
       requests: fc.array(rfaiRequest(), { minLength: 1, maxLength: 2 }),
     })
     .map((level) => compact({ levelCode: "22", childCode: "0", ...level }));
-  const middle: Arbitrary<readonly Build277RfaiLevelSpec[]> = fc.oneof(
+  const middle: Arbitrary<readonly Build277RfaiLevelInput[]> = fc.oneof(
     fc.array(patient, { minLength: 1, maxLength: 2 }),
     fc
       .tuple(
@@ -559,8 +559,8 @@ export function plain(value: unknown): unknown {
   return value;
 }
 
-const FATAL: ReadonlySet<string> = new Set(Object.values(FATAL_CODES));
-const KNOWN: ReadonlySet<string> = new Set(Object.values(WARNING_CODES));
+const FATAL: ReadonlySet<string> = new Set(Object.values(X12_FATAL_CODES));
+const KNOWN: ReadonlySet<string> = new Set(Object.values(X12_WARNING_CODES));
 
 /** Parse leniently: the interchange, or `undefined` when refused with a documented fatal. */
 export function parseOrFatal(raw: string | Buffer): X12Interchange | undefined {

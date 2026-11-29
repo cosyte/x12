@@ -9,7 +9,7 @@ description: "Derive the TA1 and the 999 you send back from what the parser foun
 
 You received an interchange and owe the sender an answer: a TA1 about its envelope, and a 999 for
 each functional group in it. `parseX12` already found every problem we check, as warnings.
-`deriveTA1Spec` and `derive999Spec` turn those warnings into the specs `buildTA1` and `build999`
+`deriveTA1Input` and `derive999Input` turn those warnings into the specs `buildTA1` and `build999`
 take, so you do not map them by hand.
 
 ## What a derived acknowledgment checks
@@ -72,8 +72,8 @@ disappears in silence: each warning in the acknowledgment's scope is in exactly 
 import {
   build999,
   buildTA1,
-  derive999Spec,
-  deriveTA1Spec,
+  derive999Input,
+  deriveTA1Input,
   parse999,
   parseX12,
   serializeX12,
@@ -92,13 +92,13 @@ const inbound = [
 const received = parseX12(inbound);
 
 // The TA1 echoes ISA-13, ISA-09 and ISA-10 and accepts.
-const ta1 = deriveTA1Spec(received);
+const ta1 = deriveTA1Input(received);
 ta1.spec.ackCode; // => "A"
 // Read, never printed: the segment echoes the inbound control number. Synthetic values:
 buildTA1(ta1.spec).raw; // => "TA1*000000001*260601*1200*A*000"
 
 // The 999 for group 0 accepts its transaction set. The envelope is the 999's own.
-const ack = derive999Spec(received, {
+const ack = derive999Input(received, {
   envelope: {
     senderId: "RECEIVER",
     receiverId: "SUBMITTER",
@@ -126,8 +126,8 @@ set with IK5-02 `3`, accepts the first, and partially accepts the group.
 ```ts runnable
 import {
   build999,
-  derive999Spec,
-  deriveTA1Spec,
+  derive999Input,
+  deriveTA1Input,
   parse999,
   parseX12,
   serializeX12,
@@ -148,9 +148,9 @@ const inbound = [
 const received = parseX12(inbound);
 
 // The envelope holds together, so the TA1 accepts.
-deriveTA1Spec(received).spec.ackCode; // => "A"
+deriveTA1Input(received).spec.ackCode; // => "A"
 
-const ack = derive999Spec(received, {
+const ack = derive999Input(received, {
   envelope: {
     senderId: "RECEIVER",
     receiverId: "SUBMITTER",
@@ -173,7 +173,7 @@ An envelope that does not hold together rejects at the TA1. Here IEA-02 names a 
 ISA-13 does not.
 
 ```ts runnable
-import { deriveTA1Spec, parseX12, WARNING_CODES } from "@cosyte/x12";
+import { deriveTA1Input, parseX12, X12_WARNING_CODES } from "@cosyte/x12";
 
 const inbound = [
   "ISA*00*          *00*          *ZZ*SUBMITTER      *ZZ*RECEIVER       *260601*1200*^*00501*000000003*0*P*:~",
@@ -185,10 +185,10 @@ const inbound = [
   "IEA*1*000000009~",
 ].join("");
 
-const ta1 = deriveTA1Spec(parseX12(inbound));
+const ta1 = deriveTA1Input(parseX12(inbound));
 ta1.spec.ackCode; // => "R"
 ta1.spec.noteCode; // => "001"
-ta1.reported[0]?.code === WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH; // => true
+ta1.reported[0]?.code === X12_WARNING_CODES.X12_CONTROL_NUMBER_MISMATCH; // => true
 ```
 
 ## Decide what you send
@@ -201,7 +201,7 @@ The spec is plain data, so you can change it before you build it:
   the sender we took the data and not to resend it, which is unsafe when a finding may mean data was
   lost or misread. If you know a finding lost nothing, set `ackCode` on the TA1 spec, or the
   disposition on the 999 spec, to `E` yourself.
-- `derive999Spec` acknowledges one group, `groupIndex` (0 when omitted). Call it once per group in
+- `derive999Input` acknowledges one group, `groupIndex` (0 when omitted). Call it once per group in
   `interchange.groups`, each with its own envelope and control numbers.
 - We never copy a value into IK4-04, write no CTX, and leave IK3-03 (the loop) out: loops belong to
   the implementation guide.

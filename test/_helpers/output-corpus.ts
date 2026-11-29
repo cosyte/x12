@@ -41,7 +41,7 @@ import {
 import {
   hostileInput,
   interchange,
-  interchangeSpec,
+  interchangeInput,
   interchangeText,
 } from "../../src/arbitraries/index.js";
 import {
@@ -68,7 +68,6 @@ import {
   componentOptional,
   decodeSegment,
   elementDecimal,
-  elementDecimalOrZero,
   elementOptional,
   elementValue,
   escapeRelease,
@@ -98,22 +97,22 @@ import {
   unescapeRelease,
 } from "../../src/index.js";
 import type {
-  Build270Spec,
-  Build271Spec,
-  Build275Spec,
-  Build276Spec,
-  Build277RfaiSpec,
-  Build277Spec,
-  Build278Spec,
-  Build820Spec,
-  Build834Spec,
-  Build835Spec,
-  Build837ServiceLineSpec,
-  Build837Spec,
-  Build999Spec,
-  BuildTA1Spec,
+  Build270Input,
+  Build271Input,
+  Build275Input,
+  Build276Input,
+  Build277RfaiInput,
+  Build277Input,
+  Build278Input,
+  Build820Input,
+  Build834Input,
+  Build835Input,
+  Build837ServiceLineInput,
+  Build837Input,
+  Build999Input,
+  BuildTA1Input,
   Delimiters,
-  InterchangeSpec,
+  InterchangeInput,
   X12Interchange,
   X12ParseWarning,
   X12Segment,
@@ -299,7 +298,6 @@ function observeSegment(
     const warnings: X12ParseWarning[] = [];
     const sink = { warnings, position: { segmentIndex: 7 } };
     read.push(attempt(() => elementDecimal(seg, n, d, sink)));
-    read.push(attempt(() => elementDecimalOrZero(seg, n, d, sink)));
     read.push(record(warnings));
     for (let p = 0; p <= 4; p += 1) read.push(attempt(() => componentOptional(seg, n, p, d)));
     const paths = [nn, `${nn}-1`, `${nn}-2`, `${nn}-3`, `${nn}[0]`, `${nn}[1]`, `${nn}[1]-2`];
@@ -1071,7 +1069,7 @@ const ENVELOPE = {
   transactionSetControlNumber: "0001",
 } as const;
 
-const INTERCHANGE_SPEC: InterchangeSpec = {
+const INTERCHANGE_SPEC: InterchangeInput = {
   senderId: "SENDER",
   receiverId: "RECEIVER",
   interchangeDate: "250101",
@@ -1098,7 +1096,7 @@ const INTERCHANGE_SPEC: InterchangeSpec = {
   ],
 };
 
-const SPEC_270: Build270Spec = {
+const SPEC_270: Build270Input = {
   envelope: ENVELOPE,
   informationSources: [
     {
@@ -1138,7 +1136,7 @@ const SPEC_270: Build270Spec = {
   ],
 };
 
-const SPEC_276: Build276Spec = {
+const SPEC_276: Build276Input = {
   envelope: ENVELOPE,
   informationSources: [
     {
@@ -1193,7 +1191,7 @@ const SPEC_276: Build276Spec = {
   ],
 };
 
-const SPEC_271: Build271Spec = {
+const SPEC_271: Build271Input = {
   envelope: ENVELOPE,
   informationSources: [
     {
@@ -1240,7 +1238,7 @@ const SPEC_271: Build271Spec = {
   ],
 };
 
-const SPEC_277: Build277Spec = {
+const SPEC_277: Build277Input = {
   envelope: ENVELOPE,
   informationSources: [
     {
@@ -1293,7 +1291,7 @@ const SPEC_277: Build277Spec = {
   ],
 };
 
-const SPEC_278_REQUEST: Build278Spec = {
+const SPEC_278_REQUEST: Build278Input = {
   envelope: ENVELOPE,
   header: { structurePurposeCode: "0078", purposeCode: "13", referenceId: "AUTHREQ-202606" },
   utilizationManagementOrganization: {
@@ -1323,7 +1321,7 @@ const SPEC_278_REQUEST: Build278Spec = {
   },
 };
 
-const SPEC_278_RESPONSE: Build278Spec = {
+const SPEC_278_RESPONSE: Build278Input = {
   ...SPEC_278_REQUEST,
   subscriber: {
     ...SPEC_278_REQUEST.subscriber,
@@ -1338,7 +1336,7 @@ const SPEC_278_RESPONSE: Build278Spec = {
   },
 };
 
-const SPEC_820: Build820Spec = {
+const SPEC_820: Build820Input = {
   envelope: ENVELOPE,
   payment: {
     transactionHandlingCode: "I",
@@ -1361,7 +1359,7 @@ const SPEC_820: Build820Spec = {
   ],
 };
 
-const SPEC_834: Build834Spec = {
+const SPEC_834: Build834Input = {
   envelope: ENVELOPE,
   header: {
     transactionSetPurposeCode: "00",
@@ -1379,7 +1377,7 @@ const SPEC_834: Build834Spec = {
   ],
 };
 
-const SPEC_835: Build835Spec = {
+const SPEC_835: Build835Input = {
   envelope: ENVELOPE,
   payment: {
     transactionHandlingCode: "I",
@@ -1401,7 +1399,7 @@ const SPEC_835: Build835Spec = {
   ],
 };
 
-function spec837(line: Build837ServiceLineSpec): Build837Spec {
+function spec837(line: Build837ServiceLineInput): Build837Input {
   return {
     envelope: ENVELOPE,
     submitter: {
@@ -1492,7 +1490,7 @@ const SPEC_837D = spec837({
   units: dec("1"),
 });
 
-const SPEC_999: Build999Spec = {
+const SPEC_999: Build999Input = {
   envelope: ENVELOPE,
   functionalGroup: {
     functionalIdCode: "HC",
@@ -1508,7 +1506,7 @@ const SPEC_999: Build999Spec = {
   },
 };
 
-const SPEC_TA1: BuildTA1Spec = {
+const SPEC_TA1: BuildTA1Input = {
   interchangeControlNumber: "000000001",
   interchangeDate: "250101",
   interchangeTime: "1200",
@@ -1516,7 +1514,7 @@ const SPEC_TA1: BuildTA1Spec = {
   noteCode: "000",
 };
 
-const SPEC_277_RFAI: Build277RfaiSpec = {
+const SPEC_277_RFAI: Build277RfaiInput = {
   envelope: ENVELOPE,
   header: { hierarchicalStructureCode: "0010", transactionSetPurposeCode: "08" },
   levels: [
@@ -1534,7 +1532,7 @@ const SPEC_277_RFAI: Build277RfaiSpec = {
   ],
 };
 
-const SPEC_275: Build275Spec = {
+const SPEC_275: Build275Input = {
   envelope: ENVELOPE,
   lines: [{ attachments: [{ filterCode: "B64", data: "U1lOVEhFVElD" }] }],
 };
@@ -1675,7 +1673,7 @@ export function corpusBuilds(): CorpusBuild[] {
       build: () => build275(attachment275Spec(dec, i, 300)),
     });
   }
-  for (const [i, spec] of fc.sample(interchangeSpec(), { seed: 4404, numRuns: 60 }).entries()) {
+  for (const [i, spec] of fc.sample(interchangeInput(), { seed: 4404, numRuns: 60 }).entries()) {
     out.push({ label: `drawn:interchange:${String(i)}`, build: () => buildInterchange(spec) });
   }
   for (const [label, spec] of writtenInterchangeSpecs()) {
@@ -1687,8 +1685,8 @@ export function corpusBuilds(): CorpusBuild[] {
 /** One transaction set of `segments` inside one group, for the written interchange specs. */
 function oneTransaction(
   segments: readonly (readonly string[])[],
-  extra: Partial<InterchangeSpec> = {},
-): InterchangeSpec {
+  extra: Partial<InterchangeInput> = {},
+): InterchangeInput {
   return {
     ...INTERCHANGE_SPEC,
     ...extra,
@@ -1716,7 +1714,7 @@ function oneTransaction(
  * names a line break opens, binary segments, empty and trailing elements, names outside the
  * grammar, an older version, several groups and transaction sets, and other delimiter sets.
  */
-function writtenInterchangeSpecs(): [string, InterchangeSpec][] {
+function writtenInterchangeSpecs(): [string, InterchangeInput][] {
   return [
     [
       "envelope-names-in-body",

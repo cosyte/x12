@@ -158,7 +158,7 @@ import type {
  * on any channel.
  *
  * Exported to `build-837.ts` so the emit-side envelope override
- * (`Build837EnvelopeSpec.implementationConventionReference`) can refuse a
+ * (`Build837EnvelopeInput.implementationConventionReference`) can refuse a
  * reference THIS READER resolves to a different variant, rather than
  * declaring a second list of its own. It is used there as a source of
  * DISAGREEMENT only: a reference the table does not carry is emitted

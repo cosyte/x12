@@ -59,7 +59,7 @@ The longest random string or byte run. Defaults to 200.
 
 ### InterchangeOptions
 
-Options for [interchange](#interchange), [interchangeText](#interchangetext) and [interchangeSpec](#interchangespec).
+Options for [interchange](#interchange), [interchangeText](#interchangetext) and [interchangeInput](#interchangeinput).
 
 #### Properties
 
@@ -164,6 +164,18 @@ The most characters. Defaults to 12.
 > `readonly` `optional` **minLength?**: `number`
 
 The fewest characters. Defaults to 1.
+
+## Variables
+
+### ~~interchangeSpec~~
+
+> `const` **interchangeSpec**: *typeof* [`interchangeInput`](#interchangeinput) = `interchangeInput`
+
+The former name of [interchangeInput](#interchangeinput), the same function.
+
+#### Deprecated
+
+Use `interchangeInput`. This name is removed in the next minor release.
 
 ## Functions
 
@@ -289,9 +301,9 @@ fc.assert(
 
 ***
 
-### interchangeSpec()
+### interchangeInput()
 
-> **interchangeSpec**(`options?`): `Arbitrary`\<[`InterchangeSpec`](../src.md#interchangespec)\>
+> **interchangeInput**(`options?`): `Arbitrary`\<[`InterchangeInput`](../src.md#interchangeinput)\>
 
 Generate a spec for `buildInterchange`: generated delimiters, sender and receiver ids, a date
 and time, control numbers, and one or more functional groups of one or more transaction sets,
@@ -308,19 +320,19 @@ The delimiters and the size.
 
 #### Returns
 
-`Arbitrary`\<[`InterchangeSpec`](../src.md#interchangespec)\>
+`Arbitrary`\<[`InterchangeInput`](../src.md#interchangeinput)\>
 
-An arbitrary of an `InterchangeSpec`.
+An arbitrary of an `InterchangeInput`.
 
 #### Example
 
 ```ts
 import fc from "fast-check";
 import { buildInterchange } from "@cosyte/x12";
-import { interchangeSpec } from "@cosyte/x12/arbitraries";
+import { interchangeInput } from "@cosyte/x12/arbitraries";
 
 fc.assert(
-  fc.property(interchangeSpec(), (spec) => buildInterchange(spec).warnings.length === 0),
+  fc.property(interchangeInput(), (spec) => buildInterchange(spec).warnings.length === 0),
 );
 ```
 
@@ -373,7 +385,7 @@ fc.assert(
 
 ### segment()
 
-> **segment**(`options?`): `Arbitrary`\<[`SegmentSpec`](../src.md#segmentspec)\>
+> **segment**(`options?`): `Arbitrary`\<[`SegmentInput`](../src.md#segmentinput)\>
 
 Generate a body segment as `buildInterchange` takes one: the segment id, then each element's
 value as a reader sees it (the builder releases every delimiter in it). Elements before the
@@ -389,9 +401,9 @@ The ids, the most elements, and the values.
 
 #### Returns
 
-`Arbitrary`\<[`SegmentSpec`](../src.md#segmentspec)\>
+`Arbitrary`\<[`SegmentInput`](../src.md#segmentinput)\>
 
-An arbitrary of a [SegmentSpec](../src.md#segmentspec).
+An arbitrary of a [SegmentInput](../src.md#segmentinput).
 
 #### Example
 

@@ -41,7 +41,7 @@ Two consequences worth being blunt about:
 
 ## What a profile declares
 
-`defineProfile()` takes a name, an optional description, an optional `extends` (parent profiles
+`defineX12Profile()` takes a name, an optional description, an optional `extends` (parent profiles
 compose: lineage and quirks merge), and a list of **quirks**. Each quirk is:
 
 | Field              | What it says                                                                       |
@@ -59,13 +59,13 @@ are no invented quirks.** A quirk with no file demonstrating it does not compile
 accuracy suite parses each cited fixture and asserts the claimed deviation is actually present. A
 profile is therefore a record of something observed, not a guess about what a partner might do.
 
-Two profiles ship built in, `profiles.availity` and `profiles.bcbsCommon`, and both are authored
-through the same public `defineProfile()` a consumer uses. There is no private authoring path.
+Two profiles ship built in, `x12Profiles.availity` and `x12Profiles.bcbsCommon`, and both are authored
+through the same public `defineX12Profile()` a consumer uses. There is no private authoring path.
 
 ```ts runnable
-import { defineProfile, type X12ProfileSpec } from "@cosyte/x12";
+import { defineX12Profile, type X12ProfileInput } from "@cosyte/x12";
 
-const spec: X12ProfileSpec = {
+const spec: X12ProfileInput = {
   name: "anytown-regional",
   description: "Anytown Regional Health Plan - 835 remittance conventions",
   quirks: [
@@ -79,7 +79,7 @@ const spec: X12ProfileSpec = {
   ],
 };
 
-const profile = defineProfile(spec);
+const profile = defineX12Profile(spec);
 
 profile.name; // => "anytown-regional"
 profile.quirks.length; // => 1
@@ -96,7 +96,7 @@ described.conformance.permitted.length; // => 0
 described.conformance.undetermined.map((q) => q.id); // => ["service-line-ref-f8"]
 ```
 
-`defineProfile()` refuses a malformed spec with a typed `X12ProfileError` rather than defining a
+`defineX12Profile()` refuses a malformed spec with a typed `X12ProfileError` rather than defining a
 half-valid profile, and the refusal message is bounded so a large value cannot grow it without limit.
 
 ## Applying one to a parse
@@ -105,7 +105,7 @@ Pass the profile on the parse options. It attaches to the result as `ix.profile`
 nothing else about the parse:
 
 ```ts runnable
-import { parseX12, profiles } from "@cosyte/x12";
+import { parseX12, x12Profiles } from "@cosyte/x12";
 
 // A BCBS-style envelope: ISA-16 declares a backslash component separator
 // rather than the colon most consumers assume.
@@ -116,7 +116,7 @@ const raw =
   "ST*835*0001~" +
   "SE*2*0001~GE*1*1~IEA*1*000000001~";
 
-const withProfile = parseX12(raw, { profile: profiles.bcbsCommon });
+const withProfile = parseX12(raw, { profile: x12Profiles.bcbsCommon });
 const withoutProfile = parseX12(raw);
 
 // Attribution: the parse says which partner convention it was read under.
@@ -147,11 +147,11 @@ unexpected instead of on a partner's known convention. It is a pure function: it
 warnings, never removes one, and both halves together are always the whole input.
 
 ```ts runnable
-import { defineProfile, parseX12, partitionWarnings } from "@cosyte/x12";
+import { defineX12Profile, parseX12, partitionWarnings } from "@cosyte/x12";
 
 // This partner is still on a pre-005010 version family. It is a known,
 // documented fact about them rather than a surprise about this file.
-const legacyPartner = defineProfile({
+const legacyPartner = defineX12Profile({
   name: "legacy-version-partner",
   quirks: [
     {
@@ -193,6 +193,6 @@ too: it usually means the convention you documented did not appear in this file.
 - [Build and serialize X12](./emit-and-serialize.md): the emit side, which profiles do not touch.
 - [Troubleshooting and known limitations](./troubleshooting.md): the bounds on the conformance judgment,
   and what a refusal message may and may not contain.
-- Reference: [`defineProfile`](./api/src.md#defineprofile),
-  [`X12ProfileSpec`](./api/src.md#x12profilespec), [`profiles`](./api/src.md#profiles),
+- Reference: [`defineX12Profile`](./api/src.md#definex12profile),
+  [`X12ProfileInput`](./api/src.md#x12profileinput), [`x12Profiles`](./api/src.md#x12profiles),
   [`partitionWarnings`](./api/src.md#partitionwarnings), [`parseX12`](./api/src.md#parsex12).

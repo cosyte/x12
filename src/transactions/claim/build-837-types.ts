@@ -28,7 +28,7 @@ import type { X12Decimal } from "../../decimal.js";
  * has to hand-code it.
  *
  * **🩺 That default is not what every trading partner accepts, so
- * {@link Build837EnvelopeSpec.implementationConventionReference} overrides
+ * {@link Build837EnvelopeInput.implementationConventionReference} overrides
  * it.** The three defaults are published errata guides, but they are
  * neither the identifiers HIPAA adopts at 45 CFR 162.1102 nor the ones
  * payer companion guides commonly require in ST-03 / GS-08 (CMS and several
@@ -44,8 +44,8 @@ import type { X12Decimal } from "../../decimal.js";
  *
  * @example
  * ```ts
- * import type { Build837EnvelopeSpec } from "@cosyte/x12";
- * const env: Build837EnvelopeSpec = {
+ * import type { Build837EnvelopeInput } from "@cosyte/x12";
+ * const env: Build837EnvelopeInput = {
  *   senderId: "SUBMITTER", receiverId: "RECEIVER",
  *   interchangeDate: "260601", interchangeTime: "1200",
  *   interchangeControlNumber: "000000001",
@@ -53,7 +53,7 @@ import type { X12Decimal } from "../../decimal.js";
  * };
  * ```
  */
-export interface Build837EnvelopeSpec {
+export interface Build837EnvelopeInput {
   /** ISA-06 - interchange sender id (padded to 15 on emit). */
   readonly senderId: string;
   /** ISA-08 - interchange receiver id (padded to 15 on emit). */
@@ -144,13 +144,13 @@ export interface Build837EnvelopeSpec {
  *
  * @example
  * ```ts
- * import type { Build837AddressSpec } from "@cosyte/x12";
- * const a: Build837AddressSpec = {
+ * import type { Build837AddressInput } from "@cosyte/x12";
+ * const a: Build837AddressInput = {
  *   lines: ["123 BILLING WAY"], city: "CLEVELAND", state: "OH", postalCode: "44113",
  * };
  * ```
  */
-export interface Build837AddressSpec {
+export interface Build837AddressInput {
   /** N3 address lines (1-2). */
   readonly lines: readonly string[];
   /** N4-01 - city. */
@@ -170,15 +170,15 @@ export interface Build837AddressSpec {
  *
  * @example
  * ```ts
- * import type { Build837ContactSpec } from "@cosyte/x12";
- * const per: Build837ContactSpec = {
+ * import type { Build837ContactInput } from "@cosyte/x12";
+ * const per: Build837ContactInput = {
  *   contactFunctionCode: "IC",
  *   name: "JANE SUBMITTER",
  *   communications: [{ qualifier: "TE", value: "5555550101" }],
  * };
  * ```
  */
-export interface Build837ContactSpec {
+export interface Build837ContactInput {
   /** PER-01 - contact function code (`IC` information contact, …). */
   readonly contactFunctionCode: string;
   /** PER-02 - contact name. */
@@ -194,11 +194,11 @@ export interface Build837ContactSpec {
  *
  * @example
  * ```ts
- * import type { Build837ReferenceSpec } from "@cosyte/x12";
- * const ref: Build837ReferenceSpec = { qualifier: "EI", value: "987654321" };
+ * import type { Build837ReferenceInput } from "@cosyte/x12";
+ * const ref: Build837ReferenceInput = { qualifier: "EI", value: "987654321" };
  * ```
  */
-export interface Build837ReferenceSpec {
+export interface Build837ReferenceInput {
   /** REF-01 - reference identification qualifier. */
   readonly qualifier: string;
   /** REF-02 - reference identification value. */
@@ -220,8 +220,8 @@ export interface Build837ReferenceSpec {
  *
  * @example
  * ```ts
- * import type { Build837EntitySpec } from "@cosyte/x12";
- * const billing: Build837EntitySpec = {
+ * import type { Build837EntityInput } from "@cosyte/x12";
+ * const billing: Build837EntityInput = {
  *   entityIdentifierCode: "85", entityTypeQualifier: "2",
  *   name: "BILLING CLINIC INC", idQualifier: "XX", idCode: "1234567890",
  *   address: { lines: ["123 BILLING WAY"], city: "CLEVELAND", state: "OH", postalCode: "44113" },
@@ -229,7 +229,7 @@ export interface Build837ReferenceSpec {
  * };
  * ```
  */
-export interface Build837EntitySpec {
+export interface Build837EntityInput {
   /** NM1-01 - entity identifier code. */
   readonly entityIdentifierCode: string;
   /** NM1-02 - entity type qualifier (`1` person, `2` non-person). */
@@ -247,11 +247,11 @@ export interface Build837EntitySpec {
   /** NM1-09 - identification code. */
   readonly idCode?: string;
   /** N3 + N4 address block. */
-  readonly address?: Build837AddressSpec;
+  readonly address?: Build837AddressInput;
   /** PER contacts. */
-  readonly contacts?: readonly Build837ContactSpec[];
+  readonly contacts?: readonly Build837ContactInput[];
   /** REF additional identifiers. */
-  readonly references?: readonly Build837ReferenceSpec[];
+  readonly references?: readonly Build837ReferenceInput[];
 }
 
 /**
@@ -260,11 +260,11 @@ export interface Build837EntitySpec {
  *
  * @example
  * ```ts
- * import type { Build837DateSpec } from "@cosyte/x12";
- * const d: Build837DateSpec = { qualifier: "472", formatQualifier: "D8", value: "20260601" };
+ * import type { Build837DateInput } from "@cosyte/x12";
+ * const d: Build837DateInput = { qualifier: "472", formatQualifier: "D8", value: "20260601" };
  * ```
  */
-export interface Build837DateSpec {
+export interface Build837DateInput {
   /** DTP-01 - date/time qualifier (`472` service, `431` onset, …). */
   readonly qualifier: string;
   /** DTP-02 - date/time format qualifier (`D8` CCYYMMDD, `RD8` range). */
@@ -280,11 +280,11 @@ export interface Build837DateSpec {
  *
  * @example
  * ```ts
- * import type { Build837HiCodeSpec } from "@cosyte/x12";
- * const dx: Build837HiCodeSpec = { qualifier: "ABK", code: "J20.9" };
+ * import type { Build837HiCodeInput } from "@cosyte/x12";
+ * const dx: Build837HiCodeInput = { qualifier: "ABK", code: "J20.9" };
  * ```
  */
-export interface Build837HiCodeSpec {
+export interface Build837HiCodeInput {
   /** Composite component 1 - code-list qualifier (`ABK`, `ABF`, `BBR`, …). */
   readonly qualifier: string;
   /** Composite component 2 - the diagnosis / procedure code. */
@@ -309,11 +309,11 @@ export interface Build837HiCodeSpec {
  *
  * @example
  * ```ts
- * import type { Build837NoteSpec } from "@cosyte/x12";
- * const n: Build837NoteSpec = { noteReferenceCode: "ADD", description: "SUPPLEMENTAL INFO" };
+ * import type { Build837NoteInput } from "@cosyte/x12";
+ * const n: Build837NoteInput = { noteReferenceCode: "ADD", description: "SUPPLEMENTAL INFO" };
  * ```
  */
-export interface Build837NoteSpec {
+export interface Build837NoteInput {
   /** NTE-01 - note reference code (`ADD`, `CER`, …). */
   readonly noteReferenceCode: string;
   /** NTE-02 - free text. */
@@ -326,12 +326,12 @@ export interface Build837NoteSpec {
  *
  * @example
  * ```ts
- * import type { Build837AmountSpec } from "@cosyte/x12";
+ * import type { Build837AmountInput } from "@cosyte/x12";
  * import { X12Decimal } from "@cosyte/x12";
- * const amt: Build837AmountSpec = { qualifier: "F5", amount: X12Decimal.fromString("25.00")! };
+ * const amt: Build837AmountInput = { qualifier: "F5", amount: X12Decimal.fromString("25.00")! };
  * ```
  */
-export interface Build837AmountSpec {
+export interface Build837AmountInput {
   /** AMT-01 - amount qualifier code. */
   readonly qualifier: string;
   /** AMT-02 - monetary amount. */
@@ -344,12 +344,12 @@ export interface Build837AmountSpec {
  *
  * @example
  * ```ts
- * import type { Build837AdjustmentSpec } from "@cosyte/x12";
+ * import type { Build837AdjustmentInput } from "@cosyte/x12";
  * import { X12Decimal } from "@cosyte/x12";
- * const cas: Build837AdjustmentSpec = { groupCode: "CO", reasonCode: "45", amount: X12Decimal.fromString("20.00")! };
+ * const cas: Build837AdjustmentInput = { groupCode: "CO", reasonCode: "45", amount: X12Decimal.fromString("20.00")! };
  * ```
  */
-export interface Build837AdjustmentSpec {
+export interface Build837AdjustmentInput {
   /** CAS-01 - claim adjustment group code (`CO`, `PR`, `OA`, `PI`). */
   readonly groupCode: string;
   /** Adjustment reason code (CARC). */
@@ -367,9 +367,9 @@ export interface Build837AdjustmentSpec {
  *
  * @example
  * ```ts
- * import type { Build837AdjudicationSpec } from "@cosyte/x12";
+ * import type { Build837AdjudicationInput } from "@cosyte/x12";
  * import { X12Decimal } from "@cosyte/x12";
- * const svd: Build837AdjudicationSpec = {
+ * const svd: Build837AdjudicationInput = {
  *   otherPayerId: "PAYER02", amountPaid: X12Decimal.fromString("50.00")!,
  *   procedureQualifier: "HC", procedureCode: "99213",
  *   adjustments: [{ groupCode: "CO", reasonCode: "45", amount: X12Decimal.fromString("20.00")! }],
@@ -377,7 +377,7 @@ export interface Build837AdjustmentSpec {
  * };
  * ```
  */
-export interface Build837AdjudicationSpec {
+export interface Build837AdjudicationInput {
   /** SVD-01 - other payer identifier. */
   readonly otherPayerId: string;
   /** SVD-02 - amount the other payer paid for this line. */
@@ -389,7 +389,7 @@ export interface Build837AdjudicationSpec {
   /** SVD-05 - paid units of service. */
   readonly paidUnits?: X12Decimal;
   /** CAS adjustments under this adjudication. */
-  readonly adjustments?: readonly Build837AdjustmentSpec[];
+  readonly adjustments?: readonly Build837AdjustmentInput[];
   /** DTP*573 - adjudication / payment date (CCYYMMDD). */
   readonly dateAdjudicated?: string;
 }
@@ -400,15 +400,15 @@ export interface Build837AdjudicationSpec {
  *
  * @example
  * ```ts
- * import type { Build837DrugSpec } from "@cosyte/x12";
+ * import type { Build837DrugInput } from "@cosyte/x12";
  * import { X12Decimal } from "@cosyte/x12";
- * const drug: Build837DrugSpec = {
+ * const drug: Build837DrugInput = {
  *   qualifier: "N4", code: "00093721410",
  *   quantity: X12Decimal.fromString("1.5")!, unitOfMeasure: "ML",
  * };
  * ```
  */
-export interface Build837DrugSpec {
+export interface Build837DrugInput {
   /** LIN-02 - product id qualifier (`N4` NDC, …). */
   readonly qualifier: string;
   /** LIN-03 - the drug code (NDC). */
@@ -425,11 +425,11 @@ export interface Build837DrugSpec {
  *
  * @example
  * ```ts
- * import type { Build837ToothSpec } from "@cosyte/x12";
- * const too: Build837ToothSpec = { qualifier: "JP", toothCode: "14", surfaces: ["O"] };
+ * import type { Build837ToothInput } from "@cosyte/x12";
+ * const too: Build837ToothInput = { qualifier: "JP", toothCode: "14", surfaces: ["O"] };
  * ```
  */
-export interface Build837ToothSpec {
+export interface Build837ToothInput {
   /** TOO-01 - tooth-numbering code list qualifier (`JP` ADA universal, …). */
   readonly qualifier: string;
   /** TOO-02 - tooth identifier. */
@@ -439,7 +439,7 @@ export interface Build837ToothSpec {
 }
 
 /** Fields shared across every service-line variant spec. */
-export interface Build837ServiceLineBaseSpec {
+export interface Build837ServiceLineBaseInput {
   /** LX-01 - line number. Default: the 1-based index within the claim. */
   readonly lineNumber?: string;
   /** SVx charge amount - SV1-02 (P), SV2-03 (I) or SV3-02 (D). */
@@ -458,17 +458,17 @@ export interface Build837ServiceLineBaseSpec {
   /** SVx unit/basis-of-measurement code (`UN`, `MJ`, …). */
   readonly unitOfMeasure?: string;
   /** DTP service-line dates. */
-  readonly dates?: readonly Build837DateSpec[];
+  readonly dates?: readonly Build837DateInput[];
   /** Line-level REF identifiers. */
-  readonly references?: readonly Build837ReferenceSpec[];
+  readonly references?: readonly Build837ReferenceInput[];
   /** Line-level AMT amounts. */
-  readonly amounts?: readonly Build837AmountSpec[];
+  readonly amounts?: readonly Build837AmountInput[];
   /** Line-level NTE notes. */
-  readonly notes?: readonly Build837NoteSpec[];
+  readonly notes?: readonly Build837NoteInput[];
   /** Loop 2420 service-line provider names (NM1 fields round-trip). */
-  readonly providers?: readonly Build837EntitySpec[];
+  readonly providers?: readonly Build837EntityInput[];
   /** Loop 2430 line adjudications. */
-  readonly adjudications?: readonly Build837AdjudicationSpec[];
+  readonly adjudications?: readonly Build837AdjudicationInput[];
 }
 
 /**
@@ -477,9 +477,9 @@ export interface Build837ServiceLineBaseSpec {
  *
  * @example
  * ```ts
- * import type { Build837ServiceLineProfessionalSpec } from "@cosyte/x12";
+ * import type { Build837ServiceLineProfessionalInput } from "@cosyte/x12";
  * import { X12Decimal } from "@cosyte/x12";
- * const sl: Build837ServiceLineProfessionalSpec = {
+ * const sl: Build837ServiceLineProfessionalInput = {
  *   variant: "P", procedureQualifier: "HC", procedureCode: "99213",
  *   modifiers: ["25"], charge: X12Decimal.fromString("150.00")!,
  *   unitOfMeasure: "UN", units: X12Decimal.fromString("1")!,
@@ -487,7 +487,7 @@ export interface Build837ServiceLineBaseSpec {
  * };
  * ```
  */
-export interface Build837ServiceLineProfessionalSpec extends Build837ServiceLineBaseSpec {
+export interface Build837ServiceLineProfessionalInput extends Build837ServiceLineBaseInput {
   readonly variant: "P";
   /** SV1-01-1 - procedure qualifier (`HC` HCPCS/CPT, …). */
   readonly procedureQualifier: string;
@@ -506,7 +506,7 @@ export interface Build837ServiceLineProfessionalSpec extends Build837ServiceLine
   /** SV1-12 - family planning indicator. */
   readonly familyPlanningIndicator?: string;
   /** Loop 2410 drug identification. */
-  readonly drug?: Build837DrugSpec;
+  readonly drug?: Build837DrugInput;
 }
 
 /**
@@ -515,15 +515,15 @@ export interface Build837ServiceLineProfessionalSpec extends Build837ServiceLine
  *
  * @example
  * ```ts
- * import type { Build837ServiceLineInstitutionalSpec } from "@cosyte/x12";
+ * import type { Build837ServiceLineInstitutionalInput } from "@cosyte/x12";
  * import { X12Decimal } from "@cosyte/x12";
- * const sl: Build837ServiceLineInstitutionalSpec = {
+ * const sl: Build837ServiceLineInstitutionalInput = {
  *   variant: "I", revenueCode: "0120", procedureQualifier: "HC", procedureCode: "99221",
  *   charge: X12Decimal.fromString("1500.00")!, unitOfMeasure: "UN", units: X12Decimal.fromString("1")!,
  * };
  * ```
  */
-export interface Build837ServiceLineInstitutionalSpec extends Build837ServiceLineBaseSpec {
+export interface Build837ServiceLineInstitutionalInput extends Build837ServiceLineBaseInput {
   readonly variant: "I";
   /** SV2-01 - NUBC revenue code. */
   readonly revenueCode: string;
@@ -545,16 +545,16 @@ export interface Build837ServiceLineInstitutionalSpec extends Build837ServiceLin
  *
  * @example
  * ```ts
- * import type { Build837ServiceLineDentalSpec } from "@cosyte/x12";
+ * import type { Build837ServiceLineDentalInput } from "@cosyte/x12";
  * import { X12Decimal } from "@cosyte/x12";
- * const sl: Build837ServiceLineDentalSpec = {
+ * const sl: Build837ServiceLineDentalInput = {
  *   variant: "D", procedureQualifier: "AD", procedureCode: "D2391",
  *   charge: X12Decimal.fromString("180.00")!, units: X12Decimal.fromString("1")!,
  *   placeOfServiceCode: "11", toothInformation: [{ qualifier: "JP", toothCode: "14", surfaces: ["O"] }],
  * };
  * ```
  */
-export interface Build837ServiceLineDentalSpec extends Build837ServiceLineBaseSpec {
+export interface Build837ServiceLineDentalInput extends Build837ServiceLineBaseInput {
   readonly variant: "D";
   /** SV3-01-1 - procedure qualifier (`AD` ADA/CDT). */
   readonly procedureQualifier: string;
@@ -569,7 +569,7 @@ export interface Build837ServiceLineDentalSpec extends Build837ServiceLineBaseSp
   /** SV3-05 - prosthesis / crown / inlay code. */
   readonly prosthesisCrownInlayCode?: string;
   /** Loop 2400 TOO tooth information. */
-  readonly toothInformation?: readonly Build837ToothSpec[];
+  readonly toothInformation?: readonly Build837ToothInput[];
 }
 
 /**
@@ -578,15 +578,15 @@ export interface Build837ServiceLineDentalSpec extends Build837ServiceLineBaseSp
  *
  * @example
  * ```ts
- * import type { Build837ServiceLineSpec } from "@cosyte/x12";
- * declare const sl: Build837ServiceLineSpec;
+ * import type { Build837ServiceLineInput } from "@cosyte/x12";
+ * declare const sl: Build837ServiceLineInput;
  * if (sl.variant === "P") sl.diagnosisPointers;
  * ```
  */
-export type Build837ServiceLineSpec =
-  | Build837ServiceLineProfessionalSpec
-  | Build837ServiceLineInstitutionalSpec
-  | Build837ServiceLineDentalSpec;
+export type Build837ServiceLineInput =
+  | Build837ServiceLineProfessionalInput
+  | Build837ServiceLineInstitutionalInput
+  | Build837ServiceLineDentalInput;
 
 /**
  * Loop 2320 Other Subscriber Information (COB surface). Mirrors {@link
@@ -594,15 +594,15 @@ export type Build837ServiceLineSpec =
  *
  * @example
  * ```ts
- * import type { Build837OtherSubscriberSpec } from "@cosyte/x12";
- * const oth: Build837OtherSubscriberSpec = {
+ * import type { Build837OtherSubscriberInput } from "@cosyte/x12";
+ * const oth: Build837OtherSubscriberInput = {
  *   payerResponsibilityCode: "S", individualRelationshipCode: "01",
  *   otherSubscriber: { entityIdentifierCode: "IL", entityTypeQualifier: "1", name: "SPOUSE" },
  *   otherPayer: { entityIdentifierCode: "PR", entityTypeQualifier: "2", name: "SECONDARY PLAN" },
  * };
  * ```
  */
-export interface Build837OtherSubscriberSpec {
+export interface Build837OtherSubscriberInput {
   /** SBR-01 - payer responsibility code (`P`/`S`/`T`). */
   readonly payerResponsibilityCode: string;
   /** SBR-02 - individual relationship code. */
@@ -610,9 +610,9 @@ export interface Build837OtherSubscriberSpec {
   /** SBR-09 - claim filing indicator code. */
   readonly claimFilingIndicator?: string;
   /** NM1*IL / NM1*QC - the other subscriber. */
-  readonly otherSubscriber?: Build837EntitySpec;
+  readonly otherSubscriber?: Build837EntityInput;
   /** NM1*PR - the other payer. */
-  readonly otherPayer?: Build837EntitySpec;
+  readonly otherPayer?: Build837EntityInput;
 }
 
 /**
@@ -622,9 +622,9 @@ export interface Build837OtherSubscriberSpec {
  *
  * @example
  * ```ts
- * import type { Build837ClaimSpec } from "@cosyte/x12";
+ * import type { Build837ClaimInput } from "@cosyte/x12";
  * import { X12Decimal } from "@cosyte/x12";
- * const claim: Build837ClaimSpec = {
+ * const claim: Build837ClaimInput = {
  *   claimId: "PT-ACCT-001", totalCharge: X12Decimal.fromString("150.00")!,
  *   placeOfServiceCode: "11", facilityCodeQualifier: "B", claimFrequencyCode: "1",
  *   providerSignatureOnFile: "Y", providerAcceptAssignment: "A",
@@ -638,7 +638,7 @@ export interface Build837OtherSubscriberSpec {
  * };
  * ```
  */
-export interface Build837ClaimSpec {
+export interface Build837ClaimInput {
   /** CLM-01 - patient account / claim id. */
   readonly claimId: string;
   /** CLM-02 - total claim charge amount. */
@@ -658,25 +658,25 @@ export interface Build837ClaimSpec {
   /** CLM-09 - release of information code. */
   readonly releaseOfInformationCode?: string;
   /** DTP claim-level dates. */
-  readonly dates?: readonly Build837DateSpec[];
+  readonly dates?: readonly Build837DateInput[];
   /** HI diagnoses. */
-  readonly diagnoses?: readonly Build837HiCodeSpec[];
+  readonly diagnoses?: readonly Build837HiCodeInput[];
   /** HI procedures. */
-  readonly procedures?: readonly Build837HiCodeSpec[];
+  readonly procedures?: readonly Build837HiCodeInput[];
   /** HI other code-set entries (value information, condition, occurrence, …). */
-  readonly otherHi?: readonly Build837HiCodeSpec[];
+  readonly otherHi?: readonly Build837HiCodeInput[];
   /** NTE claim-level notes. */
-  readonly notes?: readonly Build837NoteSpec[];
+  readonly notes?: readonly Build837NoteInput[];
   /** AMT claim-level amounts. */
-  readonly amounts?: readonly Build837AmountSpec[];
+  readonly amounts?: readonly Build837AmountInput[];
   /** REF claim-level identifiers. */
-  readonly references?: readonly Build837ReferenceSpec[];
+  readonly references?: readonly Build837ReferenceInput[];
   /** Loop 2310x claim provider names (NM1 fields round-trip). */
-  readonly providers?: readonly Build837EntitySpec[];
+  readonly providers?: readonly Build837EntityInput[];
   /** Loop 2320 other subscribers. */
-  readonly otherSubscribers?: readonly Build837OtherSubscriberSpec[];
+  readonly otherSubscribers?: readonly Build837OtherSubscriberInput[];
   /** Loop 2400 service lines (≥ 1 required). */
-  readonly serviceLines: readonly Build837ServiceLineSpec[];
+  readonly serviceLines: readonly Build837ServiceLineInput[];
 }
 
 /**
@@ -685,14 +685,14 @@ export interface Build837ClaimSpec {
  *
  * @example
  * ```ts
- * import type { Build837SubscriberInfoSpec } from "@cosyte/x12";
- * const info: Build837SubscriberInfoSpec = {
+ * import type { Build837SubscriberInfoInput } from "@cosyte/x12";
+ * const info: Build837SubscriberInfoInput = {
  *   payerResponsibilityCode: "P", individualRelationshipCode: "18",
  *   groupNumber: "GROUP123", claimFilingIndicator: "MB",
  * };
  * ```
  */
-export interface Build837SubscriberInfoSpec {
+export interface Build837SubscriberInfoInput {
   /** SBR-01 - payer responsibility code (`P`/`S`/`T`). */
   readonly payerResponsibilityCode: string;
   /** SBR-02 - individual relationship code (`18` self, …). */
@@ -712,22 +712,22 @@ export interface Build837SubscriberInfoSpec {
  *
  * @example
  * ```ts
- * import type { Build837PatientSpec } from "@cosyte/x12";
- * declare const claim: import("@cosyte/x12").Build837ClaimSpec;
- * const pat: Build837PatientSpec = {
+ * import type { Build837PatientInput } from "@cosyte/x12";
+ * declare const claim: import("@cosyte/x12").Build837ClaimInput;
+ * const pat: Build837PatientInput = {
  *   individualRelationshipCode: "19",
  *   patient: { entityIdentifierCode: "QC", entityTypeQualifier: "1", name: "CHILD", firstName: "TEST" },
  *   claims: [claim],
  * };
  * ```
  */
-export interface Build837PatientSpec {
+export interface Build837PatientInput {
   /** PAT-01 - individual relationship code (`19` child, …). */
   readonly individualRelationshipCode?: string;
   /** NM1*QC - the patient. */
-  readonly patient: Build837EntitySpec;
+  readonly patient: Build837EntityInput;
   /** Loop 2300 claims under this patient. */
-  readonly claims: readonly Build837ClaimSpec[];
+  readonly claims: readonly Build837ClaimInput[];
 }
 
 /**
@@ -737,9 +737,9 @@ export interface Build837PatientSpec {
  *
  * @example
  * ```ts
- * import type { Build837SubscriberSpec } from "@cosyte/x12";
- * declare const claim: import("@cosyte/x12").Build837ClaimSpec;
- * const sub: Build837SubscriberSpec = {
+ * import type { Build837SubscriberInput } from "@cosyte/x12";
+ * declare const claim: import("@cosyte/x12").Build837ClaimInput;
+ * const sub: Build837SubscriberInput = {
  *   info: { payerResponsibilityCode: "P", individualRelationshipCode: "18", claimFilingIndicator: "MB" },
  *   subscriber: { entityIdentifierCode: "IL", entityTypeQualifier: "1", name: "PATIENT", firstName: "TEST", idQualifier: "MI", idCode: "MEMBER001" },
  *   payer: { entityIdentifierCode: "PR", entityTypeQualifier: "2", name: "PAYER ONE", idQualifier: "PI", idCode: "PAYER01" },
@@ -747,17 +747,17 @@ export interface Build837PatientSpec {
  * };
  * ```
  */
-export interface Build837SubscriberSpec {
+export interface Build837SubscriberInput {
   /** SBR subscriber information. */
-  readonly info: Build837SubscriberInfoSpec;
+  readonly info: Build837SubscriberInfoInput;
   /** NM1*IL - the subscriber. */
-  readonly subscriber: Build837EntitySpec;
+  readonly subscriber: Build837EntityInput;
   /** NM1*PR - the payer. */
-  readonly payer: Build837EntitySpec;
+  readonly payer: Build837EntityInput;
   /** Loop 2300 claims directly under the subscriber (patient = subscriber). */
-  readonly claims?: readonly Build837ClaimSpec[];
+  readonly claims?: readonly Build837ClaimInput[];
   /** Loop 2000C dependent patients. */
-  readonly patients?: readonly Build837PatientSpec[];
+  readonly patients?: readonly Build837PatientInput[];
 }
 
 /**
@@ -766,9 +766,9 @@ export interface Build837SubscriberSpec {
  *
  * @example
  * ```ts
- * import type { Build837BillingProviderSpec } from "@cosyte/x12";
- * declare const sub: import("@cosyte/x12").Build837SubscriberSpec;
- * const bp: Build837BillingProviderSpec = {
+ * import type { Build837BillingProviderInput } from "@cosyte/x12";
+ * declare const sub: import("@cosyte/x12").Build837SubscriberInput;
+ * const bp: Build837BillingProviderInput = {
  *   provider: {
  *     entityIdentifierCode: "85", entityTypeQualifier: "2", name: "BILLING CLINIC INC",
  *     idQualifier: "XX", idCode: "1234567890",
@@ -779,15 +779,15 @@ export interface Build837SubscriberSpec {
  * };
  * ```
  */
-export interface Build837BillingProviderSpec {
+export interface Build837BillingProviderInput {
   /** NM1*85 - the billing provider. */
-  readonly provider: Build837EntitySpec;
+  readonly provider: Build837EntityInput;
   /** NM1*87 - pay-to address (N3/N4 round-trip; the name is not re-surfaced). */
-  readonly payToAddress?: Build837AddressSpec;
+  readonly payToAddress?: Build837AddressInput;
   /** NM1*PE - pay-to plan (837I only). */
-  readonly payToPlan?: Build837EntitySpec;
+  readonly payToPlan?: Build837EntityInput;
   /** Loop 2000B subscribers (≥ 1 required). */
-  readonly subscribers: readonly Build837SubscriberSpec[];
+  readonly subscribers: readonly Build837SubscriberInput[];
 }
 
 /**
@@ -801,8 +801,8 @@ export interface Build837BillingProviderSpec {
  *
  * @example
  * ```ts
- * import { build837P, X12Decimal, type Build837Spec } from "@cosyte/x12";
- * const spec: Build837Spec = {
+ * import { build837P, X12Decimal, type Build837Input } from "@cosyte/x12";
+ * const spec: Build837Input = {
  *   envelope: {
  *     senderId: "SUBMITTER", receiverId: "RECEIVER",
  *     interchangeDate: "260601", interchangeTime: "1200",
@@ -828,13 +828,13 @@ export interface Build837BillingProviderSpec {
  * const ix = build837P(spec);
  * ```
  */
-export interface Build837Spec {
+export interface Build837Input {
   /** Interchange / group / transaction identity. */
-  readonly envelope: Build837EnvelopeSpec;
+  readonly envelope: Build837EnvelopeInput;
   /** Loop 1000A submitter (NM1*41). */
-  readonly submitter: Build837EntitySpec;
+  readonly submitter: Build837EntityInput;
   /** Loop 1000B receiver (NM1*40). */
-  readonly receiver: Build837EntitySpec;
+  readonly receiver: Build837EntityInput;
   /** Loop 2000A billing providers (≥ 1 required). */
-  readonly billingProviders: readonly Build837BillingProviderSpec[];
+  readonly billingProviders: readonly Build837BillingProviderInput[];
 }

@@ -55,7 +55,7 @@
  * SE-02), and then RETURNS `parseX12` of the bytes it just wrote. So a caller
  * passing `applicationSenderCode: "SEND*ER"` got back a model, from a single
  * call, whose GS-08 answered `"X"` - the GS-07 responsible agency code - with an
- * empty warning array. The two halves of one function disagreed. `SegmentSpec`'s
+ * empty warning array. The two halves of one function disagreed. `SegmentInput`'s
  * documented contract ("Element values are LOGICAL - the builder applies the
  * `?`-release-character escape on emit so any active delimiter inside a value
  * survives") was true of the emit and false of the read.

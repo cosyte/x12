@@ -18,7 +18,7 @@ import type { X12ParseWarning } from "../../parser/warnings.js";
  * (Loop 1000A/1000B), every claim payment loop (Loop 2100 → Loop 2110),
  * provider-level adjustments (PLB), and every warning surfaced during the
  * walk - including the safety-critical {@link
- * "../../parser/warnings.js".WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH}.
+ * "../../parser/warnings.js".X12_WARNING_CODES.X12_835_REMIT_BALANCE_MISMATCH}.
  *
  * @example
  * ```ts
@@ -286,7 +286,7 @@ export interface X12RemitClaim {
  * = provider write-off; `PR` = patient owes; `OA` / `PI` = other / payer
  * edit. `reasonCode` is the CARC value (verbatim); `reasonDescription`
  * is `undefined`, because the CARC list ships no description text (its
- * redistribution record is `"licence-required"`). To show your own text,
+ * redistribution record is `"license-required"`). To show your own text,
  * call `lookupCarc(a.reasonCode, { descriptions })` with a table you hold.
  *
  * @example

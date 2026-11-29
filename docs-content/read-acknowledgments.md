@@ -94,7 +94,7 @@ does not define (a `CTX`, an `IK5`), is not read. Each case warns, so check
 `disposition === "A"` rather than "not rejected".
 
 ```ts runnable
-import { build997, parse997, serializeX12, WARNING_CODES } from "@cosyte/x12";
+import { build997, parse997, serializeX12, X12_WARNING_CODES } from "@cosyte/x12";
 
 // The answer to two 837s: the first accepted, the second rejected on a bad NM1 element.
 const raw997 = [
@@ -132,7 +132,7 @@ ack.warnings; // => []
 const odd = parse997(raw997.replace("AK5*A~", "AK5*Q~"));
 odd?.transactionResponses[0]?.ak5?.disposition; // => undefined
 odd?.transactionResponses[0]?.ak5?.dispositionRaw; // => "Q"
-odd?.warnings[0]?.code === WARNING_CODES.X12_997_AK5_DISPOSITION_UNKNOWN; // => true
+odd?.warnings[0]?.code === X12_WARNING_CODES.X12_997_AK5_DISPOSITION_UNKNOWN; // => true
 
 // build997 writes the same document back from a spec.
 const built = build997({

@@ -17,7 +17,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-import { WARNING_CODES, build997, parse997, parseX12, serializeX12 } from "@cosyte/x12";
+import { X12_WARNING_CODES, build997, parse997, parseX12, serializeX12 } from "@cosyte/x12";
 
 const received = parseX12(readFileSync(new URL("data/837p-claim.edi", import.meta.url), "utf8"));
 const group = received.groups[0];
@@ -100,4 +100,4 @@ assert.deepEqual(
 assert.deepEqual(parsed.warnings, []);
 assert.equal(oddResponse?.ak5?.disposition, undefined);
 assert.equal(oddResponse?.ak5?.dispositionRaw, "Q");
-assert.equal(odd?.warnings[0]?.code, WARNING_CODES.X12_997_AK5_DISPOSITION_UNKNOWN);
+assert.equal(odd?.warnings[0]?.code, X12_WARNING_CODES.X12_997_AK5_DISPOSITION_UNKNOWN);

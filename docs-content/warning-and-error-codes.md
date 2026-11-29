@@ -24,7 +24,7 @@ generated from the package source, and the docs test fails when the two differ.
 ## Fatal codes
 
 Thrown as `X12ParseError`, whatever `strict` says. Exported as
-[`FATAL_CODES`](./api/src.md#fatal_codes).
+[`X12_FATAL_CODES`](./api/src.md#x12_fatal_codes).
 
 | Code                     | Meaning                                                                           |
 | ------------------------ | --------------------------------------------------------------------------------- |
@@ -35,7 +35,7 @@ Thrown as `X12ParseError`, whatever `strict` says. Exported as
 
 ## Warning codes
 
-Exported as [`WARNING_CODES`](./api/src.md#warning_codes), in the order the registry lists them.
+Exported as [`X12_WARNING_CODES`](./api/src.md#x12_warning_codes), in the order the registry lists them.
 Each warning's `message` is one of the strings below, taken from a frozen registry and never
 built from the document, so a message holds no value from it; `position` says where to look.
 Where one code carries several messages, each is listed with the registry entry it comes from.
