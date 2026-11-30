@@ -22,17 +22,15 @@ shows any other field by reading it or asserting on it, with its synthetic value
 
 Never log a field of the model: a name, a member or account number, a date of birth, an address, a
 phone number, a trace or control number, or a whole interchange, segment or serialized string. Nor
-these fields of this package's errors, which hold raw input:
+this field of this package's errors, which holds raw input:
 
-- `X12CodeListError.rejectedValue`, and the `message` that carries it: the document date you passed
-  to `checkCarcValidity` or `checkRarcValidity`, bounded and not redacted.
-- The `message` of a `build*` refusal (`X12BuildError`, `Remit835BuildError`, `AckBuildError` and
-  the rest): it can name a control number or code you passed in, bounded and not redacted, and a
-  control number can carry an account identifier. Log its `code`.
 - `X12ProfileError.profileName`, and the `message` that names it: the profile name you passed, as
   given.
 
-A warning carries no such field: its `message` comes from a frozen registry. An orphan segment beside
+An `X12CodeListError` names the type of the document date it refused (`rejectedValue` is `"string"`,
+`"number"`, `"null"` and so on), never the date, and a `build*` refusal names the field and the
+place, never a value you passed in. A warning carries no such field: its `message` comes from a
+frozen registry. An orphan segment beside
 it does: log its `context` and `segmentIndex`, never its `raw` or `segment`.
 
 ## Warnings carry no value from the document
