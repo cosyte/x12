@@ -48,7 +48,7 @@ jobs:
       contents: write # create tags / the GitHub release
       id-token: write # npm provenance
       pull-requests: write # open the "Version Packages" PR
-    uses: cosyte/.github/.github/workflows/release.yml@ee3e8abed80294c3bb6bfcb4a6e54330be2df8b1 # workflows-2026-11-28-ee3e8abed802
+    uses: cosyte/.github/.github/workflows/release.yml@8c4385954cad27276f39241deb085b397e9cf837 # workflows-2026-11-29-8c4385954cad
     with:
       package-name: "@cosyte/x12"
       # Before the publish, pack the package, install the tarball into a clean directory, and load
