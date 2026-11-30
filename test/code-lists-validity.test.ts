@@ -362,20 +362,25 @@ describe("an inherited prototype key is an absent code, on every route", () => {
 describe("a document date that is not a calendar day is refused", () => {
   const REFUSED = ["", "2026-6-27", "20260631", "2026-02-30", "not-a-date"];
 
-  it.each(REFUSED)("refuses %j with a typed, code-tagged error naming the value", (value) => {
-    let thrown: unknown;
-    try {
-      checkCarcValidity("1", value);
-    } catch (err) {
-      thrown = err;
-    }
-    expect(thrown).toBeInstanceOf(X12CodeListError);
-    const err = thrown as X12CodeListError;
-    expect(err.code).toBe(X12_CODE_LIST_ERROR_CODES.X12_CODE_LIST_INVALID_DOCUMENT_DATE);
-    expect(err.name).toBe("X12CodeListError");
-    expect(err.rejectedValue).toBe(JSON.stringify(value));
-    expect(err.message).toContain(JSON.stringify(value));
-  });
+  it.each(REFUSED)(
+    "refuses %j with a typed, code-tagged error that names its type only",
+    (value) => {
+      let thrown: unknown;
+      try {
+        checkCarcValidity("1", value);
+      } catch (err) {
+        thrown = err;
+      }
+      expect(thrown).toBeInstanceOf(X12CodeListError);
+      const err = thrown as X12CodeListError;
+      expect(err.code).toBe(X12_CODE_LIST_ERROR_CODES.X12_CODE_LIST_INVALID_DOCUMENT_DATE);
+      expect(err.name).toBe("X12CodeListError");
+      expect(err.rejectedValue).toBe("string");
+      expect(err.message).toBe(
+        "Document date must be a calendar day in YYYY-MM-DD or CCYYMMDD form; received a value of type string that is not one.",
+      );
+    },
+  );
 
   it.each(REFUSED)("refuses %j on the RARC query too", (value) => {
     expect(() => checkRarcValidity("N4", value)).toThrow(X12CodeListError);
@@ -402,9 +407,18 @@ describe("a document date that is not a calendar day is refused", () => {
     // Typed `string` so the call site needs no cast; the VALUES are the
     // non-strings a JavaScript or JSON-driven caller reaches this guard with.
     const values = [null, undefined, 20260627, {}, []] as unknown as readonly string[];
-    for (const value of values) {
-      expect(() => checkCarcValidity("1", value)).toThrow(X12CodeListError);
-    }
+    const kinds = ["null", "undefined", "number", "object", "object"];
+    values.forEach((value, i) => {
+      let thrown: unknown;
+      try {
+        checkCarcValidity("1", value);
+      } catch (err) {
+        thrown = err;
+      }
+      expect(thrown).toBeInstanceOf(X12CodeListError);
+      expect((thrown as X12CodeListError).rejectedValue).toBe(kinds[i]);
+      expect((thrown as X12CodeListError).message).not.toContain("20260627");
+    });
   });
 
   it("refuses the date whatever the code is, so an absent code gets no answer either", () => {
@@ -436,7 +450,7 @@ describe("a document date that is not a calendar day is refused", () => {
     expect(() => checkCarcValidity("1", "2026-01-32")).toThrow(X12CodeListError);
   });
 
-  it("bounds an over-long rejected value rather than echoing it whole", () => {
+  it("names no part of an over-long rejected value", () => {
     let thrown: unknown;
     try {
       checkCarcValidity("1", "9".repeat(120000));
@@ -445,7 +459,7 @@ describe("a document date that is not a calendar day is refused", () => {
     }
     expect(thrown).toBeInstanceOf(X12CodeListError);
     const err = thrown as X12CodeListError;
-    expect(err.rejectedValue.length).toBeLessThan(120);
-    expect(err.message.length).toBeLessThan(250);
+    expect(err.rejectedValue).toBe("string");
+    expect(err.message).not.toContain("99");
   });
 });

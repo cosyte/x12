@@ -1049,8 +1049,9 @@ try {
 
 Thrown by the date-aware code-list queries when the supplied document date is
 not a calendar day this package can read. Carries a stable `code` for
-programmatic narrowing and the rejected value, so a caller can see WHICH
-value was refused without re-deriving it from the message.
+programmatic narrowing. Neither `message` nor `rejectedValue` carries the
+date itself: a document date is data, and an error travels to logs and
+reporters. The caller still holds the value it passed.
 
 Deliberately does NOT extend `X12ParseError` or `X12BuildError`: nothing here
 parses a document or builds one, and the three are meant to stay tellable
@@ -1064,7 +1065,7 @@ try {
   checkRarcValidity("N4", "not-a-date");
 } catch (err) {
   if (err instanceof X12CodeListError) {
-    err.rejectedValue; // '"not-a-date"'
+    err.rejectedValue; // "string", the type of what was passed, never the value
   }
 }
 ```
@@ -1113,11 +1114,10 @@ try {
 
 > `readonly` **rejectedValue**: `string`
 
-The refused value as it appears in `message`: a BOUNDED rendering, not the
-caller's own object. It goes through the same renderer and the same ceiling
-every other refusal in this library uses, so an over-long value cannot make
-an unbounded `Error.message`, and `null`, `"null"` and an absent value stay
-tellable apart.
+The type of the refused value (`"string"`, `"number"`, `"null"`,
+`"undefined"`, `"object"` and so on), never the value. The field keeps its
+name and its `string` type so existing callers compile; earlier releases
+held a bounded copy of the value here.
 
 ***
 
@@ -28761,9 +28761,8 @@ thereafter (renaming any code is a breaking change).
 - `X12_835_BUILD_BALANCE_MISMATCH` - a spec violated one of the three
   835 balance equations (service-line `SVC-02 == SVC-03 + Σ(line
   CAS)`, claim `CLP-03 == CLP-04 + Σ(claim+line CAS)`, or top-of-remit
-  `BPR-02 == Σ(CLP-04) − Σ(PLB)`). The message names the invariant,
-  the spec'd vs computed totals, and the delta - numeric values only,
-  never PHI.
+  `BPR-02 == Σ(CLP-04) − Σ(PLB)`). The message names the equation that
+  failed and carries no value: no amount, total or difference.
 - `X12_835_BUILD_INVALID_SPEC` - a structural precondition failed (no
   trace supplied, a claim with no patient-control number, etc.).
 

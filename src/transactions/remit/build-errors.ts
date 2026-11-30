@@ -28,9 +28,8 @@
  * - `X12_835_BUILD_BALANCE_MISMATCH` - a spec violated one of the three
  *   835 balance equations (service-line `SVC-02 == SVC-03 + Σ(line
  *   CAS)`, claim `CLP-03 == CLP-04 + Σ(claim+line CAS)`, or top-of-remit
- *   `BPR-02 == Σ(CLP-04) − Σ(PLB)`). The message names the invariant,
- *   the spec'd vs computed totals, and the delta - numeric values only,
- *   never PHI.
+ *   `BPR-02 == Σ(CLP-04) − Σ(PLB)`). The message names the equation that
+ *   failed and carries no value: no amount, total or difference.
  * - `X12_835_BUILD_INVALID_SPEC` - a structural precondition failed (no
  *   trace supplied, a claim with no patient-control number, etc.).
  *
