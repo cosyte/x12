@@ -39,8 +39,10 @@ that the parser did not throw.
   suite on every pull request and on `main`, on Node.js 22, 24 and 26, on Linux, Windows and macOS,
   and again under Bun and under Deno. A test that cannot run on one of them is skipped there by
   name, with its reason in the test file.
-- **Property tests** run against a pinned global seed (`test/setup.fast-check.ts`), so coverage is
-  reproducible and a failure replays exactly; a test may pass a seed of its own. The properties
+- **Property tests** draw a fresh seed on every run, and a failure prints the seed and path that
+  replay it (`test/setup.fast-check.ts`). Coverage does not depend on the seed: a branch that only
+  generated input reached has a test that always reaches it. Only the mutation run pins a seed,
+  because its score is compared exactly. The properties
   every Cosyte parser proves (round trip, idempotent normalize, and never throws in lenient mode)
   run on the generators we publish at `@cosyte/x12/arbitraries`, and for the 278 request and
   response, the 275 and the 277 request for additional information on generated build specs. They

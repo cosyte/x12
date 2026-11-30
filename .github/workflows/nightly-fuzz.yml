@@ -12,7 +12,7 @@ name: Nightly fuzz
 # input space.
 #
 # The pull-request smoke run is `pnpm test`: the shared CI job runs the same targets on every pull
-# request at their base counts against the pinned seed in test/setup.fast-check.ts. This run is
+# request at their base counts from a fresh seed (test/setup.fast-check.ts). This run is
 # the deep search that would make a pull request slow.
 #
 # A throw outside the 4 Tier-3 fatals, a walker throw, a hang, or a runaway allocation fails the

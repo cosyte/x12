@@ -324,6 +324,15 @@ describe("build276: the emitted document", () => {
 // ---------------------------------------------------------------------------
 
 describe("build276: the envelope identifiers", () => {
+  it("pads a short interchange control number to nine digits in ISA-13 and IEA-02", () => {
+    const ix = build276({
+      ...MINIMAL_SPEC,
+      envelope: { ...ENVELOPE, interchangeControlNumber: "11" },
+    });
+    expect(ix.isa.elements[13]).toBe("000000011");
+    expect(ix.iea?.elements[2]).toBe("000000011");
+  });
+
   it("stamps GS-01 HR, ST-01 276 and 005010X212 into GS-08 and ST-03", () => {
     const ix = build276(MINIMAL_SPEC);
     const group = ix.groups[0];

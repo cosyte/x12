@@ -1,31 +1,33 @@
 /**
- * Pin a global fast-check seed for the whole suite. The property/fuzz tests
- * (byte-flip fuzz, round-trip, lenient-parse) contribute to branch coverage,
- * so an unpinned seed makes coverage non-deterministic - the same code can
- * clear the per-directory 90% gate on one run and miss it on the next, and
- * the gap widens across V8 versions (CI runs Node 22 + 24). Pinning the seed
- * makes coverage reproducible and a failure replayable. Individual `fc.assert`
- * calls may still pass their own `seed` to override this default.
+ * The fast-check seed for the suite.
+ *
+ * A pull request and the nightly runs draw a fresh seed each run, so every run explores other
+ * cases, and a failure prints the seed and path that replay it. Coverage does not lean on the
+ * seed: every branch a property happens to reach is also reached by a test that always reaches
+ * it (`test/reader-rare-branches.test.ts` holds the ones only properties used to reach).
+ *
+ * Two runs pin a seed:
+ *
+ * - `X12_FUZZ_SEED`, a whole number, replays a run. The nightly jobs set it to their run id and
+ *   print it first, so `X12_FUZZ_SEED=<run id> pnpm fuzz` replays a night. A value that is set but
+ *   is not a whole number is ignored, and the run draws a fresh seed.
+ * - The mutation run (`vitest.mutation.config.ts` sets `X12_MUTATION_RUN`) pins one, because its
+ *   score is compared exactly and a fresh seed would move it between runs.
  */
 import fc from "fast-check";
 
-/**
- * Default to a pinned seed for reproducible per-commit coverage. The
- * nightly fuzz workflow (`nightly-fuzz.yml`) sets `X12_FUZZ_SEED` to a rotating
- * value so each run explores a different slice of the input space; a
- * non-numeric override is ignored (falls back to the pinned seed) so a
- * malformed env var can never silently unpin the coverage-critical run.
- * A failure prints the counterexample and the effective seed, so any
- * nightly finding is replayable by re-running with the same
- * `X12_FUZZ_SEED`.
- */
+/** The seed the mutation run uses. */
+const MUTATION_SEED = 0x12c0de;
+
 const seedRaw = process.env["X12_FUZZ_SEED"];
 const seedOverride = Number(seedRaw);
-// Honor a non-blank, INTEGER override only. `Number("")` / `Number(" ")` are a
-// finite `0` and `Number("12.5")` a non-integer, so a bare `Number.isFinite`
-// guard would silently unpin the coverage seed on a blank or fractional env
-// var - this mirrors `fuzzRuns()`'s rigor so a malformed value always falls
-// back to the pinned seed rather than quietly changing it.
+// `Number("")` and `Number(" ")` are a finite 0 and `Number("12.5")` is not whole, so a blank or
+// fractional value is ignored rather than read as a seed.
 const useSeedOverride =
   seedRaw !== undefined && seedRaw.trim() !== "" && Number.isInteger(seedOverride);
-fc.configureGlobal({ seed: useSeedOverride ? seedOverride : 0x12c0de });
+
+if (useSeedOverride) {
+  fc.configureGlobal({ seed: seedOverride });
+} else if (process.env["X12_MUTATION_RUN"] === "1") {
+  fc.configureGlobal({ seed: MUTATION_SEED });
+}

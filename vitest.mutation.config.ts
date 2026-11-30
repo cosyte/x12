@@ -43,6 +43,10 @@ import config from "./vitest.config.js";
  *   moving between timed out and survived from one full run to the next, so the mutation floor
  *   stays at the lowest score measured.
  *
+ * `X12_MUTATION_RUN` also pins fast-check's seed (`test/setup.fast-check.ts`). A pull request and
+ * the nightly runs draw a fresh seed, but a mutation score is compared exactly, and a fresh seed
+ * would move which mutants a property kills between runs.
+ *
  * The instrumented code runs several times slower than the plain build, so a test's budget here is
  * 60 s rather than 10 s. StrykerJS sets each mutant's own timeout from the time the test took in
  * its first run (`stryker.config.mjs`), so this budget does not slow the mutant runs.
