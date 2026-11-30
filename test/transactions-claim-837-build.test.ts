@@ -797,7 +797,7 @@ describe("build837 - structural refusals", () => {
   // commit. Every caller value now goes through `renderCallerValue`, whose
   // rendered fragment is capped at BUILD_REFUSAL_VALUE_MAX_RENDERED; 500
   // leaves room for the site's own fixed template text and nothing else.
-  it("bounds its refusal message against a 120,000-character control number", () => {
+  it("names no part of a 120,000-character control number in its refusal", () => {
     const huge = "9".repeat(120_000);
     try {
       build837P({ ...P_SPEC, envelope: { ...ENVELOPE, interchangeControlNumber: huge } });
@@ -806,7 +806,8 @@ describe("build837 - structural refusals", () => {
       expect(err).toBeInstanceOf(Claim837BuildError);
       const { message } = err as Error;
       expect(message).not.toContain(huge);
-      expect(message).toContain("(120000 characters)");
+      expect(message).not.toMatch(/characters\)|9{5}/u);
+      expect(message).toContain("control number exceeds the 9-char spec limit.");
       expect(message.length).toBeLessThan(500);
       expect(message.length).toBeLessThan(BUILD_REFUSAL_VALUE_MAX_RENDERED + 500);
     }
@@ -889,7 +890,7 @@ describe("build837 - refusal-message bounds (#51)", () => {
   // one that had to be bounded.
   const HUGE = "9".repeat(120_000);
 
-  it("bounds the variant-mismatch refusal against a 120,000-character line variant", () => {
+  it("names no part of a 120,000-character line variant in the variant-mismatch refusal", () => {
     const spec = pSpecWithClaim({
       ...P_CLAIM,
       serviceLines: [{ ...P_LINE, variant: HUGE as unknown as "P" }],
@@ -901,10 +902,12 @@ describe("build837 - refusal-message bounds (#51)", () => {
       expect(err).toBeInstanceOf(Claim837BuildError);
       const { message } = err as Error;
       expect(message).not.toContain(HUGE);
-      expect(message).toContain("(120000 characters)");
+      expect(message).not.toMatch(/characters\)|9{5}/u);
       // The builder-fixed variant is still rendered in full at both ends.
       expect(message).toContain("build837P:");
-      expect(message).toContain('every line must be "P"');
+      expect(message).toContain(
+        ' has a service line at index 0 of another variant; every line must be "P".',
+      );
       expect(message.length).toBeLessThan(500);
     }
   });

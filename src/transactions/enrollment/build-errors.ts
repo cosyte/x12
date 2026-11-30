@@ -28,8 +28,7 @@
  * - `X12_834_BUILD_UNKNOWN_MAINTENANCE_TYPE` - an `INS-03` or `HD-01`
  *   maintenance type code falls outside the X12 Code Source 875 subset the
  *   library validates against. The message carries the structural index of
- *   the affected member / coverage and the offending code (an X12 control
- *   code, never PHI).
+ *   the affected member / coverage, never the offending code.
  * - `X12_834_BUILD_INVALID_SPEC` - a non-maintenance precondition failed: no
  *   member loop, an empty (required) `INS-03`, or an over-long ISA-13
  *   interchange control number. The message carries structural indices +

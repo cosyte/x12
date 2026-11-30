@@ -22,7 +22,8 @@ document bytes out of errors, warnings and logs.
 ## Rules
 
 - Warnings carry no value: `message` comes from `ALL_WARNING_MESSAGES`, and a `build*` refusal
-  bounds what it names: warnings rendered control numbers (#46), a refusal its claim id (#75).
+  names no value it was handed: warnings rendered control numbers (#46), a refusal its claim id
+  (#75).
 - Never fabricate a value: absent stays undefined and warns; a builder refuses an empty one: an
   absent SV1-02 read as a 0 charge (#83), an empty control number emitted `000000000` (#101).
 - Type-check a control number, never trim it, pad only at the ISA: `[]` became `000000000` (#105).

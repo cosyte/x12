@@ -425,7 +425,7 @@ describe("requireCallerArray", () => {
     } catch (err) {
       message = (err as Error).message;
     }
-    expect(message).toContain("(120000 characters)");
+    expect(message).not.toMatch(/characters\)|9{5}/u);
     expect(message).not.toContain("9".repeat(120_000));
     expect(message.length).toBeLessThan(BUILD_REFUSAL_VALUE_MAX_RENDERED + 100);
   });
@@ -672,7 +672,7 @@ describe("domain builders: a forged array-like refuses instead of hanging", () =
     expect(typeof (thrown as { code?: unknown }).code).toBe("string");
     const { message } = thrown as Error;
     expect(message).toContain("must be an array");
-    expect(message).toContain("(120000 characters)");
+    expect(message).not.toMatch(/characters\)|9{5}/u);
     expect(message.length).toBeLessThan(400);
   });
 });

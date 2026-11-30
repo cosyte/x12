@@ -22,7 +22,6 @@ import type { FunctionalGroupInput, InterchangeInput, TransactionSetInput } from
 import { SegmentLog, builtInterchange } from "./assemble.js";
 import type { X12Interchange } from "../parser/types.js";
 import { requireCallerSegment } from "./caller-segment.js";
-import { renderCallerValue } from "./caller-value.js";
 import { makeCallerEscaper } from "./caller-string.js";
 import { requireControlNumber } from "./caller-control-number.js";
 import { requireCallerEntries } from "./caller-array.js";
@@ -308,11 +307,7 @@ function buildTransaction(
     if (segment.length === 0 || (segment[0] ?? "") === "") {
       throw new X12BuildError(
         X12_BUILD_ERROR_CODES.X12_BUILD_INVALID_SPEC,
-        // Rendered from the RAW id, not the `?`-escaped one. `esc` can double
-        // the length, so escaping first made the reported "(N characters)" the
-        // escaped length rather than the caller's: a 100-character all-`?` id
-        // reported 200. The escape exists for the wire, and this is a message.
-        `buildInterchange: a segment spec in transaction ${renderCallerValue(tx.transactionSetIdCode)} has no segment id.`,
+        "buildInterchange: a segment spec has no segment id.",
       );
     }
     bodySegments += joinSeg(segment.map(esc), elementSeparator, segmentTerminator);
@@ -366,7 +361,7 @@ function padControl(value: string, width: number): string {
   if (value.length < width) return "0".repeat(width - value.length) + value;
   throw new X12BuildError(
     X12_BUILD_ERROR_CODES.X12_BUILD_INVALID_SPEC,
-    `buildInterchange: control number ${renderCallerValue(value)} exceeds the ${String(width)}-char spec limit.`,
+    `buildInterchange: control number exceeds the ${String(width)}-char spec limit.`,
   );
 }
 

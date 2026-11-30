@@ -1,25 +1,25 @@
 #!/usr/bin/env tsx
 /**
- * `pnpm run differential` - compare this library against independent
+ * `pnpm run conformance` - compare this library against independent
  * open-source X12 readers over the 005010 transactions they map, and name the
- * ones none of them maps. `pnpm run differential:check` - run the same
+ * ones none of them maps. `pnpm run conformance:check` - run the same
  * comparison and report whether it reproduces the committed report.
  *
  * The oracles are named, each with its exact version, by the `--oracle`
- * arguments `package.json`'s `differential` script passes in, in precedence
+ * arguments `package.json`'s `conformance` script passes in, in precedence
  * order: a transaction is compared against the first oracle that maps it and
  * against no other. An oracle's `--with <name>==<version>` companion pins and
  * its `--python <major>.<minor>.<micro>` interpreter pin follow its own
  * `--oracle`. Nothing here decides which oracles to use or which versions of
  * them: that is one pin per oracle, in one place, obtained and invoked by the
- * driver named for it in `scripts/differential/`. `differential:check` passes
- * no `--oracle` of its own; it reads the arguments of the `differential`
+ * driver named for it in `scripts/differential/`. `conformance:check` passes
+ * no `--oracle` of its own; it reads the arguments of the `conformance`
  * script, so the check runs exactly the comparison that script runs and the
  * pins are never written a second time.
  *
  * EXIT STATUS. Each status means one thing, and neither command uses any other.
  *
- *   `pnpm run differential` writes `test/differential/report.json` and exits
+ *   `pnpm run conformance` writes `test/differential/report.json` and exits
  *     0  the comparison ran and recorded no failure: every compared transaction
  *        put at least one document and one element position through both
  *        readers, and the readers agreed at every position;
@@ -34,7 +34,7 @@
  *        oracle records agreement nobody observed. Stderr names which, and the
  *        oracle.
  *
- *   `pnpm run differential:check` (`--check`) writes nothing and exits
+ *   `pnpm run conformance:check` (`--check`) writes nothing and exits
  *     0  the live comparison reproduces the committed report exactly, the
  *        `library` provenance block set aside, divergences included;
  *     1  the committed report is not reproduced: the live report differs from
@@ -42,13 +42,13 @@
  *        produced because an oracle refused as above. Stderr says which.
  *
  * THE CORPUS HOLDS A REAL DISAGREEMENT TODAY, so a faithful run of
- * `pnpm run differential` exits 1 and writes a report that records it. This
+ * `pnpm run conformance` exits 1 and writes a report that records it. This
  * library and pyx12 split `REF*EA*ID?*WITH?*STAR` differently, because this
  * library reads `?` as a release character in a transaction set body and pyx12
  * does not, and fixing that is out of this comparison's scope: what it owes is
  * the record. Read that exit status as the state of the world rather than as a
  * broken harness, and gate on the live run REPRODUCING the committed report,
- * which is what `differential:check` answers and what this repository's own CI
+ * which is what `conformance:check` answers and what this repository's own CI
  * runs.
  *
  * SECURITY: every subprocess is array-form, no shell.
@@ -194,7 +194,7 @@ function parseArguments(argv: readonly string[]): Invocation {
 }
 
 /**
- * The arguments `package.json`'s `differential` script hands this file, which
+ * The arguments `package.json`'s `conformance` script hands this file, which
  * is where the pins are written. The script is read as whitespace-separated
  * words and nothing else, so a script this cannot read that way is refused
  * rather than guessed at.
@@ -203,7 +203,7 @@ function differentialScriptArguments(): string[] {
   const manifest = JSON.parse(readFileSync(join(REPO_ROOT, "package.json"), "utf8")) as {
     scripts?: Record<string, string>;
   };
-  const script = manifest.scripts?.["differential"] ?? "";
+  const script = manifest.scripts?.["conformance"] ?? "";
   const words = script.trim().split(/\s+/u);
   if (
     words[0] !== "tsx" ||
@@ -211,13 +211,13 @@ function differentialScriptArguments(): string[] {
     /["'`$\\|;&<>]/u.test(script)
   ) {
     throw new TypeError(
-      `package.json's differential script must be "tsx scripts/differential.ts" followed by plain ` +
+      `package.json's conformance script must be "tsx scripts/differential.ts" followed by plain ` +
         `--oracle, --with and --python arguments, got ${JSON.stringify(script)}.`,
     );
   }
   const rest = words.slice(2);
   if (rest.includes("--check")) {
-    throw new TypeError("package.json's differential script must not pass --check itself.");
+    throw new TypeError("package.json's conformance script must not pass --check itself.");
   }
   return rest;
 }
@@ -306,7 +306,7 @@ function reproduce(live: DifferentialReport): number {
         `First difference at line ${String(i + 1)} of the report with its library block set aside:\n` +
         `  committed: ${committed[i] ?? "(end of file)"}\n` +
         `  live:      ${current[i] ?? "(end of file)"}\n` +
-        `Regenerate it with: pnpm run differential\n`,
+        `Regenerate it with: pnpm run conformance\n`,
     );
     break;
   }

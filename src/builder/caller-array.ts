@@ -58,8 +58,6 @@
  * every indexed loop in a builder module to take its bound from a real array.
  */
 
-import { renderCallerValue } from "./caller-value.js";
-
 /**
  * The empty array handed back for an absent optional field, so a caller's
  * `undefined` costs no allocation and cannot be mutated by anything
@@ -70,22 +68,19 @@ const NONE: readonly never[] = Object.freeze([]);
 /**
  * Describe a forged value without echoing what the caller put in the slot.
  *
- * Two different things reach this message and they are treated differently on
- * purpose, which `REFUSAL-MESSAGE-PHI-ECHO` settled:
+ * A builder refusal names no value handed to the builder, so every arm reports
+ * a kind and nothing read off the value:
  *
- * - **The primitive arm is redacted to its type**, matching the three sibling
- *   guards. A caller who puts a scalar where a list belongs has put *slot data*
- *   there - `dates: "20260601"`, `members: 700998877` - and a slot-generic
- *   guard cannot tell a date of service or a member id from anything else. The
- *   type is the whole diagnosis: you passed a scalar, a list is required.
- * - **The `length` and the class tag are NOT slot data and are kept**, bounded
- *   through {@link renderCallerValue}. They describe the SHAPE the caller
- *   forged rather than the content of a document element, and they are the only
- *   reason this refusal is actionable at all
- *   (`{ length: "9".repeat(120000) }` is the input that used to hang the
- *   builder). The tag is bounded because `Object.prototype.toString` reads
- *   `Symbol.toStringTag` and a caller can set that to a 120,000-character
- *   string. Reading `.length` is itself wrapped, because a getter can throw.
+ * - **A primitive is reported by its type.** A caller who puts a scalar where a
+ *   list belongs has put slot data there (`dates: "20260601"`,
+ *   `members: 700998877`), and a guard that stands on every slot cannot tell a
+ *   date of service or a member id from anything else. The type is the whole
+ *   diagnosis: you passed a scalar, a list is required.
+ * - **An object is reported as array-like or not, by whether it has a
+ *   `length`.** The `length` itself and the class tag are not reported: a
+ *   caller sets both (`{ length: "9".repeat(120000) }`, `Symbol.toStringTag`),
+ *   so either can carry anything. Reading `.length` is wrapped, because a
+ *   getter can throw.
  * @internal
  */
 function describeShape(value: unknown): string {
@@ -102,16 +97,7 @@ function describeShape(value: unknown): string {
   } catch {
     return "an object whose 'length' getter threw";
   }
-  if (length !== undefined) {
-    return `an array-like object with length ${renderCallerValue(length as string)}`;
-  }
-  let tag: string;
-  try {
-    tag = Object.prototype.toString.call(value);
-  } catch {
-    tag = "[object Unknown]";
-  }
-  return `a non-array ${renderCallerValue(tag)}`;
+  return length === undefined ? "a non-array object" : "an array-like object";
 }
 
 /**

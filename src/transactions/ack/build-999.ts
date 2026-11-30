@@ -22,7 +22,6 @@ import { FUNCTIONAL_IDENTIFIER_BY_TRANSACTION_SET } from "../../code-lists/funct
 import { SegmentLog, builtInterchange } from "../../builder/assemble.js";
 import type { X12Interchange } from "../../parser/types.js";
 import { requireCallerSegment } from "../../builder/caller-segment.js";
-import { renderCallerValue } from "../../builder/caller-value.js";
 import { makeCallerEscaper } from "../../builder/caller-string.js";
 import { requireControlNumber } from "../../builder/caller-control-number.js";
 import { requireCallerEntries } from "../../builder/caller-array.js";
@@ -421,10 +420,7 @@ function enforceAcceptIsClean(group: AckFunctionalGroupInput, variant: AckVarian
   if (functionalIsAccept && functionalHasErrorCodes) {
     throw new AckBuildError(
       ACK_BUILD_ERROR_CODES.X12_ACK_ACCEPT_WITH_ERRORS,
-      `build${variant}: AK9-01 was 'A' (Accept) but AK9-05..AK9-09 carried ${renderCallerValue(
-        /* v8 ignore next -- only reached when `syntaxErrorCodes` is non-empty, so `?? []` never runs */
-        (group.syntaxErrorCodes ?? []).length,
-      )} syntax error code(s). Use 'E' (Accept, with errors noted) or a reject disposition instead.`,
+      `build${variant}: AK9-01 was 'A' (Accept) but AK9-05..AK9-09 carried syntax error codes. Use 'E' (Accept, with errors noted) or a reject disposition instead.`,
     );
   }
   for (const response of requireCallerEntries(
@@ -437,13 +433,13 @@ function enforceAcceptIsClean(group: AckFunctionalGroupInput, variant: AckVarian
     if (responseIsAccept && responseHasErrors) {
       throw new AckBuildError(
         ACK_BUILD_ERROR_CODES.X12_ACK_ACCEPT_WITH_ERRORS,
-        `build${variant}: AK2 (ST-02 ${renderCallerValue(response.transactionSetControlNumber)}) ${variant === "999" ? "IK5" : "AK5"}-01 was 'A' (Accept) but the response carried error payload. Use 'E' (Accept, with errors noted) or a reject disposition instead.`,
+        `build${variant}: a transaction response's ${variant === "999" ? "IK5" : "AK5"}-01 was 'A' (Accept) but the response carried error payload. Use 'E' (Accept, with errors noted) or a reject disposition instead.`,
       );
     }
     if (functionalIsAccept && (!responseIsAccept || responseHasErrors)) {
       throw new AckBuildError(
         ACK_BUILD_ERROR_CODES.X12_ACK_ACCEPT_WITH_ERRORS,
-        `build${variant}: AK9-01 was 'A' (Accept) but transaction response (ST-02 ${renderCallerValue(response.transactionSetControlNumber)}) reported a non-accept disposition or carried errors. Lift the functional disposition to 'P' (Partial), 'E' (Accept, errors noted), or a reject.`,
+        `build${variant}: AK9-01 was 'A' (Accept) but a transaction response reported a non-accept disposition or carried errors. Lift the functional disposition to 'P' (Partial), 'E' (Accept, errors noted), or a reject.`,
       );
     }
   }
@@ -462,25 +458,25 @@ function enforceCountInvariants(group: AckFunctionalGroupInput, variant: AckVari
   if (declared < 0 || received < 0 || accepted < 0) {
     throw new AckBuildError(
       ACK_BUILD_ERROR_CODES.X12_ACK_COUNT_MISMATCH,
-      `build${variant}: AK9 counts must be non-negative (declared=${renderCallerValue(declared)}, received=${renderCallerValue(received)}, accepted=${renderCallerValue(accepted)}).`,
+      `build${variant}: AK9 counts must be non-negative (AK9-02 declared, AK9-03 received, AK9-04 accepted).`,
     );
   }
   if (accepted > received) {
     throw new AckBuildError(
       ACK_BUILD_ERROR_CODES.X12_ACK_COUNT_MISMATCH,
-      `build${variant}: AK9-04 accepted (${renderCallerValue(accepted)}) cannot exceed AK9-03 received (${renderCallerValue(received)}).`,
+      `build${variant}: AK9-04 accepted cannot exceed AK9-03 received.`,
     );
   }
   if (received > declared) {
     throw new AckBuildError(
       ACK_BUILD_ERROR_CODES.X12_ACK_COUNT_MISMATCH,
-      `build${variant}: AK9-03 received (${renderCallerValue(received)}) cannot exceed AK9-02 declared (${renderCallerValue(declared)}).`,
+      `build${variant}: AK9-03 received cannot exceed AK9-02 declared.`,
     );
   }
   if (group.transactionResponses.length !== received) {
     throw new AckBuildError(
       ACK_BUILD_ERROR_CODES.X12_ACK_COUNT_MISMATCH,
-      `build${variant}: AK9-03 received (${renderCallerValue(received)}) must equal the number of supplied transaction responses (${renderCallerValue(group.transactionResponses.length)}).`,
+      `build${variant}: AK9-03 received must equal the number of supplied transaction responses.`,
     );
   }
   // No cross-check of AK9-04 vs the count of IK5-01='A' responses: TR3
@@ -622,7 +618,7 @@ function buildResponseTrailer(
   if (codes.length > 5) {
     throw new AckBuildError(
       ACK_BUILD_ERROR_CODES.X12_ACK_COUNT_MISMATCH,
-      `build${variant}: ${variant === "999" ? "IK5 accepts up to 5 syntax error codes (IK5-02..IK5-06)" : "AK5 accepts up to 5 syntax error codes (AK5-02..AK5-06)"}; ${renderCallerValue(codes.length)} supplied.`,
+      `build${variant}: ${variant === "999" ? "IK5 accepts up to 5 syntax error codes (IK5-02..IK5-06)" : "AK5 accepts up to 5 syntax error codes (AK5-02..AK5-06)"}; more were supplied.`,
     );
   }
   for (const code of codes) parts.push(esc(code));
@@ -647,7 +643,7 @@ function buildAk9(
   if (codes.length > 5) {
     throw new AckBuildError(
       ACK_BUILD_ERROR_CODES.X12_ACK_COUNT_MISMATCH,
-      `build${variant}: AK9 accepts up to 5 syntax error codes (AK9-05..AK9-09); ${renderCallerValue(codes.length)} supplied.`,
+      `build${variant}: AK9 accepts up to 5 syntax error codes (AK9-05..AK9-09); more were supplied.`,
     );
   }
   for (const code of codes) parts.push(esc(code));
@@ -679,7 +675,7 @@ function padControl(value: string, width: number, variant: AckVariant): string {
   if (value.length < width) return "0".repeat(width - value.length) + value;
   throw new AckBuildError(
     ACK_BUILD_ERROR_CODES.X12_ACK_INVALID_SPEC,
-    `build${variant}: control number ${renderCallerValue(value)} exceeds the ${String(width)}-char spec limit.`,
+    `build${variant}: control number exceeds the ${String(width)}-char spec limit.`,
   );
 }
 

@@ -37,12 +37,11 @@
  * same way when the float rendering looked like a diagnostic worth keeping, is in
  * `src/builder/caller-decimal.ts`.
  *
- * **Read that line literally, because the first draft of it was an absolute and
- * a refuter measured it false.** It said "no SLOT-GENERIC caller guard echoes a
- * value", and `describeShape`'s two OBJECT arms falsify that: they still render a
- * forged array-like's `length` and its class tag, bounded and not redacted. Those
- * describe the SHAPE a caller forged rather than an element's contents, they are
- * `PRE-EXISTING` and unchanged, and the case below pins them KEPT.
+ * The array guard's object arms follow the same line: a forged object is
+ * described as array-like or not, and neither its `length` nor its class tag is
+ * shown, since the caller sets both. And the domain templates no longer name a
+ * value either: an over-long control number, an unknown code or a count is
+ * named by its field and place, as the last block below pins.
  *
  * ## Why this file exists beside `test/builder-refusal-bounds.test.ts`
  *
@@ -431,19 +430,25 @@ describe("the other shared caller guards redact too, which is what makes it a pr
     expect(message).toContain("spec.members[0].healthCoverages");
     expect(message).toContain("a string");
     expect(message).not.toContain(String(MEMBER_ID));
-    // The SHAPE half is KEPT deliberately and is pinned so nobody "finishes the
-    // job" here: a forged `length` is the whole reason this guard exists, and it
-    // is what makes the refusal actionable. It is metadata about the object the
-    // caller forged, not the contents of a document element, which is where the
-    // property draws its line. `PRE-EXISTING` and byte-identical at `4a5a943`.
+    // An object is described as array-like or not, and nothing read off it is
+    // shown: the caller sets its `length` and its class tag, so either can
+    // carry anything.
     let forged = "";
     try {
       build834(asJsCaller(spec({ length: "9".repeat(120_000) })));
     } catch (err) {
       forged = (err as Error).message;
     }
-    expect(forged).toContain("an array-like object with length");
-    expect(forged).toContain("(120000 characters)");
+    expect(forged).toContain("an array-like object");
+    expect(forged).not.toMatch(/characters\)|9{5}/u);
+    let tagged = "";
+    try {
+      build834(asJsCaller(spec({ [Symbol.toStringTag]: "MEMBER001" })));
+    } catch (err) {
+      tagged = (err as Error).message;
+    }
+    expect(tagged).toContain("a non-array object");
+    expect(tagged).not.toContain("MEMBER001");
     expect(() => build834(asJsCaller(spec(undefined)))).not.toThrow();
   });
 
@@ -504,40 +509,37 @@ describe("the other shared caller guards redact too, which is what makes it a pr
 });
 
 // ---------------------------------------------------------------------------
-// What the slice deliberately did NOT change.
+// The values a builder template names by field are not shown either.
 // ---------------------------------------------------------------------------
 
-describe("the caller values a builder TEMPLATE names by field are still shown", () => {
-  it("an over-long control number is still rendered, bounded", () => {
-    // This is not redaction and this package has never said it was: the
-    // template names the field, the value is an envelope control number, and
-    // the branch fires BECAUSE the value is over-long, so hiding it would
-    // leave the caller with nothing. `caller-value.ts` states the terms.
-    const huge = "9".repeat(120_000);
-    try {
-      buildInterchange(
-        asJsCaller({
-          senderId: "SENDER",
-          receiverId: "RECEIVER",
-          interchangeDate: "260601",
-          interchangeTime: "1200",
-          interchangeControlNumber: huge,
-          groups: [],
-        }),
-      );
-      throw new Error("expected a refusal");
-    } catch (err) {
-      const { message } = err as Error;
-      expect(message).toContain("(120000 characters)");
-      expect(message).not.toContain(huge);
+describe("a builder refusal names the field and never the value", () => {
+  it("an over-long control number is named by its field, not its value", () => {
+    // The branch fires because the value is over-long, so the message says
+    // which field and what limit. The caller holds the value; the message
+    // travels to logs and reporters that were never meant to hold it.
+    for (const value of ["9".repeat(120_000), "ZZCONTROL001"]) {
+      let message = "";
+      try {
+        buildInterchange(
+          asJsCaller({
+            senderId: "SENDER",
+            receiverId: "RECEIVER",
+            interchangeDate: "260601",
+            interchangeTime: "1200",
+            interchangeControlNumber: value,
+            groups: [],
+          }),
+        );
+      } catch (err) {
+        message = (err as Error).message;
+      }
+      expect(message).toBe("buildInterchange: control number exceeds the 9-char spec limit.");
     }
   });
 
-  it("an unknown 834 maintenance type is still named, because it is an X12 control code", () => {
-    // X12 Code Source 875. The builder refuses to emit an action it cannot
-    // name, and naming the code is the whole diagnostic. Not PHI, and the
-    // published claim has always said "control codes" alongside "never a
-    // member id".
+  it("an unknown 834 maintenance type is refused without naming the code", () => {
+    // X12 Code Source 875. The message names the member by index and the
+    // element, which is enough to find the code in the caller's own spec.
     let message = "";
     try {
       build834(
@@ -578,8 +580,8 @@ describe("the caller values a builder TEMPLATE names by field are still shown", 
     } catch (err) {
       message = (err as Error).message;
     }
-    expect(message).toContain('"999"');
-    // And still nothing from the member beside it.
+    expect(message).toContain("member at index 0 has an unknown INS-03 maintenance type code");
+    expect(message).not.toContain("999");
     expect(message).not.toContain("MEMBER001");
     expect(message).not.toContain("DOE");
   });

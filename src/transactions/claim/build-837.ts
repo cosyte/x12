@@ -58,7 +58,6 @@ import type { X12Decimal } from "../../decimal.js";
 import { requireCallerArray, requireCallerEntries } from "../../builder/caller-array.js";
 import { requireCallerDecimal } from "../../builder/caller-decimal.js";
 import { requireCallerSegment } from "../../builder/caller-segment.js";
-import { renderCallerValue } from "../../builder/caller-value.js";
 import { makeCallerEscaper } from "../../builder/caller-string.js";
 import { requireControlNumber } from "../../builder/caller-control-number.js";
 import { padIsaElement, padIsaUsageIndicator } from "../../builder/caller-isa.js";
@@ -648,7 +647,7 @@ function enforceClaim(
     if (line.variant !== variant) {
       throw new Claim837BuildError(
         CLAIM_837_BUILD_ERROR_CODES.X12_837_BUILD_INVALID_SPEC,
-        `build837${variant}: claim at ${locator} has a ${renderCallerValue(line.variant)} service line at index ${String(l)}; every line must be "${variant}".`,
+        `build837${variant}: claim at ${locator} has a service line at index ${String(l)} of another variant; every line must be "${variant}".`,
       );
     }
     const code = line.variant === "I" ? line.revenueCode : line.procedureCode;
@@ -1181,7 +1180,7 @@ function padControl(value: string, width: number): string {
   if (value.length < width) return "0".repeat(width - value.length) + value;
   throw new Claim837BuildError(
     CLAIM_837_BUILD_ERROR_CODES.X12_837_BUILD_INVALID_SPEC,
-    `build837: control number ${renderCallerValue(value)} exceeds the ${String(width)}-char spec limit.`,
+    `build837: control number exceeds the ${String(width)}-char spec limit.`,
   );
 }
 

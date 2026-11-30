@@ -11,9 +11,9 @@
  * - **Depth.** {@link DEFAULT_NUM_RUNS} cases a property. `COSYTE_PROPERTY_RUNS` sets the depth
  *   of every property in a run (a nightly job sets 10,000 or more) and wins over a test's own
  *   `numRuns`.
- * - **Seed.** With no seed given, a property runs from the suite's pinned global seed
- *   (`test/setup.fast-check.ts`), so a pull request sees the same cases every time and coverage
- *   stays reproducible; the nightly fuzz run rotates it through `X12_FUZZ_SEED`.
+ * - **Seed.** With no seed given, a property runs from the suite's seed
+ *   (`test/setup.fast-check.ts`): fresh on every run, set by `X12_FUZZ_SEED` to replay one, and
+ *   pinned only in the mutation run.
  * - **Replay.** A failure prints its seed and path. Setting `COSYTE_PROPERTY_SEED` and
  *   `COSYTE_PROPERTY_PATH` to them runs that one failing case again, already shrunk.
  * - A value that is set but malformed throws, so a job that typed its depth wrong cannot quietly

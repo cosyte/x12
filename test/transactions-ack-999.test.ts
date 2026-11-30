@@ -451,7 +451,7 @@ describe("build999 - refusal-message bounds (#51)", () => {
       const { message } = err as Error;
       expect(message).toContain(expected);
       expect(message).not.toContain(HUGE);
-      expect(message).toContain("(120000 characters)");
+      expect(message).not.toMatch(/characters\)|9{5}/u);
       expect(message.length).toBeLessThan(500);
     }
   }
@@ -535,12 +535,12 @@ describe("build999 - the AK9 count slots (adversarial review, pass 1)", () => {
       expect(err).toBeInstanceOf(AckBuildError);
       const { message } = err as Error;
       expect(message).not.toContain(HUGE);
-      expect(message).toContain("(120000 characters)");
+      expect(message).not.toMatch(/characters\)|9{5}/u);
       expect(message.length).toBeLessThan(500);
     }
   });
 
-  it("still renders a real count in full", () => {
+  it("names no count, however short", () => {
     try {
       build999({
         ...ACCEPT_SPEC,
@@ -552,7 +552,80 @@ describe("build999 - the AK9 count slots (adversarial review, pass 1)", () => {
       });
       throw new Error("expected build999 to refuse an inconsistent AK9 count");
     } catch (err) {
-      expect((err as Error).message).toContain('"7"');
+      expect((err as Error).message).toBe(
+        "build999: AK9-03 received cannot exceed AK9-02 declared.",
+      );
     }
+  });
+});
+
+describe("build999 - each refusal names its elements and no value", () => {
+  function messageOf(spec: Build999Input): string {
+    try {
+      build999(spec);
+    } catch (err) {
+      expect(err).toBeInstanceOf(AckBuildError);
+      return (err as Error).message;
+    }
+    throw new Error("expected build999 to refuse");
+  }
+  const group = ACCEPT_SPEC.functionalGroup;
+  const rejected = {
+    transactionSetIdCode: "837",
+    transactionSetControlNumber: "0001",
+    implementationConventionReference: "005010X222A2",
+    disposition: "R" as const,
+  };
+
+  it("refuses a functional accept that carries AK9 syntax error codes", () => {
+    expect(
+      messageOf({ ...ACCEPT_SPEC, functionalGroup: { ...group, syntaxErrorCodes: ["5"] } }),
+    ).toBe(
+      "build999: AK9-01 was 'A' (Accept) but AK9-05..AK9-09 carried syntax error codes. Use 'E' (Accept, with errors noted) or a reject disposition instead.",
+    );
+  });
+
+  it("refuses a negative AK9 count", () => {
+    expect(
+      messageOf({
+        ...ACCEPT_SPEC,
+        functionalGroup: { ...group, numberOfAcceptedTransactionSets: -3 },
+      }),
+    ).toBe(
+      "build999: AK9 counts must be non-negative (AK9-02 declared, AK9-03 received, AK9-04 accepted).",
+    );
+  });
+
+  it("refuses more than five IK5 syntax error codes", () => {
+    expect(
+      messageOf({
+        ...ACCEPT_SPEC,
+        functionalGroup: {
+          ...group,
+          disposition: "R",
+          numberOfAcceptedTransactionSets: 0,
+          transactionResponses: [{ ...rejected, syntaxErrorCodes: ["1", "2", "3", "4", "5", "6"] }],
+        },
+      }),
+    ).toBe(
+      "build999: IK5 accepts up to 5 syntax error codes (IK5-02..IK5-06); more were supplied.",
+    );
+  });
+
+  it("refuses more than five AK9 syntax error codes", () => {
+    expect(
+      messageOf({
+        ...ACCEPT_SPEC,
+        functionalGroup: {
+          ...group,
+          disposition: "R",
+          numberOfAcceptedTransactionSets: 0,
+          syntaxErrorCodes: ["1", "2", "3", "4", "5", "6"],
+          transactionResponses: [rejected],
+        },
+      }),
+    ).toBe(
+      "build999: AK9 accepts up to 5 syntax error codes (AK9-05..AK9-09); more were supplied.",
+    );
   });
 });

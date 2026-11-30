@@ -55,8 +55,8 @@ caller had to do about it.
 - [A segment outside a transaction is kept and re-emitted, but never decoded](#a-segment-outside-a-transaction-is-kept-and-re-emitted-but-never-decoded)
 - [837 claim and line provider addresses are not surfaced](#837-claim-and-line-provider-addresses-are-not-surfaced)
 - [`get834Enrollments` parses the whole file before it streams members](#get834enrollments-parses-the-whole-file-before-it-streams-members)
-- [A builder refusal shows at most 63 characters of your value, unescaped](#a-builder-refusal-shows-at-most-63-characters-of-your-value-unescaped)
-- [`defineX12Profile()` refusals are bounded the same way](#definex12profile-refusals-are-bounded-the-same-way)
+- [A builder refusal names no value you passed in](#a-builder-refusal-names-no-value-you-passed-in)
+- [`defineX12Profile()` refusals are bounded](#definex12profile-refusals-are-bounded)
 - [A builder refuses a non-string element and never coerces it](#a-builder-refuses-a-non-string-element-and-never-coerces-it)
 - [A builder refuses a forged non-array, and a hole or `null` inside a list](#a-builder-refuses-a-forged-non-array-and-a-hole-or-null-inside-a-list)
 - [Two classes of locator-like model field are unbounded on purpose](#two-classes-of-locator-like-model-field-are-unbounded-on-purpose)
@@ -1229,48 +1229,32 @@ decoded member per `INS` loop (so a consumer holds one member at a time), but th
 interchange is fully parsed into `tx.segments` before iteration begins. It is not a byte-streaming
 reader for arbitrarily large files.
 
-### A builder refusal shows at most 63 characters of your value, unescaped
+### A builder refusal names no value you passed in
 
-**Twenty-four sites across ten builder modules interpolate a value you passed in into the thrown
-message, and every one routes through `renderCallerValue`**, so the rendered **fragment** never
-exceeds `BUILD_REFUSAL_VALUE_MAX_RENDERED` (**90** characters: 63 of your value, two quotes, an
-ellipsis, and the ` (N characters)` suffix at its widest). Both constants and the function are
-exported, so you can assert the ceiling rather than take it on trust.
+**No `build*` refusal names a value from the spec.** A message carries the builder's name, a
+structural locator (an index path such as `member at index 0` or `subscriber.reviews[0]`), the
+element it is about and fixed text. An over-long control number is refused as
+`control number exceeds the 9-char spec limit.`, an unknown INS-03 or HD-01 maintenance type, a
+review HL-03 level code, a TA1-05 note code and an 837 service-line variant by the element and the
+index, and the AK9-02 to AK9-04 counts by which count disagrees with which. The value is in your
+spec, and the locator finds it there.
 
-**The ceiling is on the fragment, not on the message.** A refusal message is that fragment plus the
-site's own fixed template text, which differs per site, so every message is bounded by a constant
-but not by _that_ constant. Measured: a 120,000-character control number produces a
-**150-character** `X12BuildError.message` from `buildInterchange`. Do not read 90 as a message
-length.
+The shared type guards underneath the templates stand on every element of every builder, so the
+string, segment and decimal guards report the type and never the value. The array guard reports a
+forged object as `an array-like object` or `a non-array object`, never its `length` or its class
+tag, since the caller sets both.
 
-Over-long values are the point of nine of the twenty-four sites (the
-`control number "…" exceeds the N-char spec limit` refusal, one per emitting module, where the
-branch fires **because** the value is over-long). Seven more have no length gate of their own:
-`build999`'s ST-02 trace twice, `buildInterchange`'s transaction-set id, `build837`'s service-line
-variant, `build834`'s INS-03 and HD-01 maintenance types, and `buildTA1`'s note code. The remaining
-seven are all in `build999`. Four are the AK9-02 / AK9-03 / AK9-04 counts, typed `number`, though a
-spec built from `JSON.parse` can carry a string there. Three read `.length` off a caller-supplied
-array, which a forged `{ length: … }` can drive to any size.
+**On the acknowledgment path the values are a document's.** TR3 005010X231A1 requires AK2-02 to be a
+verbatim copy of the acknowledged transaction set's ST-02, and `buildTA1` exists to echo an inbound
+ISA-13, so a spec handed to `build999`, `build997` or `buildTA1` holds bytes of a document you
+received. That is one reason the rule has no exception for control numbers.
 
-**What this is and is not.** These are values **you** passed in, so bounding them redacts nothing:
-you already hold the value, and if you put patient data in a control number the refusal will show up
-to 63 characters of it. What the bound buys is that `Error.message` from a builder has a fixed
-ceiling instead of growing with your input, which matters for log lines, crash reports, and JSON
-error envelopes. The surviving characters are **not escaped** either: they are whatever you
-supplied, including a newline or a segment terminator, so a refusal message is bounded but not
-guaranteed to be a single log line.
+Earlier releases named such a value at twenty-six refusal sites, bounded to 63 characters by
+`renderCallerValue`. That function and the `BUILD_REFUSAL_VALUE_MAX_LENGTH` and
+`BUILD_REFUSAL_VALUE_MAX_RENDERED` constants stay exported, and now bound the profile refusals below
+only.
 
-**The sites that applies to are the ones whose own template names the field:** a control number,
-an X12 control code, a count. A refusal will not show you a `claimId`, a member id, a member name, a
-trace or a diagnosis code. The shared type guards underneath the templates stand on **every element
-of every builder** and cannot tell which slot they are standing on, so the string, segment and
-decimal guards report the type and never the value, and so does the array guard's primitive arm.
-
-**The array guard reports the `length` and the class tag of a forged array-like**, bounded through
-the same renderer: those describe the shape you forged rather than the contents of a document
-element, and they are the whole diagnostic for `{ length: "9".repeat(120000) }`.
-
-### `defineX12Profile()` refusals are bounded the same way
+### `defineX12Profile()` refusals are bounded
 
 **`X12ProfileError.message` bounds every caller value it names.** Twelve refusal sites name your
 profile name, quirk id, effect, fixture path or expected-warning codes, twenty-three such values
@@ -1285,9 +1269,9 @@ of the length, so the same refusal measures 434 at 1,000,000 and 437 at 10,000,0
 site's ceiling, derived from its fixed text plus its three fragment ceilings, is **443**, and the
 suite asserts every one of the twelve under 500.
 
-Everything the builder entry says about scope applies here unchanged: it redacts nothing (you passed
-the value in), the surviving characters are **not escaped**, and the bound is on UTF-16 code units
-rather than bytes.
+A profile name, a quirk id and a fixture path are configuration you wrote, not data a builder is
+handed, which is why these refusals name them at all. The bound redacts nothing, the surviving
+characters are **not escaped**, and the bound is on UTF-16 code units rather than bytes.
 
 **`X12ProfileError.profileName` is deliberately not bounded.** It exists so you can pinpoint which
 of your definitions failed, and truncating it would stop it matching the name you passed. It is your
@@ -1408,13 +1392,6 @@ spine (`informationSources`, `receivers`, `subscribers`, `dependents`, `inquirie
 chokepoint and checked for holes at the same point, so a forged array-like or a hole anywhere in a
 270 spec draws a typed, code-tagged `Eligibility270BuildError`, naming the slot and nothing out of
 the inquiry. A name loop sent as `null` is refused the same way, at every level.
-
-**On the acknowledgment path the value is not always strictly your own.** TR3 005010X231A1 requires
-AK2-02 to be a verbatim copy of the acknowledged transaction set's ST-02, and `buildTA1` exists to
-echo an inbound ISA-13, so a _document's_ control numbers reach those refusals by the standard's own
-design. They are envelope control numbers rather than clinical content, and they are bounded like
-everything else, but "the value is always the caller's own" would be false and this library does
-not claim it.
 
 Logging `err.code` rather than `err.message` remains the safest habit, and the parse side is
 stronger still, where no factory takes a value parameter at all.
@@ -1565,14 +1542,14 @@ HIPAA X12 parser and validator. The second is LinuxForHealth x12, an Apache-2.0-
 reader with a transaction model per implementation guide, pinned together with every package it
 runs on and the Python version it runs under, because its own metadata leaves the Pydantic release
 it needs free. A transaction is compared against the first oracle that maps it and against no
-other. `pnpm run differential` runs the comparison and writes `test/differential/report.json`,
+other. `pnpm run conformance` runs the comparison and writes `test/differential/report.json`,
 which carries each oracle's name, version and licence as the installed reader declares them (for
 the second, also the Python version and every companion package version it ran with), the commit
 this library was read from, which oracle each transaction was compared against with the
 implementation guide and the map or model that oracle bound it to, the documents that went through
 both readers, the number of element positions compared, every document the run looked at and did
 not compare with the reason, and every disagreement found, with both readings left exactly as each
-reader returned them. `pnpm run differential:check` runs the same comparison and succeeds only when
+reader returned them. `pnpm run conformance:check` runs the same comparison and succeeds only when
 it reproduces the committed report. Which comparison a document belongs to is decided by the
 document's own GS-08 and ST-01, never by where it is filed, so the awkward documents are in the
 corpus rather than beside it.
@@ -1622,7 +1599,7 @@ two readings, which is the same ambiguity the envelope-splitter entry above is a
 one input class in this corpus on which two conforming readers can genuinely differ. **The
 disagreement is published, not resolved:** the report holds both readings verbatim for that
 position, nothing about how this library reads the release character moved to produce it, and
-`pnpm run differential` exits non-zero for as long as it stands. If you exchange documents that
+`pnpm run conformance` exits non-zero for as long as it stands. If you exchange documents that
 escape a delimiter in a body element, do not assume your counterparty's parser frames that segment
 the way this one does.
 

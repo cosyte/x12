@@ -39,7 +39,6 @@ import { requireControlNumber } from "../../builder/caller-control-number.js";
 import { padIsaElement, padIsaUsageIndicator } from "../../builder/caller-isa.js";
 import { makeCallerEscaper } from "../../builder/caller-string.js";
 import { requireCallerSegment } from "../../builder/caller-segment.js";
-import { renderCallerValue } from "../../builder/caller-value.js";
 import { SegmentLog, builtInterchange } from "../../builder/assemble.js";
 import type { X12Interchange } from "../../parser/types.js";
 
@@ -883,7 +882,7 @@ function padControl(value: string, width: number): string {
   if (value.length < width) return "0".repeat(width - value.length) + value;
   throw new Eligibility270BuildError(
     ELIGIBILITY_270_BUILD_ERROR_CODES.X12_270_BUILD_INVALID_SPEC,
-    `build270: control number ${renderCallerValue(value)} exceeds the ${String(width)}-char spec limit.`,
+    `build270: control number exceeds the ${String(width)}-char spec limit.`,
   );
 }
 

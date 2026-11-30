@@ -48,7 +48,6 @@ import type { X12Decimal } from "../../decimal.js";
 import { requireCallerArray, requireCallerEntries } from "../../builder/caller-array.js";
 import { requireCallerDecimal } from "../../builder/caller-decimal.js";
 import { requireCallerSegment } from "../../builder/caller-segment.js";
-import { renderCallerValue } from "../../builder/caller-value.js";
 import { makeCallerEscaper } from "../../builder/caller-string.js";
 import { requireControlNumber } from "../../builder/caller-control-number.js";
 import { padIsaElement, padIsaUsageIndicator } from "../../builder/caller-isa.js";
@@ -978,7 +977,7 @@ function padControl(value: string, width: number): string {
   if (value.length < width) return "0".repeat(width - value.length) + value;
   throw new Remit835BuildError(
     REMIT_835_BUILD_ERROR_CODES.X12_835_BUILD_INVALID_SPEC,
-    `build835: control number ${renderCallerValue(value)} exceeds the ${String(width)}-char spec limit.`,
+    `build835: control number exceeds the ${String(width)}-char spec limit.`,
   );
 }
 

@@ -16,7 +16,7 @@ release/public-api*.json
 reports/
 .stryker-tmp/
 
-# Written by `pnpm run differential` with JSON.stringify's own layout; reformatting it would make
+# Written by `pnpm run conformance` with JSON.stringify's own layout; reformatting it would make
 # every regeneration a format failure.
 test/differential/report.json
 

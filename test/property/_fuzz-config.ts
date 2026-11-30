@@ -1,9 +1,8 @@
 /**
  * The knobs of the fuzz layer, and the per-case contract the fuzz targets check.
  *
- * `pnpm test` runs each fuzz target at its committed base count against the pinned seed in
- * `test/setup.fast-check.ts`, so a pull request sees the same inputs every time and coverage stays
- * reproducible. The
+ * `pnpm test` runs each fuzz target at its committed base count from a fresh seed, which a failure
+ * prints. The
  * scheduled nightly run (`.github/workflows/nightly-fuzz.yml`, which calls the shared
  * `nightly-fuzz.yml`) runs `pnpm fuzz` with these set, so each night explores a different slice of
  * the input space:
@@ -66,8 +65,8 @@ function runSize<T>(baseRuns: number, shares: number): fc.Parameters<T> {
 
 /**
  * The `fc.assert` parameters for a fuzz target: its run size, with the seed override applied when
- * one is given. Without one, the target keeps the pinned global seed from
- * `test/setup.fast-check.ts`.
+ * one is given. Without one, the target runs from the suite's seed (`test/setup.fast-check.ts`):
+ * fresh each run, and pinned only in the mutation run.
  *
  * `shares` splits one time budget across a family of targets, one per committed fixture, so the
  * nightly length tracks the number of families rather than the number of fixtures. A byte flip of

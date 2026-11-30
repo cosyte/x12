@@ -56,8 +56,8 @@ const config = cosyteVitest({
     ...Object.fromEntries(COVERAGE_DIRS.map((dir) => [`src/${dir}/**`, { ...FLOOR }])),
   },
   test: {
-    // Pins fast-check's seed for every property suite, so coverage is reproducible and a failure
-    // replays; the nightly fuzz run swaps in a rotating seed through it.
+    // Sets fast-check's seed: fresh each run, `X12_FUZZ_SEED` to replay one, pinned in the
+    // mutation run only.
     setupFiles: ["test/setup.fast-check.ts"],
     include: ["test/**/*.test.ts", "src/**/*.test.ts"],
     // The fixture corpus under test/fixtures/ is data and is never collected, nor is a build output.

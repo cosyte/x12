@@ -41,7 +41,6 @@ import type { X12Decimal } from "../../decimal.js";
 import { requireCallerArray, requireCallerEntries } from "../../builder/caller-array.js";
 import { requireCallerDecimal } from "../../builder/caller-decimal.js";
 import { requireCallerSegment } from "../../builder/caller-segment.js";
-import { renderCallerValue } from "../../builder/caller-value.js";
 import { makeCallerEscaper } from "../../builder/caller-string.js";
 import { requireControlNumber } from "../../builder/caller-control-number.js";
 import { padIsaElement, padIsaUsageIndicator } from "../../builder/caller-isa.js";
@@ -283,9 +282,9 @@ export function build834(spec: Build834Input): X12Interchange {
 
 /**
  * Refuse a structurally impossible spec, and any unknown maintenance type,
- * before any emit. Maintenance codes are X12 control codes (never PHI), so
- * the offending code is named in the message; member ids / names never
- * appear. @internal
+ * before any emit. The message names the member or coverage by index and
+ * never the offending code, as no builder refusal names a value it was
+ * handed. @internal
  */
 function enforceStructuralSpec(spec: Build834Input): void {
   const members = requireCallerArray(spec.members, "build834: spec.members", refuseSpec);
@@ -311,7 +310,7 @@ function enforceStructuralSpec(spec: Build834Input): void {
     if (lookupMaintenanceType(member.maintenanceTypeCode) === undefined) {
       throw new Enrollment834BuildError(
         ENROLLMENT_834_BUILD_ERROR_CODES.X12_834_BUILD_UNKNOWN_MAINTENANCE_TYPE,
-        `build834: member at index ${String(m)} has an unknown INS-03 maintenance type code ${renderCallerValue(member.maintenanceTypeCode)} (outside X12 Code Source 875).`,
+        `build834: member at index ${String(m)} has an unknown INS-03 maintenance type code (outside X12 Code Source 875).`,
       );
     }
     const coverages = requireCallerArray(
@@ -330,7 +329,7 @@ function enforceStructuralSpec(spec: Build834Input): void {
       if (hd01 !== undefined && hd01 !== "" && lookupMaintenanceType(hd01) === undefined) {
         throw new Enrollment834BuildError(
           ENROLLMENT_834_BUILD_ERROR_CODES.X12_834_BUILD_UNKNOWN_MAINTENANCE_TYPE,
-          `build834: coverage at member[${String(m)}].healthCoverages[${String(c)}] has an unknown HD-01 maintenance type code ${renderCallerValue(hd01)} (outside X12 Code Source 875).`,
+          `build834: coverage at member[${String(m)}].healthCoverages[${String(c)}] has an unknown HD-01 maintenance type code (outside X12 Code Source 875).`,
         );
       }
     }
@@ -571,7 +570,7 @@ function padControl(value: string, width: number): string {
   if (value.length < width) return "0".repeat(width - value.length) + value;
   throw new Enrollment834BuildError(
     ENROLLMENT_834_BUILD_ERROR_CODES.X12_834_BUILD_INVALID_SPEC,
-    `build834: control number ${renderCallerValue(value)} exceeds the ${String(width)}-char spec limit.`,
+    `build834: control number exceeds the ${String(width)}-char spec limit.`,
   );
 }
 

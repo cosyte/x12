@@ -228,7 +228,7 @@ describe("#108, emit half: an empty required TA1 element is refused", () => {
 describe("#108: the guards that were already here keep their precedence", () => {
   it("🛑 `enforceAcceptIsClean` still runs FIRST, so an Accept with an empty note reports ITS code", () => {
     const run = (): unknown => buildTA1({ ...ACCEPT, noteCode: "" as never });
-    expect(run).toThrow(/TA1-04 was "A" \(Accept\) but TA1-05 carried note/);
+    expect(run).toThrow(/TA1-04 was "A" \(Accept\) but TA1-05 carried a note code/);
     try {
       run();
       expect.unreachable("buildTA1 should have refused");

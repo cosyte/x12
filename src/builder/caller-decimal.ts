@@ -131,10 +131,9 @@ import { X12Decimal } from "../decimal.js";
  *    site) is identical either way.
  * 2. **The line is drawn at what a caller puts in a document ELEMENT, and an
  *    `X12Decimal` slot is one.** That is the whole rule
- *    `REFUSAL-MESSAGE-PHI-ECHO` bought, and it is what makes the array guard's
- *    surviving arms consistent rather than an exception: `caller-array.ts`
- *    still reports a forged array-like's `length` and class tag, which describe
- *    the SHAPE a caller forged and not an element's contents. "An `X12Decimal`
+ *    `REFUSAL-MESSAGE-PHI-ECHO` bought, and the array guard follows it too:
+ *    `caller-array.ts` reports whether a forged object is array-like and
+ *    nothing read off it. "An `X12Decimal`
  *    slot holds no identifier" would have been an argument of a different kind
  *    - a fact about today's slots rather than a property of the guard - and
  *    this package has had that kind of census measured false five times.

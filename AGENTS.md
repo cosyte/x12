@@ -41,7 +41,7 @@ pnpm test:perf
 pnpm test:perf:sets
 pnpm publish --dry-run --no-git-checks --ignore-scripts
 npm pack --dry-run --ignore-scripts
-pnpm differential:check
+pnpm conformance:check
 pnpm typecheck:examples
 pnpm lint:examples
 pnpm examples
@@ -59,7 +59,7 @@ pnpm check:no-internal-refs
 ```
 
 - `actionlint` is not installed by `pnpm install`; CI installs a pinned release of it.
-- `differential:check` fetches its two pinned Python readers through `uv`, so it needs the network.
+- `conformance:check` fetches its two pinned Python readers through `uv`, so it needs the network.
 - `check:cold-import` holds the built entry points to their import budgets. CI reads it on a
   hosted runner; on a developer machine its reading is context, not a verdict.
 - `check:docs-reference` fails when `docs-content/api/` differs from what the TSDoc in `src/`

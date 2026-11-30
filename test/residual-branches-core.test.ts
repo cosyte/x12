@@ -96,7 +96,7 @@ describe("buildInterchange: the GS-04 century window", () => {
 });
 
 describe("requireCallerArray: a forged value whose class tag throws", () => {
-  it("still refuses with a bounded description instead of propagating the getter's error", () => {
+  it("refuses without reading the class tag, so its getter cannot fail the refusal", () => {
     const hostile = {
       get [Symbol.toStringTag](): string {
         throw new Error("synthetic tag failure");
@@ -107,7 +107,7 @@ describe("requireCallerArray: a forged value whose class tag throws", () => {
     };
     expect(() =>
       requireCallerArray(hostile as unknown as readonly unknown[], "spec.members", refuse),
-    ).toThrow(/a non-array "\[object Unknown\]"/u);
+    ).toThrow("spec.members must be an array. Received a non-array object.");
   });
 });
 

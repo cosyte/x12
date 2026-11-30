@@ -10,7 +10,7 @@
  * real driver, the double is an executable standing in for the oracle's
  * interpreter, named by the same environment variable a provisioned
  * interpreter is. The live comparison against the real oracles is
- * `pnpm run differential:check`.
+ * `pnpm run conformance:check`.
  *
  * SECURITY: every subprocess call here uses spawnSync with array args. No
  * exec, no shell-form.
