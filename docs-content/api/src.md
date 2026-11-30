@@ -25927,8 +25927,7 @@ thereafter (renaming any code is a breaking change).
   `requestCategoryCode`; a request spec carrying an `HCR` certification
   decision - `HCR` is response-only; a response review with a decision whose
   `actionCode` is empty; an over-long ISA-13 control number). The message
-  carries structural indices, counts and X12 control codes - never a member
-  id / name.
+  carries structural indices only, never a value from the spec.
 
 #### Type Declaration
 
@@ -26100,12 +26099,9 @@ const w = remitBalanceMismatch({ segmentIndex: 12 }, BALANCE_INVARIANTS.CLAIM);
 
 > `const` **BUILD\_REFUSAL\_VALUE\_MAX\_LENGTH**: `63` = `63`
 
-How many characters of a caller-supplied value survive into a refusal
-message, whether it comes from a `build*` function or from
-`defineX12Profile()`. It is 63, the bound the parse error's input copy once
-had. Comfortably wider than every slot it guards: an ISA-13 / IEA-02
-control number is 9, a TA1-05 note code 3, an ST-01 transaction set id 3, an
-834 maintenance type 2-3, an 837 service-line variant 1.
+How many characters of a caller-chosen name survive into a
+`defineX12Profile()` refusal message. It is 63, the bound the parse error's
+input copy once had. No `build*` refusal renders a value.
 
 #### Example
 
@@ -26128,13 +26124,9 @@ characters under it, because JSON supplies its own quotes.
 
 **This is the bound on the FRAGMENT, not on the message.** A refusal message
 is this plus the site's own fixed template text, which differs per site, so
-the message is bounded by a constant but not by *this* constant. Measured on
-this tree: a 120,000-character control number gives an 86-character fragment
-and a **150-character** `X12BuildError.message` from `buildInterchange`. Do
-not quote the ceiling as though it were a message length - an earlier
-revision of the docs did exactly that, reporting "now 90 bytes" for a message
-that is 150. The suite asserts the fragment against this constant and each
-message against its own site.
+the message is bounded by a constant but not by *this* constant. Do not quote
+the ceiling as though it were a message length. The suite asserts the
+fragment against this constant and each message against its own site.
 
 #### Example
 
@@ -27371,8 +27363,7 @@ thereafter (renaming any code is a breaking change).
 - `X12_834_BUILD_UNKNOWN_MAINTENANCE_TYPE` - an `INS-03` or `HD-01`
   maintenance type code falls outside the X12 Code Source 875 subset the
   library validates against. The message carries the structural index of
-  the affected member / coverage and the offending code (an X12 control
-  code, never PHI).
+  the affected member / coverage, never the offending code.
 - `X12_834_BUILD_INVALID_SPEC` - a non-maintenance precondition failed: no
   member loop, an empty (required) `INS-03`, or an over-long ISA-13
   interchange control number. The message carries structural indices +
@@ -34935,18 +34926,17 @@ const w = remitBalanceMismatch(
 
 > **renderCallerValue**(`value`): `string`
 
-Render a caller-supplied value as a bounded, quoted fragment for a `build*`
-refusal message. **This is the only sanctioned route a caller value takes
-into a thrown message**, and `test/builder-refusal-bounds.test.ts` scans
-`src/` for any other route - a twenty-fifth refusal site that interpolates a
-value directly reds that test. That scan keys on `throw new *BuildError(` and
-on template-literal holes, so it is a strong tripwire for the shape this
-library uses rather than a proof over every shape one could write.
+Render a caller-chosen name as a bounded, quoted fragment for a
+`defineX12Profile()` refusal message. No `build*` refusal calls it: a builder
+names the field and the place, never the value, and
+`test/builder-refusal-bounds.test.ts` scans every builder module and fails on
+one that renders a value. That scan keys on `throw new *BuildError(` and on
+template-literal holes, so it is a strong tripwire for the shape this library
+uses rather than a proof over every shape one could write.
 
 Returns the value quoted when it fits, and otherwise the first
 [BUILD\_REFUSAL\_VALUE\_MAX\_LENGTH](#build_refusal_value_max_length) characters, an ellipsis, and the true
-length - the length is the diagnostically useful part when the value is
-over-long, since that is usually *why* the builder refused.
+length.
 
 #### Parameters
 

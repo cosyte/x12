@@ -35,8 +35,7 @@
  *   `requestCategoryCode`; a request spec carrying an `HCR` certification
  *   decision - `HCR` is response-only; a response review with a decision whose
  *   `actionCode` is empty; an over-long ISA-13 control number). The message
- *   carries structural indices, counts and X12 control codes - never a member
- *   id / name.
+ *   carries structural indices only, never a value from the spec.
  *
  * @example
  * ```ts

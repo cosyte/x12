@@ -1,53 +1,27 @@
 /**
- * The bound gate for `@cosyte/x12`'s refusal messages: every `build*` refusal
- * (#51) and every `defineX12Profile()` refusal
- * (#53).
+ * The gate for `@cosyte/x12`'s refusal messages: no `build*` refusal names a
+ * value the builder was handed, and every `defineX12Profile()` refusal bounds
+ * the configuration names it echoes.
  *
- * **The profile half was filed by #51 and deliberately not
- * fixed by it**, because it sat outside that item's `build*` scope. The gate
- * was widened rather than copied: `src/profiles/validate.ts` joins the scanned
- * modules and `X12ProfileError` joins the matched constructors, so one
- * allowlist governs both and a new refusal site in either place is caught by
- * the same walk.
- *
- * **The source scan is the deliverable, and it is the exhaustive half.** The
- * behavioural assertions below and in the eight per-builder suites drive a
- * 120,000-character value into the sites that are cheap to reach, which is
- * strong evidence but not coverage. What covers every site is
- * {@link SANCTIONED_HOLES}: it walks every `throw new *BuildError(...)` in
- * every builder module, extracts every `${...}` interpolation, and requires
- * each one to be either library-computed or routed through
- * `renderCallerValue`. A twenty-fifth refusal site that echoes a caller value
- * directly reds this file without anyone remembering to add a case - which is
- * the property the per-site tests cannot have.
- *
- * **This is the mirror of `test/_helpers/phi-slots.ts`, and the claim is
- * deliberately weaker.** That table exists because a *document's* bytes
- * reaching a warning message is a PHI disclosure. Here the value is one the
- * caller passed in: they already have it, so bounding it redacts nothing. What
- * it buys is that `Error.message` from a `build*` refusal has a fixed ceiling
- * instead of growing with the input - an operational property (log lines,
- * crash reports, JSON error envelopes), not a privacy one. Nothing here should
- * be read as making a builder refusal PHI-safe.
- *
- * **Do not state that as "the value is always the caller's own", which an
- * earlier revision of this docblock did.** On the acknowledgment path it is
- * false: TR3 005010X231A1 requires AK2-02 to be a verbatim copy of the
- * acknowledged transaction set's ST-02, and `buildTA1` exists to echo an
- * inbound ISA-13, so a *document's* control numbers reach those refusals by the
- * standard's own design. They are envelope control numbers rather than clinical
- * content, and they are bounded like every other slot, but the dichotomy is not
- * categorical and this suite should not imply that it is.
+ * **The source scan is the exhaustive half.** It walks every
+ * `throw new *BuildError(...)` and `throw new X12ProfileError(...)` in every
+ * builder and profile module, extracts every `${...}` interpolation, and
+ * requires each one to be library-computed. A builder site may not route
+ * anything through `renderCallerValue` or `renderCallerJson`: a control number,
+ * a code, a count and an amount handed to a builder are data, and on the
+ * acknowledgment path they are copied from a document the caller received. A
+ * profile site may, because a profile name, a quirk id or a fixture path is
+ * configuration the caller wrote, and naming it is how they find the
+ * definition that failed. The behavioural cases below and in the per-builder
+ * suites drive a 120,000-character value into the sites that are cheap to
+ * reach.
  *
  * **Two limits of this gate, written down rather than claimed away.** It keys
  * on `throw new *BuildError(` and on template-literal holes, so a message
  * composed in a helper, assembled by `+` concatenation, or thrown through a
- * local binding would not be seen. And the bound is on UTF-16 **code units**,
- * not bytes: an all-astral value renders 86 units but 152 bytes, and a slice at
- * 63 units can split a surrogate pair, leaving a lone surrogate that becomes
- * U+FFFD once the message is UTF-8 encoded. Every published figure says
- * "characters" for that reason. This is a strong tripwire for the shape this
- * library actually uses, not a proof.
+ * local binding would not be seen; the guards that refuse through a callback
+ * are covered by `test/builder-refusal-phi.test.ts` instead. And the profile
+ * bound is on UTF-16 **code units**, not bytes.
  */
 
 import { readdirSync, readFileSync } from "node:fs";
@@ -181,7 +155,7 @@ function throwSites(file: string): ThrowSite[] {
  * paragraph where it had just declared that "the type is not a runtime
  * guarantee" for `number`, two functions apart in one module.
  *
- * **So the `.length` escape is gone and those three holes are bounded too.**
+ * **So the `.length` escape is gone, and those holes now name no value.**
  * What remains allowed is only what the LIBRARY itself produces, where no
  * caller expression appears in the hole at all. A syntactic allowlist that
  * green-lights the thing it exists to catch is worse than no allowlist, because
@@ -190,20 +164,22 @@ function throwSites(file: string): ThrowSite[] {
  * - `String(<single letter>)` - a loop index (`i`, `b`, `s`, `p`, `l`, `m`,
  *   `c`, `r`, `o`, `u`), which the builder counts itself.
  * - `String(width)` - a library literal (9, the ISA-13 fixed width).
- * - `renderCallerValue(...)` - the one sanctioned route for a caller value.
+ * - `renderCallerValue(...)` - the bounded route for a profile name, in a
+ *   profile refusal only. A builder site that uses it is a finding of
+ *   "renders no caller value in any builder refusal" below.
  * - `locator` / `depLocator` / `variant` - library-computed. The first two are
  *   structural paths assembled in-function out of loop indices
  *   (`source[0].receiver[1].provider[0]`); the third is fixed by the entry
- *   point (`build837P` passes `"P"`), never read off the spec. **The
- *   caller-supplied `line.variant`, which looks identical at a glance, is NOT
- *   here** - it goes through `renderCallerValue`.
+ *   point (`build837P` passes `"P"`), never read off the spec. The
+ *   caller-supplied `line.variant`, which looks identical at a glance, is not
+ *   named at all.
  * - `*Warn.message` - a lookup into the frozen `BALANCE_INVARIANT_MESSAGES`
  *   table, keyed by a library-owned invariant discriminant. Registry text, and
  *   the reason `PHI-WARNING-MESSAGE-LEAK` bound the parse side at the model.
  * - a ternary over string literals - both branches are literals in this file.
- * - `renderCallerJson(...)` - the sanctioned route for a caller value whose
- *   TYPE is what is wrong, so `null` and `"null"` stay distinguishable. Bounded
- *   by the same two constants as `renderCallerValue`.
+ * - `renderCallerJson(...)` - the bounded route for a profile value whose
+ *   TYPE is what is wrong, so `null` and `"null"` stay distinguishable. Profile
+ *   refusals only, as above.
  * - `hint` - the Levenshtein "did you mean?" suggestion, which is an element of
  *   the module-level `KNOWN_OPTION_KEYS` literal and never the caller's key.
  *   Same footing as `locator` / `variant`: a named local whose only possible
@@ -305,7 +281,7 @@ describe("refusal messages: the source gate", () => {
     expect(modules.some((m) => m.endsWith(join("profiles", "validate.ts")))).toBe(true);
   });
 
-  it("routes every caller-supplied value through renderCallerValue", () => {
+  it("interpolates nothing but a library-computed value or a bounded profile name", () => {
     const findings: string[] = [];
     for (const site of sites) {
       for (const hole of site.holes) {
@@ -316,56 +292,15 @@ describe("refusal messages: the source gate", () => {
     expect(findings).toEqual([]);
   });
 
-  it("counts the builder's twenty-five caller-value slots", () => {
-    // The item named SIXTEEN, and sixteen is the count of caller-supplied
-    // STRING slots: nine over-long control numbers (one per emitting module)
-    // plus seven with no length gate at all (`build999`'s ST-02 trace twice,
-    // `buildInterchange`'s transaction-set id, `build837`'s line variant,
-    // `build834`'s two maintenance types, `buildTA1`'s note code).
-    //
-    // SEVEN more were found by two rounds of adversarial review and appear in
-    // no filed record. All seven are in `build-999.ts`. Four are the AK9-02 /
-    // AK9-03 / AK9-04 counts: typed `number`, which is exactly why a census of
-    // string-typed slots missed them, and a JSON-driven caller can hand over a
-    // string regardless (measured at 120,063 characters). Three are `.length`
-    // reads on caller-supplied arrays, which a forged
-    // `{ length: "9".repeat(120_000) }` drove to 120,152 characters, larger
-    // than the figure the item itself was filed on.
-    //
-    // ONE more arrived with `REFUSAL-MESSAGE-PHI-ECHO`: `build-278.ts`'s
-    // review HL-03 level code. It is a caller value on purpose and belongs
-    // here - an X12 code source 0735 level code is a control code, the same
-    // footing as `build834`'s INS-03 maintenance type, and naming it is how a
-    // caller finds which of several reviews they mis-typed. **That change moved
-    // the count the OTHER way everywhere else**: the four shared caller guards
-    // stopped echoing entirely, so they render no value at all now. They never
-    // appeared in this census, because they refuse through a callback rather
-    // than at a `throw` site the scan can see - a limit this gate has always
-    // recorded and which `test/builder-refusal-phi.test.ts` is the answer to.
-    //
-    // ONE more arrived with the 270 domain builder, and it is the ONLY caller
-    // value that builder renders anywhere: the over-long interchange control
-    // number, which every emitting module in this package refuses the same way.
-    // The other nine `build-270.ts` refusals name structural indices and
-    // counts and render nothing, which is why the site count moved by ten and
-    // this census by one.
-    //
-    // ONE more arrived with the 276 domain builder, and like the 270's it is
-    // the ONLY caller value that builder renders anywhere: the over-long
-    // interchange control number. Its other ten refusals name structural
-    // indices and counts and render nothing, which is why the site count moved
-    // by thirteen and this census by one.
-    //
-    // Count SITES and HOLES separately: they are not the same number, and
-    // conflating them is how this census went wrong the first time. 26 sites
-    // carry a caller value and hold 31 holes between them, because the AK9
-    // non-negative refusal names all three counts in one message and three
-    // more name two each.
-    const builderSites = sites.filter((s) => !s.file.includes(`${sep}profiles${sep}`));
-    const boundedSites = builderSites.filter((s) => s.holes.some(isBounded));
-    const boundedHoles = builderSites.flatMap((s) => s.holes).filter(isBounded);
-    expect(boundedSites.length).toBe(26);
-    expect(boundedHoles.length).toBe(31);
+  it("renders no caller value in any builder refusal", () => {
+    const findings = sites
+      .filter((s) => !s.file.includes(`${sep}profiles${sep}`))
+      .flatMap((s) =>
+        s.holes
+          .filter(isBounded)
+          .map((h) => `${s.file.slice(SRC.length + 1)}:${String(s.line)} -> \${${h}}`),
+      );
+    expect(findings).toEqual([]);
   });
 
   it("counts the profile subsystem's twelve refusal sites and twenty-three holes", () => {
@@ -484,10 +419,9 @@ function minimalSpec(over: Partial<InterchangeInput> = {}): InterchangeInput {
 }
 
 describe("buildInterchange: the transaction-set id slot", () => {
-  it("bounds the no-segment-id refusal against a 120,000-character ST-01", () => {
-    // This is one of the seven that were NOT gated on length: nothing about
-    // this branch requires the transaction-set id to be long, so the message
-    // grew with whatever the caller passed.
+  it("names no part of the ST-01 in the no-segment-id refusal", () => {
+    // Nothing about this branch is about the transaction-set id, and the
+    // message once grew with whatever the caller passed there.
     try {
       buildInterchange(
         minimalSpec({
@@ -511,16 +445,13 @@ describe("buildInterchange: the transaction-set id slot", () => {
     } catch (err) {
       expect(err).toBeInstanceOf(X12BuildError);
       expect((err as X12BuildError).code).toBe(X12_BUILD_ERROR_CODES.X12_BUILD_INVALID_SPEC);
-      const { message } = err as Error;
-      expect(message).not.toContain(HUGE);
-      expect(message).toContain("(120000 characters)");
-      expect(message.length).toBeLessThan(500);
+      expect((err as Error).message).toBe("buildInterchange: a segment spec has no segment id.");
     }
   });
 });
 
 describe("buildTA1: the note-code slot", () => {
-  it("bounds the accept-with-note refusal against a 120,000-character TA1-05", () => {
+  it("names no part of a 120,000-character TA1-05 in the accept-with-note refusal", () => {
     try {
       buildTA1({
         interchangeControlNumber: "000000001",
@@ -535,13 +466,12 @@ describe("buildTA1: the note-code slot", () => {
       expect(err).toBeInstanceOf(AckBuildError);
       expect((err as AckBuildError).code).toBe(ACK_BUILD_ERROR_CODES.X12_TA1_ACCEPT_WITH_NOTE);
       const { message } = err as Error;
-      expect(message).not.toContain(HUGE);
-      expect(message).toContain("(120000 characters)");
+      expect(message).not.toMatch(/characters\)|9{5}/u);
       expect(message.length).toBeLessThan(500);
     }
   });
 
-  it("still shows a real note code in full, because the bound is generous", () => {
+  it("names no note code, however short", () => {
     try {
       buildTA1({
         interchangeControlNumber: "000000001",
@@ -552,7 +482,8 @@ describe("buildTA1: the note-code slot", () => {
       });
       throw new Error("expected buildTA1 to refuse an accept carrying a note");
     } catch (err) {
-      expect((err as Error).message).toContain('note "001"');
+      expect((err as Error).message).toContain('carried a note code other than "000"');
+      expect((err as Error).message).not.toContain("001");
     }
   });
 });

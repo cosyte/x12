@@ -377,7 +377,7 @@ describe("build835 - structural refusals", () => {
   // commit. Every caller value now goes through `renderCallerValue`, whose
   // rendered fragment is capped at BUILD_REFUSAL_VALUE_MAX_RENDERED; 500
   // leaves room for the site's own fixed template text and nothing else.
-  it("bounds its refusal message against a 120,000-character control number", () => {
+  it("names no part of a 120,000-character control number in its refusal", () => {
     const huge = "9".repeat(120_000);
     try {
       build835({ ...BALANCED_SPEC, envelope: { ...ENVELOPE, interchangeControlNumber: huge } });
@@ -386,7 +386,8 @@ describe("build835 - structural refusals", () => {
       expect(err).toBeInstanceOf(Remit835BuildError);
       const { message } = err as Error;
       expect(message).not.toContain(huge);
-      expect(message).toContain("(120000 characters)");
+      expect(message).not.toMatch(/characters\)|9{5}/u);
+      expect(message).toContain("control number exceeds the 9-char spec limit.");
       expect(message.length).toBeLessThan(500);
       expect(message.length).toBeLessThan(BUILD_REFUSAL_VALUE_MAX_RENDERED + 500);
     }

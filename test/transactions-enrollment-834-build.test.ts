@@ -282,7 +282,7 @@ describe("build834 - maintenance-type refusals", () => {
   // commit. Every caller value now goes through `renderCallerValue`, whose
   // rendered fragment is capped at BUILD_REFUSAL_VALUE_MAX_RENDERED; 500
   // leaves room for the site's own fixed template text and nothing else.
-  it("bounds its refusal message against a 120,000-character control number", () => {
+  it("names no part of a 120,000-character control number in its refusal", () => {
     const huge = "9".repeat(120_000);
     try {
       build834({ ...CANONICAL_SPEC, envelope: { ...ENVELOPE, interchangeControlNumber: huge } });
@@ -291,7 +291,8 @@ describe("build834 - maintenance-type refusals", () => {
       expect(err).toBeInstanceOf(Enrollment834BuildError);
       const { message } = err as Error;
       expect(message).not.toContain(huge);
-      expect(message).toContain("(120000 characters)");
+      expect(message).not.toMatch(/characters\)|9{5}/u);
+      expect(message).toContain("control number exceeds the 9-char spec limit.");
       expect(message.length).toBeLessThan(500);
       expect(message.length).toBeLessThan(BUILD_REFUSAL_VALUE_MAX_RENDERED + 500);
     }
@@ -299,7 +300,7 @@ describe("build834 - maintenance-type refusals", () => {
 });
 
 describe("build834 - PHI safety", () => {
-  it("an unknown-maintenance error names the control code but no member id / name", () => {
+  it("an unknown-maintenance error names neither the code nor the member id / name", () => {
     const spec: Build834Input = {
       ...CANONICAL_SPEC,
       members: [
@@ -312,8 +313,8 @@ describe("build834 - PHI safety", () => {
     } catch (err) {
       expect(err).toBeInstanceOf(Enrollment834BuildError);
       const message = (err as Enrollment834BuildError).message;
-      // The maintenance code is an X12 control code (not PHI) - it IS named.
-      expect(message).toContain("999");
+      // No builder refusal names a value it was handed, the code included.
+      expect(message).not.toContain("999");
       // The member id / name are PHI - they are NEVER named.
       expect(message).not.toContain("MBR-SECRET");
       expect(message).not.toContain("SECRETNAME");
@@ -338,7 +339,10 @@ describe("build834 - refusal-message bounds (#51)", () => {
       );
       const { message } = err as Error;
       expect(message).not.toContain(HUGE);
-      expect(message).toContain("(120000 characters)");
+      expect(message).not.toMatch(/characters\)|9{5}/u);
+      expect(message).toMatch(
+        /^build834: \S.* maintenance type code \(outside X12 Code Source 875\)\.$/u,
+      );
       expect(message.length).toBeLessThan(500);
     }
   }
@@ -363,14 +367,16 @@ describe("build834 - refusal-message bounds (#51)", () => {
     });
   });
 
-  it("still names a real maintenance code in full - the bound is generous", () => {
+  it("names no maintenance code, however short", () => {
     try {
       build834({
         ...CANONICAL_SPEC,
         members: [{ maintenanceTypeCode: "999", member: { lastName: "DOE" } }],
       });
     } catch (err) {
-      expect((err as Error).message).toContain('code "999"');
+      expect((err as Error).message).toBe(
+        "build834: member at index 0 has an unknown INS-03 maintenance type code (outside X12 Code Source 875).",
+      );
     }
   });
 });

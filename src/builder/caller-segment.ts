@@ -82,10 +82,8 @@
  * of the three echoes now. What is left is the type, and here the slot beside
  * it. `esc` and `escDec` name the BUILDER, so do not
  * write "the type and the slot" over the family; a refuter measured four
- * consumer surfaces doing exactly that. The values that still reach a refusal message are the ones
- * a builder's own template names by field - control numbers, X12 control codes,
- * counts - and those are bounded, not redacted, exactly as
- * `caller-value.ts` says.
+ * consumer surfaces doing exactly that. No builder refusal names a value it was
+ * handed, a control number, an X12 code or a count included.
  *
  * @see `test/builder-segment-type.test.ts` - the source gate that requires
  * every builder's segment joiner to run this check.

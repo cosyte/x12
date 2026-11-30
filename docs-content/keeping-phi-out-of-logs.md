@@ -79,53 +79,37 @@ from there into whatever an error reporter ships to a third party.
 
 ## What a builder refusal can name
 
-**The builders are a different surface, and the guarantee there is weaker on purpose.** A `build*`
-function that refuses a spec throws a typed error. Most of those messages carry structural locators
-and numeric totals only; some also name a value you passed in, so you can tell which control number,
-count, maintenance code, review level code, or note code was refused.
+**A builder refusal names the field and the place, never the value.** A `build*` function that
+refuses a spec throws a typed error whose message carries structural locators (an index path such
+as `member at index 0`), the element it is about, and fixed text. It names no value you passed in:
+not a control number, an X12 code, a count, a `claimId`, a member id, a member name, a trace, or a
+diagnosis code, whatever type you sent it as. An over-long interchange control number is refused as
+`build837: control number exceeds the 9-char spec limit.`, and an unknown INS-03 as
+`build834: member at index 0 has an unknown INS-03 maintenance type code (outside X12 Code Source 875).`
+Your spec still holds the value, and the index path finds it there.
 
-**The values a refusal names are the ones its own template names by field, and nothing else.** A
-builder's message will show you a control number, an X12 control code, or a count. It will not show you
-a `claimId`, a member id, a member name, a trace, or a diagnosis code, whatever type you sent them as.
-That second half used to be false and was fixed in the release after `0.0.10`: the shared guards that
-check the TYPE of an element (the ones that fire when a JSON-driven caller sends a number where the
-types say string) used to describe the value as `a number ("900412345678")`, bounded to 90 characters
-and not redacted. They stand on **every element of every builder**, so the value in front of them was
-as often `CLP-01` or `NM1-09` as a control number. They report the type now
-(`build835: every element value must be a string, but received a number.`) and never the value. If you
-were parsing a value back out of one of those messages, that is the change to know about.
+That matters on the acknowledgment path in particular. TR3 005010X231A1 requires AK2-02 to be a
+verbatim copy of the acknowledged transaction set's ST-02, and `buildTA1` echoes an inbound ISA-13,
+so the values handed to `build999`, `build997` and `buildTA1` are copied from a document you
+received. None of them reaches a refusal message.
 
-**One arm is deliberately NOT redacted:** the array guard still
-reports the `length` and the class tag of a forged array-like, bounded, because those describe the
-shape you forged rather than the contents of a document element, and they are the whole diagnostic for
-`{ length: "9".repeat(120000) }`.
+The shared guards that check the TYPE of an element (the ones that fire when a JSON-driven caller
+sends a number where the types say string) report the type and never the value
+(`build835: every element value must be a string, but received a number.`). The array guard reports
+`an array-like object` or `a non-array object` for a forged object, and never its `length` or its
+class tag, since you set both.
 
-Since `0.0.4` every one of those values goes through `renderCallerValue`, and the fragment it produces
-is capped at `BUILD_REFUSAL_VALUE_MAX_RENDERED` (90 characters: up to
-`BUILD_REFUSAL_VALUE_MAX_LENGTH` = 63 of your value, then an ellipsis and the true length). All three
-are exported, so you can assert the ceiling instead of trusting it.
+Through `0.2.0`, an over-long control number, an unknown maintenance type, a review level code, a
+TA1-05 note code, a service-line variant, an ST-02 on the ack path and the AK9 counts were named in
+the message, bounded to 63 characters by `renderCallerValue`. If you were parsing a value back out of
+one of those messages, read it from your spec by the index path instead. `renderCallerValue` and the
+two `BUILD_REFUSAL_VALUE_*` constants stay exported, and now bound the profile refusals below only.
 
-**That ceiling is on the fragment, not on the whole message.** A message is the fragment plus the
-site's own fixed text, so it is bounded by a constant but a larger one. Before `0.0.4` a
-120,000-character control number produced a `buildInterchange` refusal longer than the value itself.
-
-Be exact about what that buys, because it is not what the parse-side registry buys. **These are values
-you passed in.** You handed them to the builder, you still have them, and bounding them redacts
-nothing: put patient data in a control number and the refusal shows up to 63 characters of it. The
-bound is there so `Error.message` has a fixed size rather than growing with your input, which is what
-makes it safe to put in a log line or a JSON error envelope. It is also **not escaped**: the
-surviving characters are whatever you supplied, newline included.
-
-One qualification, stated precisely because the categorical version would be false: **on the ack path
-the value is not always strictly your own.** TR3 005010X231A1 requires AK2-02 to be a verbatim copy of
-the acknowledged transaction set's ST-02, and `buildTA1` echoes an inbound ISA-13, so a document's
-control numbers reach those refusals by design. They are envelope control numbers, not clinical
-content, and they are bounded like the rest.
-
-**`defineX12Profile()` follows the same rule, since `0.0.6`.** An `X12ProfileError` naming a bad profile
-name, quirk id, effect, fixture path, or expected-warning code used to interpolate it verbatim, so a
-long value grew the message without limit. Every profile refusal site now routes its caller values
-through the same bound, and the test suite holds every such message under 500 characters. Where the
+**`defineX12Profile()` names what you configured, bounded, since `0.0.6`.** A profile is
+configuration you wrote in your own source rather than data, so an `X12ProfileError` names the bad
+profile name, quirk id, effect, fixture path, or expected-warning code, which is how you find the
+definition that failed. It used to interpolate it verbatim, so a long value grew the message without
+limit. Every profile refusal site now routes those names through `renderCallerValue`, and the test suite holds every such message under 500 characters. Where the
 value's **type** is the mistake, the rendering keeps `null` distinguishable from `"null"`.
 One asymmetry worth knowing: **`X12ProfileError.profileName` is not bounded**, on purpose, so it still
 matches the name you passed. Log `err.message`, not the whole error object. See

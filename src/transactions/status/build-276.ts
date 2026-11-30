@@ -42,7 +42,6 @@ import { padIsaElement, padIsaUsageIndicator } from "../../builder/caller-isa.js
 import { requireCallerDecimal } from "../../builder/caller-decimal.js";
 import { requireCallerSegment } from "../../builder/caller-segment.js";
 import { makeCallerEscaper } from "../../builder/caller-string.js";
-import { renderCallerValue } from "../../builder/caller-value.js";
 import { FUNCTIONAL_IDENTIFIER_BY_TRANSACTION_SET } from "../../code-lists/functional-identifier.js";
 import type { X12Decimal } from "../../decimal.js";
 import { SegmentLog, builtInterchange } from "../../builder/assemble.js";
@@ -956,7 +955,7 @@ function padControl(value: string, width: number): string {
   if (value.length < width) return "0".repeat(width - value.length) + value;
   throw new ClaimStatus276BuildError(
     CLAIM_STATUS_276_BUILD_ERROR_CODES.X12_276_BUILD_INVALID_SPEC,
-    `build276: control number ${renderCallerValue(value)} exceeds the ${String(width)}-char spec limit.`,
+    `build276: control number exceeds the ${String(width)}-char spec limit.`,
   );
 }
 

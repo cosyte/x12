@@ -843,7 +843,7 @@ describe("build270 - a forged array-like, or a hole in a real one, refuses", () 
     const err = refusalOf(() => build270(plantForged(path)));
     expect(err.code).toBe(ELIGIBILITY_270_BUILD_ERROR_CODES.X12_270_BUILD_INVALID_HIERARCHY);
     expect(err.message).toContain("must be an array");
-    expect(err.message).toContain("(120000 characters)");
+    expect(err.message).not.toMatch(/characters\)|9{5}/u);
     expect(err.message).not.toContain("9".repeat(120_000));
     expect(err.message.length).toBeLessThan(400);
   });
@@ -852,7 +852,7 @@ describe("build270 - a forged array-like, or a hole in a real one, refuses", () 
     const err = refusalOf(() => build270(plantForged(path)));
     expect(err.code).toBe(ELIGIBILITY_270_BUILD_ERROR_CODES.X12_270_BUILD_INVALID_SPEC);
     expect(err.message).toContain("must be an array");
-    expect(err.message).toContain("(120000 characters)");
+    expect(err.message).not.toMatch(/characters\)|9{5}/u);
     expect(err.message).not.toContain("9".repeat(120_000));
     expect(err.message.length).toBeLessThan(400);
   });
@@ -1091,7 +1091,7 @@ describe("build270 - refusal messages are PHI-free and bounded", () => {
       }),
     );
     expect(err.message).not.toContain("9".repeat(120_000));
-    expect(err.message).toContain("(120000 characters)");
+    expect(err.message).not.toMatch(/characters\)|9{5}/u);
     expect(err.message.length).toBeLessThan(BUILD_REFUSAL_VALUE_MAX_RENDERED + 200);
   });
 });

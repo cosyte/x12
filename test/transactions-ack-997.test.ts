@@ -1191,7 +1191,7 @@ describe("build997: what it refuses", () => {
     expect(refusal(spec)).toEqual({
       code: ACK_BUILD_ERROR_CODES.X12_ACK_ACCEPT_WITH_ERRORS,
       message:
-        "build997: AK2 (ST-02 \"0003\") AK5-01 was 'A' (Accept) but the response carried error payload. Use 'E' (Accept, with errors noted) or a reject disposition instead.",
+        "build997: a transaction response's AK5-01 was 'A' (Accept) but the response carried error payload. Use 'E' (Accept, with errors noted) or a reject disposition instead.",
     });
   });
 
@@ -1209,7 +1209,8 @@ describe("build997: what it refuses", () => {
     const spec = withResponse({ syntaxErrorCodes: ["1", "2", "3", "4", "5", "6"] });
     expect(refusal(spec)).toEqual({
       code: ACK_BUILD_ERROR_CODES.X12_ACK_COUNT_MISMATCH,
-      message: 'build997: AK5 accepts up to 5 syntax error codes (AK5-02..AK5-06); "6" supplied.',
+      message:
+        "build997: AK5 accepts up to 5 syntax error codes (AK5-02..AK5-06); more were supplied.",
     });
   });
 
@@ -1218,8 +1219,7 @@ describe("build997: what it refuses", () => {
       refusal(withGroup({ numberOfReceivedTransactionSets: 2, numberOfTransactionSets: 2 })),
     ).toEqual({
       code: ACK_BUILD_ERROR_CODES.X12_ACK_COUNT_MISMATCH,
-      message:
-        'build997: AK9-03 received ("2") must equal the number of supplied transaction responses ("1").',
+      message: "build997: AK9-03 received must equal the number of supplied transaction responses.",
     });
   });
 
@@ -1237,7 +1237,7 @@ describe("build997: what it refuses", () => {
       refusal({ ...ACCEPT, envelope: { ...ENVELOPE, interchangeControlNumber: "1234567890" } }),
     ).toEqual({
       code: ACK_BUILD_ERROR_CODES.X12_ACK_INVALID_SPEC,
-      message: 'build997: control number "1234567890" exceeds the 9-char spec limit.',
+      message: "build997: control number exceeds the 9-char spec limit.",
     });
   });
 

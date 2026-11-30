@@ -368,11 +368,9 @@ removed in the next minor release.
 `X12AttachmentData`, whose string, JSON, and `util.inspect` forms state its octet count and nothing
 else; `readOctets()` is the one route to the octets.
 
-**Builder refusals are a weaker surface, deliberately.** A `build*` refusal names the control
-number, count, or code you passed in, so that you can see what was refused. The rendered fragment is
-bounded by an exported constant, but it is bounded rather than redacted. The two attachments
-builders are the exception and name no value at all. Log `err.code`, not `err.message`, from a
-builder.
+**No builder refusal names your values.** A `build*` refusal carries a code, a structural locator
+such as `member at index 0`, and the element it is about. It names no control number, code, count,
+or other value from the spec, so the locator is how you find the value in your own spec.
 
 **What you still own.** Transport, storage, retention, access control, audit logging, and every log
 line your own code writes. Whether your system meets HIPAA is your organization's determination,

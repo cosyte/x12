@@ -891,7 +891,7 @@ describe("build276: a refusal message carries structural locators and counts onl
       SPEC,
     );
     expect(err.message).not.toContain(huge);
-    expect(err.message).toContain("(120000 characters)");
+    expect(err.message).not.toMatch(/characters\)|9{5}/u);
     // The FRAGMENT is what the exported constant bounds; the message is that
     // plus this site's own fixed template, so it is asserted against its own
     // ceiling rather than against the constant.

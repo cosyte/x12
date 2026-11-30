@@ -469,7 +469,8 @@ describe("build278 - the review HL-03 level code (REFUSAL-MESSAGE-PHI-ECHO)", ()
         expect((err as ServicesReview278BuildError).code).toBe(
           AUTH_278_BUILD_ERROR_CODES.X12_278_BUILD_INVALID_SPEC,
         );
-        expect(message).toContain('has HL-03 level code "ZZ"');
+        expect(message).toContain("has an HL-03 level code other than the two a review may carry");
+        expect(message).not.toContain("ZZ");
         expect(message).toContain('must be "EV" (patient event) or "SS" (service)');
       }
     }
@@ -491,7 +492,9 @@ describe("build278 - the review HL-03 level code (REFUSAL-MESSAGE-PHI-ECHO)", ()
         ],
       },
     } as unknown as Build278Input;
-    expect(() => build278Request(nested)).toThrow(/HL-03 level code "XX"/u);
+    expect(() => build278Request(nested)).toThrow(
+      /^build278: review at \S+ has an HL-03 level code other than the two a review may carry; /u,
+    );
 
     const dependent = {
       ...CANONICAL_SPEC,
@@ -504,7 +507,9 @@ describe("build278 - the review HL-03 level code (REFUSAL-MESSAGE-PHI-ECHO)", ()
         },
       },
     } as unknown as Build278Input;
-    expect(() => build278Request(dependent)).toThrow(/HL-03 level code "99"/u);
+    expect(() => build278Request(dependent)).toThrow(
+      /^build278: review at \S+ has an HL-03 level code other than the two a review may carry; /u,
+    );
   });
 
   it("leaves EV, SS and an ABSENT level exactly as they were, which is the regression half", () => {
@@ -598,7 +603,7 @@ describe("build278 - structural refusals", () => {
   // commit. Every caller value now goes through `renderCallerValue`, whose
   // rendered fragment is capped at BUILD_REFUSAL_VALUE_MAX_RENDERED; 500
   // leaves room for the site's own fixed template text and nothing else.
-  it("bounds its refusal message against a 120,000-character control number", () => {
+  it("names no part of a 120,000-character control number in its refusal", () => {
     const huge = "9".repeat(120_000);
     try {
       build278Request({
@@ -610,7 +615,8 @@ describe("build278 - structural refusals", () => {
       expect(err).toBeInstanceOf(ServicesReview278BuildError);
       const { message } = err as Error;
       expect(message).not.toContain(huge);
-      expect(message).toContain("(120000 characters)");
+      expect(message).not.toMatch(/characters\)|9{5}/u);
+      expect(message).toContain("control number exceeds the 9-char spec limit.");
       expect(message.length).toBeLessThan(500);
       expect(message.length).toBeLessThan(BUILD_REFUSAL_VALUE_MAX_RENDERED + 500);
     }

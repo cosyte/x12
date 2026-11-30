@@ -48,7 +48,6 @@ import { SegmentLog, builtInterchange } from "../../builder/assemble.js";
 import type { X12Interchange } from "../../parser/types.js";
 import { requireCallerArray, requireCallerEntries } from "../../builder/caller-array.js";
 import { requireCallerSegment } from "../../builder/caller-segment.js";
-import { renderCallerValue } from "../../builder/caller-value.js";
 import { makeCallerEscaper } from "../../builder/caller-string.js";
 import { requireControlNumber } from "../../builder/caller-control-number.js";
 import { padIsaElement, padIsaUsageIndicator } from "../../builder/caller-isa.js";
@@ -487,7 +486,7 @@ function enforceReview(
   if (!REVIEW_LEVEL_CODES.includes(resolvedLevel)) {
     throw new ServicesReview278BuildError(
       AUTH_278_BUILD_ERROR_CODES.X12_278_BUILD_INVALID_SPEC,
-      `build278: review at ${locator} has HL-03 level code ${renderCallerValue(resolvedLevel)}; ` +
+      `build278: review at ${locator} has an HL-03 level code other than the two a review may carry; ` +
         `a review level must be "EV" (patient event) or "SS" (service). A level outside those two ` +
         `emits a well-formed document whose review loop no reader opens, so the review and its HCR-01 ` +
         `certification decision would not decode.`,
@@ -733,7 +732,7 @@ function padControl(value: string, width: number): string {
   if (value.length < width) return "0".repeat(width - value.length) + value;
   throw new ServicesReview278BuildError(
     AUTH_278_BUILD_ERROR_CODES.X12_278_BUILD_INVALID_SPEC,
-    `build278: control number ${renderCallerValue(value)} exceeds the ${String(width)}-char spec limit.`,
+    `build278: control number exceeds the ${String(width)}-char spec limit.`,
   );
 }
 
