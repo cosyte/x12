@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.1
+
+### Patch Changes
+
+- e89b3ff: A `build*` refusal no longer names a value from the spec: an over-long control number, an unknown INS-03 or HD-01 maintenance type, a review HL-03 level code, a TA1-05 note code, an 837 service-line variant, an ST-02 on the acknowledgment path and the AK9 counts are now named by their element and structural locator only.
+
+  Until now those 26 refusal sites rendered up to 63 characters of the value through `renderCallerValue`, and on the acknowledgment path that value is copied from a document the caller received. The array guard also stops naming a forged object's `length` and class tag, and reports `an array-like object` or `a non-array object`. Error classes and codes are unchanged. `renderCallerValue`, `BUILD_REFUSAL_VALUE_MAX_LENGTH` and `BUILD_REFUSAL_VALUE_MAX_RENDERED` stay exported and now bound the `defineX12Profile()` refusals only.
+
+- 041aa3f: `X12CodeListError`, thrown by `checkCarcValidity` and `checkRarcValidity` for a document date that is not a calendar day, no longer carries the date: its `message` names the type of what was passed, and `rejectedValue` now holds that type (`"string"`, `"number"`, `"null"` and so on) in place of a bounded copy of the value.
+
+  The error code `X12_CODE_LIST_INVALID_DOCUMENT_DATE` is unchanged, and `rejectedValue` keeps its name and its `string` type. What a caller must change: code that read the refused date from `rejectedValue` or from `message` reads it from its own argument instead.
+
+- e89b3ff: `KNOWN-LIMITATIONS.md` names the comparison against independent X12 readers by the script names this repository now runs it under, `pnpm run conformance` and `pnpm run conformance:check`, in place of `differential` and `differential:check`.
+
 ## 0.2.0
 
 ### Minor Changes
