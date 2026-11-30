@@ -95,7 +95,7 @@ pnpm mutate:full && pnpm quality:mutation
 pnpm quality:raise
 
 # Differential testing fetches its two pinned Python readers through uv:
-pnpm differential:check
+pnpm conformance:check
 ```
 
 ## Current numbers

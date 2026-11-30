@@ -130,17 +130,17 @@ jobs:
   #
   # WHAT THIS JOB GATES ON IS REPRODUCTION, NOT THE COMPARISON'S EXIT STATUS, and that is deliberate.
   # The corpus holds a document this library and pyx12 genuinely disagree about, so
-  # `pnpm run differential` exits non-zero by design for as long as that disagreement stands: a
+  # `pnpm run conformance` exits non-zero by design for as long as that disagreement stands: a
   # divergence is reported and left standing rather than fixed or suppressed. Gating on that status
   # would leave exactly two ways to a green check, fixing the parser or dropping the document from
-  # the corpus, and the second is the cheap one. So the job runs `pnpm run differential:check`, the
+  # the corpus, and the second is the cheap one. So the job runs `pnpm run conformance:check`, the
   # same one command a developer or a reviewer runs, which runs the comparison for real and exits 0
   # only when the live report reproduces the committed one, divergences included. A parse change
   # that moves a decoded value reds here, and so does a corpus change, a new disagreement, a
   # disagreement that quietly went away, an oracle that refuses a document it used to read, and an
   # unreachable oracle.
   #
-  # Every pin is written twice, here and in `package.json`'s `differential` script, and the two
+  # Every pin is written twice, here and in `package.json`'s `conformance` script, and the two
   # cannot silently drift: each driver asks its oracle which version, which companion packages and
   # which interpreter it is actually running, and refuses any answer that is not the one
   # `package.json` pins. Bump one copy without the other and this job reds on that refusal rather
@@ -181,7 +181,7 @@ jobs:
         run: |
           export X12_DIFFERENTIAL_PYTHON="$RUNNER_TEMP/pyx12-venv/bin/python"
           export X12_DIFFERENTIAL_LINUXFORHEALTH_PYTHON="$RUNNER_TEMP/linuxforhealth-venv/bin/python"
-          pnpm run differential:check
+          pnpm run conformance:check
 
   # The runnable examples under examples/, checked the way a consumer meets them: each imports
   # `@cosyte/x12` by name, which resolves through package.json `exports` to the BUILT dist/, so the

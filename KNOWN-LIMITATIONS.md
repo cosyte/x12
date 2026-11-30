@@ -1565,14 +1565,14 @@ HIPAA X12 parser and validator. The second is LinuxForHealth x12, an Apache-2.0-
 reader with a transaction model per implementation guide, pinned together with every package it
 runs on and the Python version it runs under, because its own metadata leaves the Pydantic release
 it needs free. A transaction is compared against the first oracle that maps it and against no
-other. `pnpm run differential` runs the comparison and writes `test/differential/report.json`,
+other. `pnpm run conformance` runs the comparison and writes `test/differential/report.json`,
 which carries each oracle's name, version and licence as the installed reader declares them (for
 the second, also the Python version and every companion package version it ran with), the commit
 this library was read from, which oracle each transaction was compared against with the
 implementation guide and the map or model that oracle bound it to, the documents that went through
 both readers, the number of element positions compared, every document the run looked at and did
 not compare with the reason, and every disagreement found, with both readings left exactly as each
-reader returned them. `pnpm run differential:check` runs the same comparison and succeeds only when
+reader returned them. `pnpm run conformance:check` runs the same comparison and succeeds only when
 it reproduces the committed report. Which comparison a document belongs to is decided by the
 document's own GS-08 and ST-01, never by where it is filed, so the awkward documents are in the
 corpus rather than beside it.
@@ -1622,7 +1622,7 @@ two readings, which is the same ambiguity the envelope-splitter entry above is a
 one input class in this corpus on which two conforming readers can genuinely differ. **The
 disagreement is published, not resolved:** the report holds both readings verbatim for that
 position, nothing about how this library reads the release character moved to produce it, and
-`pnpm run differential` exits non-zero for as long as it stands. If you exchange documents that
+`pnpm run conformance` exits non-zero for as long as it stands. If you exchange documents that
 escape a delimiter in a body element, do not assume your counterparty's parser frames that segment
 the way this one does.
 
