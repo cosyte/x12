@@ -92,7 +92,7 @@ readerGate(
     const inquiry = get276StatusInquiry(ix.delimiters, firstTransaction(ix));
     return counted(inquiry, inquiry?.hierarchies.length ?? 0);
   }),
-  { inputs: 15, reassemble: rescanEvery(2) },
+  { inputs: 15 },
 );
 builderGate(
   "@cosyte/x12 build276, then serializeX12",
@@ -100,7 +100,7 @@ builderGate(
   build276,
   4,
   220,
-  { inputs: 20, reassemble: rescanEvery(3) },
+  { inputs: 20, reassemble: rescanEvery(2) },
 );
 
 // The 277 and the 277CA: six segments a claim, so 250 claims is about 1,500 segments.
@@ -113,7 +113,7 @@ readerGate(
     const status = get277Status(ix.delimiters, firstTransaction(ix));
     return counted(status, status?.claims.length ?? 0);
   }),
-  { inputs: 15, reassemble: rescanEvery(2) },
+  { inputs: 15 },
 );
 builderGate(
   "@cosyte/x12 build277, then serializeX12",
@@ -121,7 +121,7 @@ builderGate(
   build277,
   4,
   250,
-  { inputs: 20, reassemble: rescanEvery(3) },
+  { inputs: 20, reassemble: rescanEvery(2) },
 );
 readerGate(
   "@cosyte/x12 parseX12, then get277CADisposition",
@@ -132,7 +132,7 @@ readerGate(
     const disposition = get277CADisposition(ix.delimiters, firstTransaction(ix));
     return counted(disposition, disposition?.claims.length ?? 0);
   }),
-  { inputs: 15, reassemble: rescanEvery(2) },
+  { inputs: 15 },
 );
 builderGate(
   "@cosyte/x12 build277CA, then serializeX12",
@@ -140,7 +140,7 @@ builderGate(
   build277CA,
   4,
   250,
-  { inputs: 20, reassemble: rescanEvery(3) },
+  { inputs: 20, reassemble: rescanEvery(2) },
 );
 
 // The 277 request for additional information: six segments a claim, as the 277.
@@ -153,7 +153,7 @@ readerGate(
     const request = get277RequestForAdditionalInformation(ix.delimiters, firstTransaction(ix));
     return counted(request, request?.levels.length ?? 0);
   }),
-  { inputs: 15, reassemble: rescanEvery(2) },
+  { inputs: 15 },
 );
 builderGate(
   "@cosyte/x12 build277RequestForAdditionalInformation, then serializeX12",
@@ -161,7 +161,7 @@ builderGate(
   build277RequestForAdditionalInformation,
   4,
   250,
-  { inputs: 20, reassemble: rescanEvery(3) },
+  { inputs: 20, reassemble: rescanEvery(2) },
 );
 
 // The 278: four segments a service in a request and five in a response, so 400 and 320 services.
@@ -174,7 +174,7 @@ readerGate(
     const review = get278Request(ix.delimiters, firstTransaction(ix));
     return counted(review, review?.reviews.length ?? 0);
   }),
-  { inputs: 15, reassemble: rescanEvery(2) },
+  { inputs: 15 },
 );
 builderGate(
   "@cosyte/x12 build278Request, then serializeX12",
@@ -182,7 +182,7 @@ builderGate(
   build278Request,
   4,
   400,
-  { inputs: 20, reassemble: rescanEvery(3) },
+  { inputs: 20, reassemble: rescanEvery(2) },
 );
 readerGate(
   "@cosyte/x12 parseX12, then get278Response",
@@ -193,7 +193,7 @@ readerGate(
     const review = get278Response(ix.delimiters, firstTransaction(ix));
     return counted(review, review?.reviews.length ?? 0);
   }),
-  { inputs: 20, reassemble: rescanEvery(2) },
+  { inputs: 20 },
 );
 builderGate(
   "@cosyte/x12 build278Response, then serializeX12",
@@ -201,7 +201,7 @@ builderGate(
   build278Response,
   4,
   320,
-  { inputs: 25, reassemble: rescanEvery(3) },
+  { inputs: 25, reassemble: rescanEvery(2) },
 );
 
 // The 820: two segments a member, so 750 members.
@@ -214,7 +214,7 @@ readerGate(
     const payments = get820Payments(ix.delimiters, firstTransaction(ix));
     return counted(payments, payments?.remittances.length ?? 0);
   }),
-  { countN: 1_500, inputs: 15, reassemble: rescanEvery(2) },
+  { countN: 1_500, inputs: 15 },
 );
 builderGate(
   "@cosyte/x12 build820, then serializeX12",
@@ -222,7 +222,7 @@ builderGate(
   build820,
   4,
   750,
-  { countN: 1_500, inputs: 20, reassemble: rescanEvery(2) },
+  { countN: 1_500, inputs: 20 },
 );
 
 // The 834: nine segments a member, so 170 members. A builder gate only (see above).
@@ -232,7 +232,7 @@ builderGate(
   build834,
   4,
   170,
-  { inputs: 25, reassemble: rescanEvery(3) },
+  { inputs: 25, reassemble: rescanEvery(2) },
 );
 
 // The 837D: nine segments a claim, so 170 claims.
@@ -252,7 +252,7 @@ builderGate(
   build837D,
   4,
   170,
-  { inputs: 15, reassemble: rescanEvery(2) },
+  { inputs: 15 },
 );
 
 // The TA1 is one fixed segment in an interchange of its own, so, as for the 270, its size axis is
@@ -274,7 +274,7 @@ gate<readonly string[], number>({
     size: 600,
     generate: (i, s) => Array.from({ length: s }, (_v, k) => ta1Text(i * s + k)),
   },
-  regressed: (batch) => readTA1BatchReassembled(batch, rescanEvery(3)),
+  regressed: (batch) => readTA1BatchReassembled(batch, rescanEvery(2)),
 });
 gate<readonly BuildTA1Input[], string>({
   name: "@cosyte/x12 buildTA1, over a batch",
@@ -286,5 +286,5 @@ gate<readonly BuildTA1Input[], string>({
     size: 1_600,
     generate: (i, s) => Array.from({ length: s }, (_v, k) => ta1Spec(dec, i * s + k)),
   },
-  regressed: (batch) => reassembleQuadratic(buildTA1Batch(batch), 2),
+  regressed: (batch) => reassembleQuadratic(buildTA1Batch(batch)),
 });

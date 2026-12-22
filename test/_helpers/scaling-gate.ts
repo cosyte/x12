@@ -46,10 +46,10 @@ export function reassembleQuadratic(raw: string, every = 1): string {
 /**
  * {@link reassembleQuadratic}, losing its place every `every` segments: how a gate sets what its
  * self-check costs. The signal is `(4 + 16r) / (1 + r)`, where `r` is the quadratic work over the
- * clean work at the base size, so past an `r` of about 3 more work buys time and almost no signal.
- * Each gate takes the largest `every` that keeps its regressed base phase near 100 ms or more, long
- * enough to read steadily on a busy runner, and `r` at 2 or more, a signal of 12 against the
- * ceiling of 8.
+ * clean work at the base size. A gate sets `every` only where `r` stays at about 3.5 or more, a
+ * signal of 13 or more against the ceiling of 8, and its regressed base phase stays near 100 ms or
+ * more. Weaker plants read near 12 on a quiet runner and fell under the ceiling several times as
+ * often as these when other processes kept half the cores busy.
  */
 export function rescanEvery(every: number): (raw: string) => string {
   return (raw) => reassembleQuadratic(raw, every);
