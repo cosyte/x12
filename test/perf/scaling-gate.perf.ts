@@ -13,7 +13,7 @@
  * (`bench/x12.bench.mjs`) is the instrument for that.
  *
  * The self-check proves these fixtures are large enough for each gate to fail: the same work
- * reached quadratically (every segment found by scanning from the start of the document, or for the
+ * reached quadratically (the place lost every few segments and found again by scanning from the start of the document, or for the
  * one long segment of a 275, every piece of it vouched for by a pass over what came before) must clear
  * the ceiling at exactly these sizes. Every document is synthetic, built by `bench/corpus.mjs`.
  */
@@ -80,6 +80,7 @@ import {
   readerGate,
   reassembleQuadratic,
   reassembleQuadraticChars,
+  rescanEvery,
   viaParse,
 } from "../_helpers/scaling-gate.js";
 
@@ -121,7 +122,7 @@ describe("the scaling gate: parseX12", () => {
 
   it("has fixtures large enough for that gate to fail", () => {
     const report = assertScalingGateFires(parseOptions, {
-      regressedParse: (raw) => parseX12(reassembleQuadratic(raw)),
+      regressedParse: (raw) => parseOptions.parse(reassembleQuadratic(raw, 2)),
       equals: (a, b) => serializeX12(a) === serializeX12(b),
     });
     expectFires(report);
@@ -254,6 +255,7 @@ builderGate(
   build271,
   30,
   1_600,
+  { reassemble: rescanEvery(2) },
 );
 
 // The 999: the size knob is the number of transaction sets acknowledged. At 600 the base phases
@@ -268,7 +270,7 @@ readerGate(
     const ack = parse999(raw);
     return counted(ack, ack?.transactionResponses.length ?? 0);
   },
-  { countN: 2_000 },
+  { countN: 2_000, reassemble: rescanEvery(3) },
 );
 builderGate(
   "@cosyte/x12 build999, then serializeX12",
@@ -276,7 +278,7 @@ builderGate(
   build999,
   1,
   1_200,
-  { countN: 2_000 },
+  { countN: 2_000, reassemble: rescanEvery(3) },
 );
 
 // The 997: the size knob is the number of transaction sets acknowledged, as for the 999, whose
@@ -292,7 +294,7 @@ readerGate(
     const ack = parse997(raw);
     return counted(ack, ack?.transactionResponses.length ?? 0);
   },
-  { countN: 4_000 },
+  { countN: 4_000, reassemble: rescanEvery(6) },
 );
 builderGate(
   "@cosyte/x12 build997, then serializeX12",
@@ -300,7 +302,7 @@ builderGate(
   build997,
   1,
   2_000,
-  { countN: 4_000 },
+  { countN: 4_000, reassemble: rescanEvery(7) },
 );
 
 // The 275: the size knob is the octets of the one payload, a single long segment, so the
@@ -317,7 +319,7 @@ readerGate(
     const submission = get275Attachments(ix.delimiters, firstTransaction(ix));
     return counted(submission, submission?.attachments[0]?.data.octetCount ?? 0);
   }),
-  { inputs: 20, reassemble: reassembleQuadraticChars },
+  { inputs: 20, reassemble: (raw) => reassembleQuadraticChars(raw, 16 * 1_024) },
 );
 builderGate(
   "@cosyte/x12 build275, then serializeX12",
@@ -325,7 +327,7 @@ builderGate(
   build275,
   1_024,
   256 * 1_024,
-  { reassemble: reassembleQuadraticChars },
+  { reassemble: (raw) => reassembleQuadraticChars(raw, 8 * 1_024) },
 );
 
 // The 270 is one fixed question, so its size axis is a batch of them, read or built one by one.
@@ -352,7 +354,7 @@ gate<readonly string[], number>({
     generate: (i, s) => Array.from({ length: s }, (_v, k) => inquiry270Text(i * s + k)),
   },
   regressed: (batch) => {
-    reassembleQuadratic(batch.join(""));
+    reassembleQuadratic(batch.join(""), 2);
     let n = 0;
     for (const raw of batch) {
       const ix = parseX12(raw);
@@ -372,7 +374,7 @@ gate<readonly Build270Input[], string>({
     generate: (i, s) => Array.from({ length: s }, (_v, k) => inquiry270Spec(dec, i * s + k)),
   },
   regressed: (batch) =>
-    reassembleQuadratic(batch.map((spec) => serializeX12(build270(spec))).join("")),
+    reassembleQuadratic(batch.map((spec) => serializeX12(build270(spec))).join(""), 2),
 });
 
 // The stream over one long segment: a 275 whose one BDS runs over hundreds of chunks, as a large
@@ -381,8 +383,8 @@ gate<readonly Build270Input[], string>({
 // the base payload against the fastest of `REPS` reads of one `SCALE_STEP` times as large, held to
 // `RATIO_CEILING`, both after a warming read of each. The chunks are 4 KiB, so a stream that
 // searches the segment again from its start on every chunk does work that grows with the square
-// of the payload. The self-check feeds the same chunks through a source that joins and searches
-// everything before each one, which is that regression, and it must clear the ceiling at these
+// of the payload. The self-check feeds the same chunks through a source that joins them and searches
+// everything before every third one, which is that regression, and it must clear the ceiling at these
 // sizes.
 describe("the scaling gate: readTransactionSets over one long segment", () => {
   const CHUNK = 4 * 1_024;
@@ -455,11 +457,12 @@ describe("the scaling gate: readTransactionSets over one long segment", () => {
 
   it("has fixtures large enough for that gate to fail", async () => {
     const measured = await phases(() => {
-      // Each chunk joined to everything before it and searched whole.
+      // Each chunk joined to everything before it, and the whole searched on every third one.
       let seen = "";
+      let arrived = 0;
       return (chunk) => {
         seen += chunk;
-        perfSink.value += seen.indexOf("\u0001");
+        if (++arrived % 3 === 0) perfSink.value += seen.indexOf("\u0001");
       };
     });
     const r = ratio("@cosyte/x12 readTransactionSets, one long segment, self-check", measured);
