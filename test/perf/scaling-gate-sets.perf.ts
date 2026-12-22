@@ -77,6 +77,7 @@ import {
   gate,
   readerGate,
   reassembleQuadratic,
+  rescanEvery,
   viaParse,
 } from "../_helpers/scaling-gate.js";
 import { buildTA1Batch, readTA1Batch, readTA1BatchReassembled } from "../_helpers/ta1-batch.js";
@@ -99,7 +100,7 @@ builderGate(
   build276,
   4,
   220,
-  { inputs: 20 },
+  { inputs: 20, reassemble: rescanEvery(2) },
 );
 
 // The 277 and the 277CA: six segments a claim, so 250 claims is about 1,500 segments.
@@ -120,7 +121,7 @@ builderGate(
   build277,
   4,
   250,
-  { inputs: 20 },
+  { inputs: 20, reassemble: rescanEvery(2) },
 );
 readerGate(
   "@cosyte/x12 parseX12, then get277CADisposition",
@@ -139,7 +140,7 @@ builderGate(
   build277CA,
   4,
   250,
-  { inputs: 20 },
+  { inputs: 20, reassemble: rescanEvery(2) },
 );
 
 // The 277 request for additional information: six segments a claim, as the 277.
@@ -160,7 +161,7 @@ builderGate(
   build277RequestForAdditionalInformation,
   4,
   250,
-  { inputs: 20 },
+  { inputs: 20, reassemble: rescanEvery(2) },
 );
 
 // The 278: four segments a service in a request and five in a response, so 400 and 320 services.
@@ -181,7 +182,7 @@ builderGate(
   build278Request,
   4,
   400,
-  { inputs: 20 },
+  { inputs: 20, reassemble: rescanEvery(2) },
 );
 readerGate(
   "@cosyte/x12 parseX12, then get278Response",
@@ -200,7 +201,7 @@ builderGate(
   build278Response,
   4,
   320,
-  { inputs: 25 },
+  { inputs: 25, reassemble: rescanEvery(2) },
 );
 
 // The 820: two segments a member, so 750 members.
@@ -231,7 +232,7 @@ builderGate(
   build834,
   4,
   170,
-  { inputs: 25 },
+  { inputs: 25, reassemble: rescanEvery(2) },
 );
 
 // The 837D: nine segments a claim, so 170 claims.
@@ -273,7 +274,7 @@ gate<readonly string[], number>({
     size: 600,
     generate: (i, s) => Array.from({ length: s }, (_v, k) => ta1Text(i * s + k)),
   },
-  regressed: (batch) => readTA1BatchReassembled(batch),
+  regressed: (batch) => readTA1BatchReassembled(batch, rescanEvery(2)),
 });
 gate<readonly BuildTA1Input[], string>({
   name: "@cosyte/x12 buildTA1, over a batch",

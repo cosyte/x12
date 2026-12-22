@@ -66,9 +66,9 @@ jobs:
   # The second half of the scaling gate: `pnpm test:perf:sets`, the gate and its self-check on the
   # typed reader and builder of the 276, 277, 277CA, 277 request for additional information, 278,
   # 820, 834, 837D and TA1 shapes the bench measures. The shared `scaling-gate` job above runs
-  # `pnpm test:perf`, the 835, 837, 270, 271, 999, 997 and 275 half, in about nine minutes; both
-  # halves in one job would pass its 15 minute bound, so this half runs here, beside it, on the
-  # same runner class and Node line, and never under coverage.
+  # `pnpm test:perf`, the 835, 837, 270, 271, 999, 997 and 275 half, in about five minutes. This half
+  # takes about six, so both in one job would come close to its 15 minute bound. It runs here,
+  # beside the other, on the same runner class and Node line, and never under coverage.
   scaling-gate-sets:
     runs-on: ubuntu-latest
     timeout-minutes: 15

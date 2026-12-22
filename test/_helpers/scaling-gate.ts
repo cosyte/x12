@@ -20,20 +20,39 @@ import { describe, expect, it } from "vitest";
 import { X12Decimal, parseX12, serializeX12, type X12Interchange } from "../../src/index.js";
 
 /**
- * The same text, reassembled the wrong way: each segment is found by scanning from the start of
- * the document, so the cost grows with the square of the segment count. It yields exactly the text
- * it was given, which the self-check confirms before it times anything.
+ * The same text, reassembled the wrong way: the reader loses its place every `every` segments and
+ * finds it again by scanning from the start of the document, so the cost grows with the square of
+ * the segment count. `every` divides that cost and leaves its shape alone: at 1, the default, every
+ * segment is found from the start. It yields exactly the text it was given, which the self-check
+ * confirms before it times anything.
  */
-export function reassembleQuadratic(raw: string): string {
+export function reassembleQuadratic(raw: string, every = 1): string {
   let count = 0;
   for (let p = raw.indexOf("~"); p !== -1; p = raw.indexOf("~", p + 1)) count++;
   const segments: string[] = [];
+  let start = 0;
   for (let i = 0; i < count; i++) {
-    let start = 0;
-    for (let k = 0; k < i; k++) start = raw.indexOf("~", start) + 1;
-    segments.push(raw.slice(start, raw.indexOf("~", start)));
+    if (i % every === 0) {
+      start = 0;
+      for (let k = 0; k < i; k++) start = raw.indexOf("~", start) + 1;
+    }
+    const end = raw.indexOf("~", start);
+    segments.push(raw.slice(start, end));
+    start = end + 1;
   }
   return `${segments.join("~")}~`;
+}
+
+/**
+ * {@link reassembleQuadratic}, losing its place every `every` segments: how a gate sets what its
+ * self-check costs. The signal is `(4 + 16r) / (1 + r)`, where `r` is the quadratic work over the
+ * clean work at the base size. A gate sets `every` only where `r` stays at about 3 or more, a
+ * signal of about 13 against the ceiling of 8, and its regressed base phase stays near 100 ms or
+ * more. Weaker plants read near 12 on a quiet runner and fell under the ceiling several times as
+ * often as these when other processes kept half the cores busy.
+ */
+export function rescanEvery(every: number): (raw: string) => string {
+  return (raw) => reassembleQuadratic(raw, every);
 }
 
 /**
@@ -100,9 +119,12 @@ export function counted(
   return n;
 }
 
-/** The same text, reassembled the wrong way round a payload: its cost grows with the square of its length. */
-export function reassembleQuadraticChars(raw: string): string {
-  const chunk = 2_048;
+/**
+ * The same text, reassembled the wrong way round a payload, `chunk` characters at a time: its cost
+ * grows with the square of its length. A larger `chunk` divides that cost, as `every` does for
+ * {@link rescanEvery}, and is chosen the same way.
+ */
+export function reassembleQuadraticChars(raw: string, chunk: number): string {
   const pieces: string[] = [];
   for (let start = 0; start < raw.length; start += chunk) {
     // Each piece is vouched for by a pass over everything before it.
