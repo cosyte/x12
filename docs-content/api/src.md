@@ -32094,7 +32094,7 @@ The answer, with the table's version label.
 
 #### Throws
 
-When a supplied table is malformed
+`CoreCodeCombinationTableError` When a supplied table is malformed
   (`X12_CORE_COMBINATION_TABLE_INVALID`). The message names the field and
   row index only, never a value from the table.
 
@@ -32634,7 +32634,7 @@ The 999 spec, with the group's warnings it reports and the ones it does not.
 
 #### Throws
 
-`X12_ACK_INVALID_SPEC` when `groupIndex` names no group.
+`AckBuildError` `X12_ACK_INVALID_SPEC` when `groupIndex` names no group.
 
 #### Example
 
