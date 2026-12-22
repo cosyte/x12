@@ -335,7 +335,7 @@ describe("phi-scan, the command", () => {
     commitFile(root, "test/notes.txt", `ref ${["123", "45", "6789"].join("-")}\n`);
     const r = scan(root);
     expect(r.code).toBe(1);
-    expect(r.stderr).toContain("segment=(ssn) (dashed SSN pattern)");
+    expect(r.stderr).toContain("segment=(ssn) line 1 (dashed SSN pattern)");
   });
 
   it("reads a tracked file outside test/ and src/ too, from the bytes git carries", () => {

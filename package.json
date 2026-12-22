@@ -175,8 +175,8 @@
     }
   },
   "devDependencies": {
-    "@arethetypeswrong/cli": "0.18.5",
-    "@changesets/cli": "2.31.0",
+    "@arethetypeswrong/cli": "0.18.6",
+    "@changesets/cli": "2.31.1",
     "@cosyte/bench": "^0.1.1",
     "@cosyte/eslint-config": "^0.1.4",
     "@cosyte/prettier-config": "^0.1.2",
@@ -186,14 +186,14 @@
     "@cosyte/tsconfig": "^0.1.2",
     "@cosyte/tsup-config": "^0.1.4",
     "@cosyte/vitest-config": "^0.1.6",
-    "@stryker-mutator/core": "10.1.1",
-    "@stryker-mutator/vitest-runner": "10.1.1",
+    "@stryker-mutator/core": "10.2.0",
+    "@stryker-mutator/vitest-runner": "10.2.0",
     "@types/node": "^22.0.0",
-    "fast-check": "4.10.2",
+    "fast-check": "4.11.1",
     "simple-git-hooks": "2.14.0",
-    "tsx": "4.23.15",
+    "tsx": "4.23.16",
     "typescript": "5.9.3",
-    "vite": "8.3.7",
+    "vite": "8.4.5",
     "vitest": "5.1.0"
   },
   "peerDependencies": {
