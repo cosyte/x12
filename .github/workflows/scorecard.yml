@@ -15,4 +15,4 @@ jobs:
       contents: read # required to resolve the reusable workflow (else contents:none → startup failure)
       security-events: write # upload the SARIF to the Security tab
       id-token: write # publish results to the OpenSSF API (for the badge)
-    uses: cosyte/.github/.github/workflows/scorecard.yml@8c4385954cad27276f39241deb085b397e9cf837 # workflows-2026-11-29-8c4385954cad
+    uses: cosyte/.github/.github/workflows/scorecard.yml@bbba45503066df18858864486768487090259342 # workflows-2026-12-21-bbba45503066
