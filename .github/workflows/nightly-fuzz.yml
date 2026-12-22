@@ -42,7 +42,7 @@ permissions:
 
 jobs:
   fuzz:
-    uses: cosyte/.github/.github/workflows/nightly-fuzz.yml@8c4385954cad27276f39241deb085b397e9cf837 # workflows-2026-11-29-8c4385954cad
+    uses: cosyte/.github/.github/workflows/nightly-fuzz.yml@bbba45503066df18858864486768487090259342 # workflows-2026-12-21-bbba45503066
     with:
       fuzz-cmd: X12_FUZZ_SEED="$GITHUB_RUN_ID" X12_FUZZ_SECONDS=120 timeout --kill-after=1m 40m pnpm fuzz
 
