@@ -13,7 +13,16 @@
  */
 
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+  readFileSync,
+  symlinkSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -383,5 +392,98 @@ describe("phi-scan, the command", () => {
     const root = makeRepo();
     rmSync(join(root, "src"), { recursive: true });
     expect(scan(root).code).toBe(2);
+  });
+});
+
+describe("phi-scan: a start that names no script file still scans", { timeout: 60_000 }, () => {
+  // The script asks `process.argv[1]` whether it is the command. In each start below that names no
+  // file, so the answer has to be yes: a no exits 0 with nothing scanned, which reads as clean.
+  const startRoots: string[] = [];
+
+  afterAll(() => {
+    for (const root of startRoots) rmSync(root, { recursive: true, force: true });
+  });
+
+  /** Start tsx with `args` in a repository that holds this scanner, its engine and one violator. */
+  function startOverViolator(
+    args: readonly string[],
+    input = "",
+  ): { code: number | null; stdout: string; stderr: string } {
+    const root = mkdtempSync(join(realpathSync(tmpdir()), "phi-scan-start-"));
+    startRoots.push(root);
+    // A folder with the script's name, which `scripts/phi-scan` then names in place of the script.
+    for (const folder of ["scripts/phi-scan", "src", "test/fixtures", "docs-content"]) {
+      mkdirSync(join(root, folder), { recursive: true });
+    }
+    for (const name of ["package.json", "scripts/phi-scan.ts", "scripts/phi-allow-list.txt"]) {
+      copyFileSync(join(process.cwd(), name), join(root, name));
+    }
+    symlinkSync(join(process.cwd(), "node_modules"), join(root, "node_modules"), "junction");
+    const files = {
+      ".gitignore": "node_modules\n",
+      "README.md": "# Placeholder\n",
+      "docs-content/page.md": "# Placeholder\n",
+      "src/ordinary.ts": "export const answer = 42;\n",
+      "test/fixtures/ordinary.txt": "placeholder\n",
+      "test/importer.ts": 'import "../scripts/phi-scan.ts";\n',
+      "test/violator.ts": `export const id = "${["123", "45", "6789"].join("-")}";\n`,
+    };
+    for (const [name, text] of Object.entries(files)) writeFileSync(join(root, name), text);
+    const identity = ["-c", "user.name=t", "-c", "user.email=t@example.com"];
+    for (const step of [
+      ["init", "-q"],
+      ["add", "."],
+      [...identity, "-c", "commit.gpgsign=false", "commit", "-qm", "base"],
+    ]) {
+      const done = spawnSync("git", step, { cwd: root, encoding: "utf8" });
+      expect(done.status, done.stderr).toBe(0);
+    }
+    const tsx = join(process.cwd(), "node_modules", "tsx", "dist", "cli.mjs");
+    const run = spawnSync(process.execPath, [tsx, ...args], {
+      cwd: root,
+      encoding: "utf8",
+      input,
+      timeout: 30_000,
+    });
+    return { code: run.status, stdout: run.stdout, stderr: run.stderr };
+  }
+
+  function expectReport(run: { code: number | null; stdout: string; stderr: string }): void {
+    expect(run.code, `${run.stdout}${run.stderr}`).toBe(1);
+    expect(run.stderr).toContain("HIT: test/violator.ts");
+  }
+
+  // Skipped on Deno, which will not start a folder's name.
+  it.skipIf("Deno" in globalThis)(
+    "by its name without the extension, beside a folder of that name",
+    () => {
+      expectReport(startOverViolator(["scripts/phi-scan"]));
+    },
+  );
+
+  // Skipped on Bun and Deno, where tsx given no argument never reads its standard input.
+  it.skipIf("Deno" in globalThis || process.versions["bun"] !== undefined)(
+    "from standard input, with no argument",
+    () => {
+      const source = readFileSync(join(process.cwd(), "scripts", "phi-scan.ts"), "utf8");
+      expectReport(startOverViolator([], source));
+    },
+  );
+
+  // Skipped on Deno, which does not load the module: it ignores `--import` beside `-e`, and it has no
+  // `import()` in the inline script it runs for tsx.
+  it.skipIf("Deno" in globalThis)("by --import, ahead of an inline script", () => {
+    expectReport(startOverViolator(["--import", "./scripts/phi-scan.ts", "-e", "0"]));
+  });
+
+  it.skipIf("Deno" in globalThis)("by an import() in an inline script", () => {
+    expectReport(startOverViolator(["-e", 'import("./scripts/phi-scan.ts")']));
+  });
+
+  it("but scans nothing when another script file imports it", () => {
+    const run = startOverViolator(["test/importer.ts"]);
+    expect(run.code, run.stderr).toBe(0);
+    // Node may warn here about tsx itself, so only the scanner's own output is looked for.
+    expect(run.stdout + run.stderr).not.toContain("[phi-scan]");
   });
 });
