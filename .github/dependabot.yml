@@ -19,10 +19,22 @@ updates:
     directory: "/"
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 10
+    # The group takes minor and patch updates only, so a major arrives in a pull request of its own
+    # and never holds the others back. StrykerJS's test runner requires the exact version of its
+    # core, so those majors stay together. The limit is ten so that open majors leave room for the
+    # groups; security updates have a separate limit.
     groups:
       dev-dependencies:
         dependency-type: development
+        update-types:
+          - minor
+          - patch
+      stryker-major:
+        patterns:
+          - "@stryker-mutator/*"
+        update-types:
+          - major
     # Wait a day after a release before proposing it, the same 24 hours pnpm-workspace.yaml's
     # minimumReleaseAge holds every install to. Security updates are not delayed.
     cooldown:
